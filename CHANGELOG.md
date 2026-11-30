@@ -1,3 +1,10 @@
+## [3.1.4](https://github.com/arkitektio/pokket/compare/v3.1.3...v3.1.4) (2026-11-30)
+
+
+### Bug Fixes
+
+* **lovekit:** declare the phone's camera as a video stream input ([d11e0c0](https://github.com/arkitektio/pokket/commit/d11e0c0bb5418f761b2e2a0da9bc4aa8958440cc))
+
 ## [3.1.3](https://github.com/arkitektio/pokket/compare/v3.1.2...v3.1.3) (2026-11-25)
 
 ## [3.1.2](https://github.com/arkitektio/pokket/compare/v3.1.1...v3.1.2) (2026-11-25)
