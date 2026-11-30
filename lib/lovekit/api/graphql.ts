@@ -88,6 +88,20 @@ export type App = {
   identifier: Scalars['String']['output'];
 };
 
+/** An audio stream an agent offers: a microphone */
+export type AudioStreamInput = {
+  /** The number of channels */
+  channels?: Scalars['Int']['input'];
+  /** What the stream carries */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The agent's own name for the stream, the same on every start; its track is published under this name */
+  key: Scalars['String']['input'];
+  /** Samples a second, per channel */
+  sampleRate?: Scalars['Int']['input'];
+  /** What the stream is called; the key when not given */
+  title?: InputMaybe<Scalars['String']['input']>;
+};
+
 /** One axis of a data stream's frames */
 export type Axis = {
   __typename?: 'Axis';
@@ -327,6 +341,20 @@ export type DataFormatInput = {
   shape: Array<Scalars['Int']['input']>;
   /** The unit of the values themselves, e.g. 'counts' */
   unit?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A data stream an agent offers: a spectrum, a trace, a small profile */
+export type DataStreamInput = {
+  /** What the stream shows */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** What a frame holds */
+  format: DataFormatInput;
+  /** The agent's own name for the stream, the same on every start; its track is published under this name */
+  key: Scalars['String']['input'];
+  /** The most frames a second the publisher sends; a newer frame replaces a waiting one */
+  maxRate?: Scalars['Float']['input'];
+  /** What the stream is called; the key when not given */
+  title?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Every stream an agent offers */
@@ -611,21 +639,11 @@ export type Stream = {
   videoFormat?: Maybe<VideoFormat>;
 };
 
-/** One stream an agent offers */
-export type StreamDeclarationInput = {
-  /** What the stream shows */
-  description?: InputMaybe<Scalars['String']['input']>;
-  /** What a frame holds: needed for a data stream, refused for any other */
-  format?: InputMaybe<DataFormatInput>;
-  /** The agent's own name for the stream, the same on every start; its LiveKit track is published under this name */
-  key: Scalars['String']['input'];
-  /** Whether it is video, audio or data */
-  kind?: StreamKind;
-  /** What the stream is called; the key when not given */
-  title?: InputMaybe<Scalars['String']['input']>;
-  /** Where a frame's pixels are: optional for a video stream, refused for any other */
-  videoFormat?: InputMaybe<VideoFormatInput>;
-};
+/** One stream an agent offers: exactly one of its kinds */
+export type StreamDeclarationInput =
+  { audio: AudioStreamInput; data?: never; video?: never; }
+  |  { audio?: never; data: DataStreamInput; video?: never; }
+  |  { audio?: never; data?: never; video: VideoStreamInput; };
 
 /** A stream an agent of your organization declared, changed, no longer offers, or started or stopped publishing */
 export type StreamEvent = {
@@ -754,6 +772,22 @@ export type VideoFormatInput = {
   reference?: InputMaybe<Scalars['String']['input']>;
   /** The size of a frame, one value per axis; none when it is known only from the first frame */
   shape?: InputMaybe<Array<Scalars['Int']['input']>>;
+};
+
+/** A video stream an agent offers: a camera, a detector */
+export type VideoStreamInput = {
+  /** What the stream shows */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** Where a frame's pixels are */
+  format?: InputMaybe<VideoFormatInput>;
+  /** The agent's own name for the stream, the same on every start; its track is published under this name */
+  key: Scalars['String']['input'];
+  /** The most bits a second the publisher sends */
+  maxBitrate?: Scalars['Int']['input'];
+  /** The most frames a second the publisher sends */
+  maxFramerate?: Scalars['Float']['input'];
+  /** What the stream is called; the key when not given */
+  title?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** The agent whose streams to watch */

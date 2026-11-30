@@ -4,7 +4,6 @@ import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Text } from '@/components/ui/text';
 import { App, Guard } from '@/lib/app/App';
 import {
-    StreamKind,
     Transport,
     useDeclareStreamsMutation,
     usePublisherConnectionMutation,
@@ -250,7 +249,7 @@ function StartStreamContent() {
       // The declaration is this app's whole set: its camera, and nothing else.
       const declared = await declareStreams({
         variables: {
-          input: { streams: [{ key: CAMERA, title: title.trim() || undefined, kind: StreamKind.Video }] },
+          input: { streams: [{ video: { key: CAMERA, title: title.trim() || undefined } }] },
         },
       });
       const nextStream = declared.data?.declareStreams[0];
