@@ -1,6 +1,7 @@
 import { ProfileAvatar } from '@/components/profile/ProfileAvatar';
 import { App } from '@/lib/app/App';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
+import { switchPlace } from '@/lib/navigation';
 import { router } from 'expo-router';
 import { ChevronLeft, Menu, Search, X } from 'lucide-react-native';
 import { Pressable } from 'react-native';
@@ -38,12 +39,12 @@ export function BackButton() {
   );
 }
 
-/** Closes a full-screen viewer, back to the page it was opened from. */
-export function CloseButton() {
+/** Closes a full-screen viewer, back to the page it was opened from, else to `fallback` (opened by a link). */
+export function CloseButton({ fallback }: { fallback: string }) {
   const colors = useThemeColors();
   return (
     <Pressable
-      onPress={() => router.back()}
+      onPress={() => (router.canGoBack() ? router.back() : switchPlace(fallback))}
       hitSlop={10}
       accessibilityRole="button"
       accessibilityLabel="Close"

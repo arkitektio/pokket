@@ -74,12 +74,9 @@ function Actions({ object, onDone }: { object: CallStructure; onDone: () => void
   );
 }
 
-/** The sheet's own Modal waits for the menu's to finish closing: iOS shows one at a time. */
-const AFTER_MENU_MS = 400;
-
 function RunItem({ object, report }: { object: CallStructure; report: Report }) {
   const [open, setOpen] = React.useState(false);
-  useMoreItem(report, 'run', 'Run an action…', false, () => setTimeout(() => setOpen(true), AFTER_MENU_MS));
+  useMoreItem(report, 'run', 'Run an action…', false, () => setOpen(true));
   return (
     <PickerSheet visible={open} title={`Run on this ${structureKindName(object.identifier).toLowerCase()}`} onClose={() => setOpen(false)}>
       <Actions object={object} onDone={() => setOpen(false)} />

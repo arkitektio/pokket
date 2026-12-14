@@ -20,6 +20,9 @@ function ShareItem({ report }: { report: Report }) {
 
 const ORDER = ['run', 'call', 'talk', 'share'];
 
+/** An entry runs once the menu's Modal is gone: iOS presents one sheet at a time (share, the run picker). */
+const AFTER_MENU_MS = 400;
+
 /**
  * What can be done about the page on show, behind one "…" in the header:
  * run an action on it, call or chat about it, share a link. Each entry is
@@ -69,7 +72,7 @@ export function MoreButton() {
       <ActionSheet
         visible={open}
         onClose={() => setOpen(false)}
-        options={shown.map((item) => ({ label: item.label, disabled: item.busy, onPress: item.run }))}
+        options={shown.map((item) => ({ label: item.label, disabled: item.busy, onPress: () => setTimeout(item.run, AFTER_MENU_MS) }))}
       />
     </>
   );

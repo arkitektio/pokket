@@ -1,6 +1,7 @@
 import { ExitGuard } from '@/components/navigation/ExitGuard';
 import { BackButton, CloseButton, MenuButton, SearchButton } from '@/components/navigation/HeaderButtons';
 import { MoreButton } from '@/components/navigation/MoreButton';
+import { mikroRoute } from '@/lib/mikro/format';
 import { routeOf } from '@/lib/modules/catalog';
 import { setPageOnShow } from '@/lib/navigation';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
@@ -140,13 +141,15 @@ export default function PagesLayout() {
         <Stack.Screen name="mikro/scenes/[id]" options={{ title: 'Scene' }} />
         <Stack.Screen
           name="mikro/scenes/view/[id]"
-          options={{
+          options={({ route }) => ({
             title: 'Scene',
             // Not iOS's sheet: its swipe down would fight the viewer's pan.
             presentation: 'fullScreenModal',
             animation: 'slide_from_bottom',
-            headerLeft: () => <CloseButton />,
-          }}
+            headerLeft: () => <CloseButton fallback={mikroRoute.scene((route.params as { id: string }).id)} />,
+            // No search: on iOS it would open behind the viewer.
+            headerRight: () => <MoreButton />,
+          })}
         />
         <Stack.Screen name="mikro/tabledatasets/[id]" options={{ title: 'Table' }} />
         <Stack.Screen name="mikro/charts/[id]" options={{ title: 'Chart' }} />

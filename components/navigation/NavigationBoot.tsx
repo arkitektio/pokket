@@ -1,6 +1,7 @@
 import { App } from '@/lib/app/App';
 import { isProvisionalProfileId } from '@/lib/arkitekt/fakts/profileStorageSchema';
 import { resetTo, setBootedFor } from '@/lib/navigation';
+import { useRootNavigationState } from 'expo-router';
 import * as React from 'react';
 
 /**
@@ -11,17 +12,19 @@ import * as React from 'react';
 export function NavigationBoot() {
   const profileId = App.useActiveProfileId();
   const connected = App.useIsConnected();
+  // Navigating before the root navigator is up throws.
+  const mounted = !!useRootNavigationState()?.key;
   const booted = React.useRef<string | null>(null);
 
   React.useEffect(() => {
-    if (!profileId || !connected || booted.current === profileId) return;
+    if (!mounted || !profileId || !connected || booted.current === profileId) return;
     const previous = booted.current;
     booted.current = profileId;
     // A first sign-in runs under a provisional id until lok names the login:
     // the same organization, so its pages stay.
     if (!(previous && isProvisionalProfileId(previous))) resetTo('/');
     setBootedFor(profileId);
-  }, [profileId, connected]);
+  }, [mounted, profileId, connected]);
 
   return null;
 }
