@@ -5,7 +5,7 @@ import type {DatalayerEndpoint} from '@/lib/datalayer/useDatalayer';
 import {buildLut, LUT_SIZE} from './colormaps';
 import type {ViewerLayer} from './model';
 import {fallbacks, visibleTiles, type Position, type TileSpec, type View} from './plan';
-import {openArray, readRegion} from './zarr';
+import {clearChunkCache, openArray, readRegion} from './zarr';
 
 /**
  * The tiles of a 2D view: loaded a few at a time (decoding runs on the JS
@@ -147,6 +147,7 @@ export class TileStage {
     this.meshes.clear();
     for (const tile of this.tiles.values()) tile.texture?.dispose();
     this.tiles.clear();
+    clearChunkCache();
   }
 
   private reconcile(draws: Draw[], layers: ViewerLayer[]) {
