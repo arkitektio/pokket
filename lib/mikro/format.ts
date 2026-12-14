@@ -11,6 +11,8 @@ export const mikroRoute = {
   tableDataset: (id: string) => `/mikro/tabledatasets/${id}`,
   chart: (id: string) => `/mikro/charts/${id}`,
   annotation: (id: string) => `/mikro/annotations/${id}`,
+  entity: (id: string) => `/mikro/entities/${id}`,
+  entityKind: (id: string) => `/mikro/entitykinds/${id}`,
 };
 
 /** `COORDINATE_FIELD` → `Coordinate field`. */

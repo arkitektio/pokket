@@ -234,6 +234,22 @@ export const MODULE_CATALOG: ModuleDecl[] = [
         description: "Shapes drawn on scenes",
         keywords: ["roi", "shapes", "regions"],
       },
+      {
+        label: "Entities",
+        route: "/mikro/entities",
+        group: "Knowledge",
+        icon: "box",
+        description: "Animals, slices, cells: the things data is about",
+        keywords: ["specimens", "samples", "animals", "things"],
+      },
+      {
+        label: "Kinds",
+        route: "/mikro/entitykinds",
+        group: "Knowledge",
+        icon: "tag",
+        description: "What kinds of things there are",
+        keywords: ["entity kinds", "types", "categories"],
+      },
     ],
   },
   {

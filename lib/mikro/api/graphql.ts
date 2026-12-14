@@ -20858,6 +20858,18 @@ export type BlokTableFragment = { __typename?: 'TableDataset', id: string, name:
 
 export type ParquetAccessGrantFragment = { __typename?: 'ParquetAccessGrant', accessKey: string, secretKey: string, sessionToken: string, region: string, bucket: string, key: string, expiresIn: number };
 
+export type ListEntityKindFragment = { __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number };
+
+export type ListEntityFragment = { __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory }, partOf?: { __typename?: 'Entity', id: string, name: string } | null };
+
+export type EntityParameterFragment = { __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null };
+
+export type ListEntityEventFragment = { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null };
+
+export type DetailEntityFragment = { __typename?: 'Entity', attributes: any, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }> }, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null }> };
+
+export type DetailEntityKindFragment = { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number }> };
+
 export type ListFileFragment = { __typename?: 'File', id: string, name: string, size?: number | null, contentType?: string | null };
 
 export type DetailFileFragment = { __typename?: 'File', id: string, name: string, size?: number | null, contentType?: string | null, folder?: { __typename?: 'Folder', id: string, name: string } | null, derivedContainers: Array<{ __typename?: 'FileLink', id: string, seriesIdentifier: string, container: { __typename: 'AnnotationCollection' } | { __typename: 'ArrayDataset', id: string, name: string } | { __typename: 'MeshCollection' } | { __typename: 'TableDataset', id: string, name: string } }> };
@@ -21046,6 +21058,13 @@ export type RequestGeneralMediaAccessMutationVariables = Exact<{
 
 export type RequestGeneralMediaAccessMutation = { __typename?: 'Mutation', requestGeneralMediaAccess: { __typename?: 'GeneralMediaAccessGrant', accessKey: string, secretKey: string, sessionToken: string, expiresIn: number, region: string, bucket: string } };
 
+export type AutoVisualizeMutationVariables = Exact<{
+  input: AutoVisualizeInput;
+}>;
+
+
+export type AutoVisualizeMutation = { __typename?: 'Mutation', autoVisualize: { __typename: 'Chart', id: string, name: string } | { __typename: 'Grid', id: string, name: string } | { __typename: 'Scene', id: string, name: string } };
+
 export type RequestGeneralZarrAccessMutationVariables = Exact<{
   input: RequestGeneralZarrAccessInput;
 }>;
@@ -21183,6 +21202,27 @@ export type GetViewerChannelLensesQueryVariables = Exact<{
 
 export type GetViewerChannelLensesQuery = { __typename?: 'Query', lenses: Array<{ __typename?: 'AnnotationLens' } | { __typename?: 'ArrayLens', id: string, name?: string | null, slices: Array<{ __typename?: 'Slice', axis: string, start?: number | null, stop?: number | null, step?: number | null }> } | { __typename?: 'FixtureLens' } | { __typename?: 'MeshLens' } | { __typename?: 'NetworkLens' } | { __typename?: 'SparseLens' } | { __typename?: 'TableLens' }> };
 
+export type GetVisualizationOptionsQueryVariables = Exact<{
+  lens: Scalars['ID']['input'];
+}>;
+
+
+export type GetVisualizationOptionsQuery = { __typename?: 'Query', visualizationOptions: Array<{ __typename?: 'VisualizationOption', kind?: VisualizationKind | null, reason?: string | null, own: boolean, chosen: boolean, world: { __typename?: 'CoordinateSystem', id: string, name: string } }> };
+
+export type GetEntityQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type GetEntityQuery = { __typename?: 'Query', entity: { __typename?: 'Entity', attributes: any, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }> }, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null }> } };
+
+export type GetEntityKindQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type GetEntityKindQuery = { __typename?: 'Query', entityKind: { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number }> } };
+
 export type MikroHomeQueryVariables = Exact<{ [key: string]: never; }>;
 
 
@@ -21267,6 +21307,24 @@ export type GetAnnotationsQueryVariables = Exact<{
 
 
 export type GetAnnotationsQuery = { __typename?: 'Query', annotations: Array<{ __typename?: 'Annotation', id: string, name: string, kind: AnnotationKind, coordinates: Array<{ __typename?: 'Coordinate', name: string, value: number }>, collection: { __typename?: 'AnnotationCollection', id: string, name: string, scene?: { __typename?: 'Scene', id: string, name: string } | null } }> };
+
+export type GetEntitiesQueryVariables = Exact<{
+  filters?: InputMaybe<EntityFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+  ordering?: InputMaybe<Array<EntityOrder> | EntityOrder>;
+}>;
+
+
+export type GetEntitiesQuery = { __typename?: 'Query', entities: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }> };
+
+export type GetEntityKindsQueryVariables = Exact<{
+  filters?: InputMaybe<EntityKindFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+  ordering?: InputMaybe<Array<EntityKindOrder> | EntityKindOrder>;
+}>;
+
+
+export type GetEntityKindsQuery = { __typename?: 'Query', entityKinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number }> };
 
 export const MediaStoreFragmentDoc = gql`
     fragment MediaStore on MediaStore {
@@ -21559,6 +21617,116 @@ export const ParquetAccessGrantFragmentDoc = gql`
   expiresIn
 }
     `;
+export const ListEntityFragmentDoc = gql`
+    fragment ListEntity on Entity {
+  id
+  name
+  reference
+  createdAt
+  kind {
+    id
+    label
+    category
+  }
+  partOf {
+    id
+    name
+  }
+}
+    `;
+export const EntityParameterFragmentDoc = gql`
+    fragment EntityParameter on Parameter {
+  key
+  label
+  type
+  unit
+  description
+}
+    `;
+export const ListEntityEventFragmentDoc = gql`
+    fragment ListEntityEvent on Event {
+  id
+  name
+  category
+  start
+  end
+  createdAt
+  protocol {
+    id
+    name
+  }
+}
+    `;
+export const DetailEntityFragmentDoc = gql`
+    fragment DetailEntity on Entity {
+  ...ListEntity
+  attributes
+  creator {
+    sub
+    preferredUsername
+  }
+  kind {
+    id
+    attributes {
+      ...EntityParameter
+    }
+  }
+  partOf {
+    id
+    name
+    partOf {
+      id
+      name
+      partOf {
+        id
+        name
+      }
+    }
+  }
+  parts(pagination: {limit: 200}) {
+    ...ListEntity
+  }
+  history {
+    id
+    role
+    event {
+      ...ListEntityEvent
+    }
+  }
+  measurements(inherited: false, parts: false) {
+    ...ListEntityEvent
+  }
+}
+    ${ListEntityFragmentDoc}
+${EntityParameterFragmentDoc}
+${ListEntityEventFragmentDoc}`;
+export const ListEntityKindFragmentDoc = gql`
+    fragment ListEntityKind on EntityKind {
+  id
+  key
+  label
+  description
+  category
+  entityCount
+}
+    `;
+export const DetailEntityKindFragmentDoc = gql`
+    fragment DetailEntityKind on EntityKind {
+  ...ListEntityKind
+  createdAt
+  attributes {
+    ...EntityParameter
+  }
+  features {
+    key
+    label
+  }
+  contains {
+    ...ListEntityKind
+  }
+}
+    ${ListEntityKindFragmentDoc}
+${EntityParameterFragmentDoc}`;
 export const ListFileFragmentDoc = gql`
     fragment ListFile on File {
   id
@@ -22212,6 +22380,41 @@ export function useRequestGeneralMediaAccessMutation(baseOptions?: ApolloReactHo
 export type RequestGeneralMediaAccessMutationHookResult = ReturnType<typeof useRequestGeneralMediaAccessMutation>;
 export type RequestGeneralMediaAccessMutationResult = Apollo.MutationResult<RequestGeneralMediaAccessMutation>;
 export type RequestGeneralMediaAccessMutationOptions = Apollo.BaseMutationOptions<RequestGeneralMediaAccessMutation, RequestGeneralMediaAccessMutationVariables>;
+export const AutoVisualizeDocument = gql`
+    mutation AutoVisualize($input: AutoVisualizeInput!) {
+  autoVisualize(input: $input) {
+    __typename
+    id
+    name
+  }
+}
+    `;
+export type AutoVisualizeMutationFn = Apollo.MutationFunction<AutoVisualizeMutation, AutoVisualizeMutationVariables>;
+
+/**
+ * __useAutoVisualizeMutation__
+ *
+ * To run a mutation, you first call `useAutoVisualizeMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useAutoVisualizeMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [autoVisualizeMutation, { data, loading, error }] = useAutoVisualizeMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useAutoVisualizeMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<AutoVisualizeMutation, AutoVisualizeMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<AutoVisualizeMutation, AutoVisualizeMutationVariables>(AutoVisualizeDocument, options);
+      }
+export type AutoVisualizeMutationHookResult = ReturnType<typeof useAutoVisualizeMutation>;
+export type AutoVisualizeMutationResult = Apollo.MutationResult<AutoVisualizeMutation>;
+export type AutoVisualizeMutationOptions = Apollo.BaseMutationOptions<AutoVisualizeMutation, AutoVisualizeMutationVariables>;
 export const RequestGeneralZarrAccessDocument = gql`
     mutation RequestGeneralZarrAccess($input: RequestGeneralZarrAccessInput!) {
   requestGeneralZarrAccess(input: $input) {
@@ -22899,6 +23102,118 @@ export function useGetViewerChannelLensesLazyQuery(baseOptions?: ApolloReactHook
 export type GetViewerChannelLensesQueryHookResult = ReturnType<typeof useGetViewerChannelLensesQuery>;
 export type GetViewerChannelLensesLazyQueryHookResult = ReturnType<typeof useGetViewerChannelLensesLazyQuery>;
 export type GetViewerChannelLensesQueryResult = Apollo.QueryResult<GetViewerChannelLensesQuery, GetViewerChannelLensesQueryVariables>;
+export const GetVisualizationOptionsDocument = gql`
+    query GetVisualizationOptions($lens: ID!) {
+  visualizationOptions(lens: $lens) {
+    kind
+    reason
+    own
+    chosen
+    world {
+      id
+      name
+    }
+  }
+}
+    `;
+
+/**
+ * __useGetVisualizationOptionsQuery__
+ *
+ * To run a query within a React component, call `useGetVisualizationOptionsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetVisualizationOptionsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetVisualizationOptionsQuery({
+ *   variables: {
+ *      lens: // value for 'lens'
+ *   },
+ * });
+ */
+export function useGetVisualizationOptionsQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetVisualizationOptionsQuery, GetVisualizationOptionsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetVisualizationOptionsQuery, GetVisualizationOptionsQueryVariables>(GetVisualizationOptionsDocument, options);
+      }
+export function useGetVisualizationOptionsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetVisualizationOptionsQuery, GetVisualizationOptionsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetVisualizationOptionsQuery, GetVisualizationOptionsQueryVariables>(GetVisualizationOptionsDocument, options);
+        }
+export type GetVisualizationOptionsQueryHookResult = ReturnType<typeof useGetVisualizationOptionsQuery>;
+export type GetVisualizationOptionsLazyQueryHookResult = ReturnType<typeof useGetVisualizationOptionsLazyQuery>;
+export type GetVisualizationOptionsQueryResult = Apollo.QueryResult<GetVisualizationOptionsQuery, GetVisualizationOptionsQueryVariables>;
+export const GetEntityDocument = gql`
+    query GetEntity($id: ID!) {
+  entity(id: $id) {
+    ...DetailEntity
+  }
+}
+    ${DetailEntityFragmentDoc}`;
+
+/**
+ * __useGetEntityQuery__
+ *
+ * To run a query within a React component, call `useGetEntityQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetEntityQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetEntityQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useGetEntityQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetEntityQuery, GetEntityQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetEntityQuery, GetEntityQueryVariables>(GetEntityDocument, options);
+      }
+export function useGetEntityLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetEntityQuery, GetEntityQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetEntityQuery, GetEntityQueryVariables>(GetEntityDocument, options);
+        }
+export type GetEntityQueryHookResult = ReturnType<typeof useGetEntityQuery>;
+export type GetEntityLazyQueryHookResult = ReturnType<typeof useGetEntityLazyQuery>;
+export type GetEntityQueryResult = Apollo.QueryResult<GetEntityQuery, GetEntityQueryVariables>;
+export const GetEntityKindDocument = gql`
+    query GetEntityKind($id: ID!) {
+  entityKind(id: $id) {
+    ...DetailEntityKind
+  }
+}
+    ${DetailEntityKindFragmentDoc}`;
+
+/**
+ * __useGetEntityKindQuery__
+ *
+ * To run a query within a React component, call `useGetEntityKindQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetEntityKindQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetEntityKindQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useGetEntityKindQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetEntityKindQuery, GetEntityKindQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetEntityKindQuery, GetEntityKindQueryVariables>(GetEntityKindDocument, options);
+      }
+export function useGetEntityKindLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetEntityKindQuery, GetEntityKindQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetEntityKindQuery, GetEntityKindQueryVariables>(GetEntityKindDocument, options);
+        }
+export type GetEntityKindQueryHookResult = ReturnType<typeof useGetEntityKindQuery>;
+export type GetEntityKindLazyQueryHookResult = ReturnType<typeof useGetEntityKindLazyQuery>;
+export type GetEntityKindQueryResult = Apollo.QueryResult<GetEntityKindQuery, GetEntityKindQueryVariables>;
 export const MikroHomeDocument = gql`
     query MikroHome {
   lenses(
@@ -23304,3 +23619,77 @@ export function useGetAnnotationsLazyQuery(baseOptions?: ApolloReactHooks.LazyQu
 export type GetAnnotationsQueryHookResult = ReturnType<typeof useGetAnnotationsQuery>;
 export type GetAnnotationsLazyQueryHookResult = ReturnType<typeof useGetAnnotationsLazyQuery>;
 export type GetAnnotationsQueryResult = Apollo.QueryResult<GetAnnotationsQuery, GetAnnotationsQueryVariables>;
+export const GetEntitiesDocument = gql`
+    query GetEntities($filters: EntityFilter, $pagination: OffsetPaginationInput, $ordering: [EntityOrder!]) {
+  entities(filters: $filters, pagination: $pagination, ordering: $ordering) {
+    ...ListEntity
+  }
+}
+    ${ListEntityFragmentDoc}`;
+
+/**
+ * __useGetEntitiesQuery__
+ *
+ * To run a query within a React component, call `useGetEntitiesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetEntitiesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetEntitiesQuery({
+ *   variables: {
+ *      filters: // value for 'filters'
+ *      pagination: // value for 'pagination'
+ *      ordering: // value for 'ordering'
+ *   },
+ * });
+ */
+export function useGetEntitiesQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<GetEntitiesQuery, GetEntitiesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetEntitiesQuery, GetEntitiesQueryVariables>(GetEntitiesDocument, options);
+      }
+export function useGetEntitiesLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetEntitiesQuery, GetEntitiesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetEntitiesQuery, GetEntitiesQueryVariables>(GetEntitiesDocument, options);
+        }
+export type GetEntitiesQueryHookResult = ReturnType<typeof useGetEntitiesQuery>;
+export type GetEntitiesLazyQueryHookResult = ReturnType<typeof useGetEntitiesLazyQuery>;
+export type GetEntitiesQueryResult = Apollo.QueryResult<GetEntitiesQuery, GetEntitiesQueryVariables>;
+export const GetEntityKindsDocument = gql`
+    query GetEntityKinds($filters: EntityKindFilter, $pagination: OffsetPaginationInput, $ordering: [EntityKindOrder!]) {
+  entityKinds(filters: $filters, pagination: $pagination, ordering: $ordering) {
+    ...ListEntityKind
+  }
+}
+    ${ListEntityKindFragmentDoc}`;
+
+/**
+ * __useGetEntityKindsQuery__
+ *
+ * To run a query within a React component, call `useGetEntityKindsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetEntityKindsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetEntityKindsQuery({
+ *   variables: {
+ *      filters: // value for 'filters'
+ *      pagination: // value for 'pagination'
+ *      ordering: // value for 'ordering'
+ *   },
+ * });
+ */
+export function useGetEntityKindsQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<GetEntityKindsQuery, GetEntityKindsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetEntityKindsQuery, GetEntityKindsQueryVariables>(GetEntityKindsDocument, options);
+      }
+export function useGetEntityKindsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetEntityKindsQuery, GetEntityKindsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetEntityKindsQuery, GetEntityKindsQueryVariables>(GetEntityKindsDocument, options);
+        }
+export type GetEntityKindsQueryHookResult = ReturnType<typeof useGetEntityKindsQuery>;
+export type GetEntityKindsLazyQueryHookResult = ReturnType<typeof useGetEntityKindsLazyQuery>;
+export type GetEntityKindsQueryResult = Apollo.QueryResult<GetEntityKindsQuery, GetEntityKindsQueryVariables>;

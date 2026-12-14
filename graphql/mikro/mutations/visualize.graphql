@@ -1,0 +1,9 @@
+# Show a lens as whatever fits it (orkestrator's Visualize): the server picks
+# the space and the kind; a scene is nominated for the lens when it has none.
+mutation AutoVisualize($input: AutoVisualizeInput!) {
+  autoVisualize(input: $input) {
+    __typename
+    id
+    name
+  }
+}

@@ -1,0 +1,103 @@
+# Entities (things in the world) and their kinds, as orkestrator's entity pages.
+
+fragment ListEntityKind on EntityKind {
+  id
+  key
+  label
+  description
+  category
+  entityCount
+}
+
+fragment ListEntity on Entity {
+  id
+  name
+  reference
+  createdAt
+  kind {
+    id
+    label
+    category
+  }
+  partOf {
+    id
+    name
+  }
+}
+
+fragment EntityParameter on Parameter {
+  key
+  label
+  type
+  unit
+  description
+}
+
+fragment ListEntityEvent on Event {
+  id
+  name
+  category
+  start
+  end
+  createdAt
+  protocol {
+    id
+    name
+  }
+}
+
+fragment DetailEntity on Entity {
+  ...ListEntity
+  attributes
+  creator {
+    sub
+    preferredUsername
+  }
+  kind {
+    id
+    attributes {
+      ...EntityParameter
+    }
+  }
+  # Three levels of what it is part of: the trail.
+  partOf {
+    id
+    name
+    partOf {
+      id
+      name
+      partOf {
+        id
+        name
+      }
+    }
+  }
+  parts(pagination: { limit: 200 }) {
+    ...ListEntity
+  }
+  history {
+    id
+    role
+    event {
+      ...ListEntityEvent
+    }
+  }
+  measurements(inherited: false, parts: false) {
+    ...ListEntityEvent
+  }
+}
+
+fragment DetailEntityKind on EntityKind {
+  ...ListEntityKind
+  createdAt
+  attributes {
+    ...EntityParameter
+  }
+  features {
+    key
+    label
+  }
+  contains {
+    ...ListEntityKind
+  }
+}

@@ -45,3 +45,15 @@ query GetAnnotations($filters: AnnotationFilter, $pagination: OffsetPaginationIn
     ...ListAnnotation
   }
 }
+
+query GetEntities($filters: EntityFilter, $pagination: OffsetPaginationInput, $ordering: [EntityOrder!]) {
+  entities(filters: $filters, pagination: $pagination, ordering: $ordering) {
+    ...ListEntity
+  }
+}
+
+query GetEntityKinds($filters: EntityKindFilter, $pagination: OffsetPaginationInput, $ordering: [EntityKindOrder!]) {
+  entityKinds(filters: $filters, pagination: $pagination, ordering: $ordering) {
+    ...ListEntityKind
+  }
+}

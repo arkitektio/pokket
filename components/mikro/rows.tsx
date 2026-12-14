@@ -2,6 +2,8 @@ import type {
   ListAnnotationFragment,
   ListArrayDatasetFragment,
   ListChartFragment,
+  ListEntityFragment,
+  ListEntityKindFragment,
   ListFileFragment,
   ListFolderFragment,
   ListLensFragment,
@@ -18,7 +20,7 @@ import {
   shapeLabel,
   specLabel,
 } from '@/lib/mikro/format';
-import { ChartLine, File, Folder, Image as ImageIcon, Layers, ScanSearch, Shapes, Table2 } from 'lucide-react-native';
+import { Box, ChartLine, File, Folder, Image as ImageIcon, Layers, ScanSearch, Shapes, Table2, Tag } from 'lucide-react-native';
 
 /** The glyph of each kind, also the stand-in for a missing picture. */
 export const MIKRO_ICONS = {
@@ -30,6 +32,8 @@ export const MIKRO_ICONS = {
   tableDataset: Table2,
   chart: ChartLine,
   annotation: Shapes,
+  entity: Box,
+  entityKind: Tag,
 };
 
 /**
@@ -96,4 +100,27 @@ export const describeAnnotation = (annotation: ListAnnotationFragment) => ({
   detail: [annotation.name ? humanize(annotation.kind) : '', annotation.collection.name, annotation.collection.scene?.name]
     .filter(Boolean)
     .join(' · '),
+});
+
+/** orkestrator's CATEGORY_LABEL. */
+export const KIND_CATEGORY_LABEL: Record<string, string> = {
+  SPECIMEN: 'Specimen',
+  STRUCTURE: 'Structure',
+  REAGENT: 'Reagent',
+};
+
+export const describeEntity = (entity: ListEntityFragment) => ({
+  href: mikroRoute.entity(entity.id),
+  icon: MIKRO_ICONS.entity,
+  title: entity.name,
+  detail: [entity.kind.label, entity.partOf ? `part of ${entity.partOf.name}` : null, entity.reference].filter(Boolean).join(' · '),
+});
+
+export const describeEntityKind = (kind: ListEntityKindFragment) => ({
+  href: mikroRoute.entityKind(kind.id),
+  icon: MIKRO_ICONS.entityKind,
+  title: kind.label,
+  detail:
+    kind.description ||
+    [KIND_CATEGORY_LABEL[kind.category] ?? humanize(kind.category), `${kind.entityCount} ${kind.entityCount === 1 ? 'entity' : 'entities'}`].join(' · '),
 });

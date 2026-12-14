@@ -3,6 +3,7 @@ import { Fact, FactsCard, Heading, Section } from '@/components/mikro/Facts';
 import { MikroRow } from '@/components/mikro/MikroRow';
 import { MIKRO_ICONS, describeLens, describeScene } from '@/components/mikro/rows';
 import { SnapshotImage } from '@/components/mikro/SnapshotImage';
+import { VisualizeBackdrop } from '@/components/mikro/VisualizeBackdrop';
 import { GetArrayDatasetDocument, type GetArrayDatasetQuery } from '@/lib/mikro/api/graphql';
 import { humanize, mikroRoute, shapeLabel } from '@/lib/mikro/format';
 import { SceneView } from '@/lib/mikro/viewer/SceneView';
@@ -31,7 +32,7 @@ function Hero({ dataset }: { dataset: Dataset }) {
   );
 }
 
-/** A dataset: its scene (or picture), what it is, and the lenses and scenes made of it. */
+/** A dataset: its scene (or a way to make one), what it is, and the lenses and scenes made of it. */
 export default function ArrayDatasetScreen() {
   return (
     <DetailPage
@@ -51,7 +52,12 @@ export default function ArrayDatasetScreen() {
               detail="With notes on what is not drawn"
             />
           ) : (
-            <Snapshot dataset={dataset} />
+            // In no scene yet: orkestrator's backdrop, with its Visualize button.
+            <VisualizeBackdrop
+              lens={dataset.fullLens?.id}
+              title={dataset.name}
+              detail={shapeLabel(dataset.shape, dataset.axisNames)}
+            />
           )}
           <Heading title={dataset.name} detail={dataset.description} />
           <FactsCard>

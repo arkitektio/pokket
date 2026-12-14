@@ -92,3 +92,30 @@ query GetViewerChannelLenses($ids: [ID!]!) {
     }
   }
 }
+
+# Where a lens could be shown and as what, before anything is made. `chosen`
+# is what AutoVisualize takes for the lens alone.
+query GetVisualizationOptions($lens: ID!) {
+  visualizationOptions(lens: $lens) {
+    kind
+    reason
+    own
+    chosen
+    world {
+      id
+      name
+    }
+  }
+}
+
+query GetEntity($id: ID!) {
+  entity(id: $id) {
+    ...DetailEntity
+  }
+}
+
+query GetEntityKind($id: ID!) {
+  entityKind(id: $id) {
+    ...DetailEntityKind
+  }
+}
