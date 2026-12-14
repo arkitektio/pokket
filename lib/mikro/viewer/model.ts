@@ -1,11 +1,20 @@
-import {AxisType, Blending, type ColorMap, type ViewerLayerFragment, type ViewerSceneFragment} from '@/lib/mikro/api/graphql';
+import {
+  AxisType,
+  Blending,
+  ColorMap,
+  type ViewerChannelLensFragment,
+  type ViewerLayerFragment,
+  type ViewerLensFragment,
+  type ViewerSceneFragment,
+} from '@/lib/mikro/api/graphql';
 
 /**
- * A scene's intensity and annotation layers, reduced to what a 2D plane needs.
- * An image's frame is the dataset's level-0 grid (a lens' slices only clip
- * it), placed by the x/y part of the server's `asAffine`, as orkestrator's
- * `composeLayerAffine`; an annotation's vertices go through its layer's
- * `asAffine` whole. World y points down; `worldToThree` is the one flip.
+ * A scene's layers, reduced to what a 2D plane needs. Every lens-backed kind
+ * (intensity, image, RGB, label) becomes tiled layers on the dataset's level-0
+ * grid (a lens' slices only clip it), placed by the x/y part of the server's
+ * `asAffine`, as orkestrator's `composeLayerAffine`; an image layer becomes one
+ * per visible channel. Annotation vertices go through their layer's `asAffine`
+ * whole. World y points down; `worldToThree` is the one flip.
  */
 
 /** wx = a·x + b·y + c, wy = d·x + e·y + f, from level-0 voxel indices (voxel centres). */
@@ -25,7 +34,17 @@ export type ViewerLevel = {
 /** A lens axis the viewer steps through: dataset index = start + position·step. */
 export type Stepped = {axis: number; start: number; step: number; count: number};
 
+/** How a tile's values become colour. */
+export type Paint =
+  /** One channel through a colormap (intensity layers, image channels). */
+  | {kind: 'ramp'; lo: number | null; hi: number | null; gamma: number | null; colormap: ColorMap; color: number[] | null; invert: boolean}
+  /** Three channels of one axis as red, green, blue, through one window. */
+  | {kind: 'rgb'; channel: number; indices: [number, number, number]; lo: number | null; hi: number | null; gains: [number, number, number]}
+  /** Object ids hashed to hues, the background clear. */
+  | {kind: 'label'; seed: number; background: number};
+
 export type ViewerLayer = {
+  /** Unique per drawn layer: an image layer's channels are `<layer>:<n>`. */
   id: string;
   name: string;
   order: number;
@@ -45,13 +64,17 @@ export type ViewerLayer = {
   toWorld: Affine2;
   /** World z of dataset z index k: scale·k + offset (null without a z, or a world without one). */
   zWorld: {scale: number; offset: number} | null;
-  transfer: {lo: number | null; hi: number | null; gamma: number | null; colormap: ColorMap; color: number[] | null};
+  paint: Paint;
 };
 
 type Intensity = Extract<ViewerLayerFragment, {__typename: 'IntensityLayer'}>;
+type Image = Extract<ViewerLayerFragment, {__typename: 'ImageLayer'}>;
+type Rgb = Extract<ViewerLayerFragment, {__typename: 'RgbLayer'}>;
+type Label = Extract<ViewerLayerFragment, {__typename: 'LabelLayer'}>;
 type Annotation = Extract<ViewerLayerFragment, {__typename: 'AnnotationLayer'}>;
 export type Placement = NonNullable<Intensity['asAffine']>;
 export type WorldAxes = {x: string; y: string; z: string | null};
+type Slice = ViewerChannelLensFragment['slices'][number];
 
 /** An annotation layer: a collection's shapes, through the layer's placement. */
 export type ViewerAnnotations = {
@@ -71,7 +94,17 @@ export type ViewerAnnotations = {
   clip: {axis: string; min?: number | null; max?: number | null}[];
 };
 
-export type SceneModel = {layers: ViewerLayer[]; annotations: ViewerAnnotations[]; skipped: {name: string; why: string}[]};
+export type SceneModel = {
+  layers: ViewerLayer[];
+  annotations: ViewerAnnotations[];
+  /** Layers not drawn, and why. */
+  skipped: {name: string; why: string}[];
+  /** Drawn, but not all of it: what was left out. */
+  partial: {name: string; what: string}[];
+};
+
+/** The single-channel lenses image layers name, by id (`GetViewerChannelLenses`). */
+export type ChannelLenses = ReadonlyMap<string, ViewerChannelLensFragment>;
 
 const spatialNames = (axes: readonly {name: string; type: AxisType}[] | undefined, names: readonly string[]): string[] => {
   const typed = names.filter(name => axes?.find(axis => axis.name === name)?.type === AxisType.Space);
@@ -99,22 +132,32 @@ export const evalAxis = (placement: Placement, values: Record<string, number>, n
 };
 
 /** The scene's spatial world axes (x last), or null when it types none. */
-const worldAxesOf = (scene: ViewerSceneFragment): WorldAxes | null => {
+export const worldAxesOf = (scene: ViewerSceneFragment): WorldAxes | null => {
   const axes = scene.worldCoordinateSystem.axes;
   if (!axes.some(axis => axis.type === AxisType.Space)) return null;
   const names = spatialNames(axes, axes.map(axis => axis.name));
   return {x: names[names.length - 1], y: names[names.length - 2], z: names.length >= 3 ? names[names.length - 3] : null};
 };
 
-const pathStart = (layer: Intensity): string | undefined => {
+type Placed = Pick<Intensity, 'asAffine' | 'pathToWorld'> & {lens: ViewerLensFragment};
+type Base = Pick<ViewerLayer, 'id' | 'name' | 'order' | 'opacity' | 'blending'>;
+type Frame = Omit<ViewerLayer, keyof Base | 'paint'>;
+
+const pathStart = (layer: Placed): string | undefined => {
   const first = layer.pathToWorld?.[0];
   if (!first) return undefined;
   return first.inverted ? first.transformation.output.id : first.transformation.input.id;
 };
 
-const normalize = (layer: Intensity, scene: ViewerSceneFragment): ViewerLayer | string => {
+const unplaced = (layer: Placed) => (layer.pathToWorld ? 'its placement does not condense' : 'it is not placed in this space');
+
+/**
+ * Where a lens-backed layer's tiles come from and land. `pinned` are a channel
+ * lens' slices: they pin the axes x, y, z and t leave free.
+ */
+const frameOf = (layer: Placed, scene: ViewerSceneFragment, pinned: readonly Slice[] = []): Frame | string => {
   const placement = layer.asAffine;
-  if (!placement) return layer.pathToWorld ? 'its placement does not condense' : 'it is not placed in this space';
+  if (!placement) return unplaced(layer);
   const {lens} = layer;
   const {dataset} = lens;
   const names = dataset.axisNames;
@@ -141,7 +184,8 @@ const normalize = (layer: Intensity, scene: ViewerSceneFragment): ViewerLayer | 
   };
   const pins = new Map<number, number>();
   names.forEach((name, index) => {
-    if (name !== xName && name !== yName && name !== zName && name !== tName) pins.set(index, sliceOf(index).start);
+    if (name === xName || name === yName || name === zName || name === tName) return;
+    pins.set(index, pinned.find(s => s.axis === name)?.start ?? sliceOf(index).start);
   });
 
   const sx = sliceOf(x);
@@ -182,7 +226,7 @@ const normalize = (layer: Intensity, scene: ViewerSceneFragment): ViewerLayer | 
 
   // Where the plane sits in world z, taken at the window's centre.
   const z = stepped(zName);
-  let zWorld: ViewerLayer['zWorld'] = null;
+  let zWorld: Frame['zWorld'] = null;
   const worldZ = world.z;
   if (z && zName && worldZ && placement.outputAxes.includes(worldZ)) {
     const input = (index: number, slice: {start: number; step: number}) => (lensFrame ? (index - slice.start) / slice.step : index);
@@ -195,30 +239,137 @@ const normalize = (layer: Intensity, scene: ViewerSceneFragment): ViewerLayer | 
     zWorld = {scale: at(1) - at(0), offset: at(0)};
   }
 
-  const anchor = lens.activeAnchors.find(entry => entry.valueHistogram)?.valueHistogram;
+  return {axisNames: names, x, y, z, t: stepped(tName), pins, window, levels, toWorld: [a, b, c, d, e, f], zWorld};
+};
+
+const baseOf = (layer: ViewerLayerFragment, name: string, suffix = ''): Base => ({
+  id: layer.id + suffix,
+  name,
+  order: layer.order,
+  opacity: layer.opacity,
+  blending: layer.blending,
+});
+
+const histogramRange = (lens: ViewerLensFragment) => lens.activeAnchors.find(entry => entry.valueHistogram)?.valueHistogram;
+
+type Out = {layers: ViewerLayer[]; partial: SceneModel['partial']};
+
+const intensityLayers = (layer: Intensity, scene: ViewerSceneFragment): Out | string => {
+  const frame = frameOf(layer, scene);
+  if (typeof frame === 'string') return frame;
+  const anchor = histogramRange(layer.lens);
+  const paint: Paint = {
+    kind: 'ramp',
+    lo: layer.climMin ?? anchor?.min ?? null,
+    hi: layer.climMax ?? anchor?.max ?? null,
+    gamma: layer.gamma ?? null,
+    colormap: layer.intensityColormap,
+    color: layer.color ?? null,
+    invert: false,
+  };
+  return {layers: [{...baseOf(layer, layer.name ?? layer.lens.name ?? 'Layer'), ...frame, paint}], partial: []};
+};
+
+type RenderNode = {__typename: string; children?: RenderNode[] | null} & Record<string, unknown>;
+type ChannelNode = Extract<NonNullable<Image['renderGraph']>['root']['children'][number], {__typename: 'ChannelSourceNode'}>;
+
+/** The visible channel leaves of a render graph, with the blending above each. */
+const channelLeaves = (root: RenderNode, blending: Blending, out: {node: ChannelNode; blending: Blending}[], dropped: Set<string>) => {
+  if (root.__typename === 'ChannelSourceNode') {
+    const node = root as unknown as ChannelNode;
+    if (node.visible) out.push({node, blending});
+    return;
+  }
+  if (root.__typename === 'PhasorNode') dropped.add('phasor channels');
+  if (root.__typename === 'ProjectionNode') dropped.add('projections (the current plane is drawn)');
+  const next = root.__typename === 'BlendNode' ? ((root.blending as Blending | undefined) ?? blending) : blending;
+  for (const child of root.children ?? []) channelLeaves(child, next, out, dropped);
+};
+
+const imageLayers = (layer: Image, scene: ViewerSceneFragment, channels: ChannelLenses): Out | string => {
+  if (!layer.renderGraph) return 'it has no render graph';
+  const leaves: {node: ChannelNode; blending: Blending}[] = [];
+  const dropped = new Set<string>();
+  channelLeaves(layer.renderGraph.root as unknown as RenderNode, layer.blending, leaves, dropped);
+  if (!leaves.length) return 'none of its channels is visible';
+  const anchor = histogramRange(layer.lens);
+  const name = layer.name ?? layer.lens.name ?? 'Image';
+  const layers: ViewerLayer[] = [];
+  for (const [n, {node, blending}] of leaves.entries()) {
+    const channel = node.lens ? channels.get(node.lens) : null;
+    if (node.lens && !channel) {
+      dropped.add('a channel whose lens did not load');
+      continue;
+    }
+    const frame = frameOf(layer, scene, channel?.slices ?? []);
+    if (typeof frame === 'string') return frame;
+    const {transfer} = node;
+    if (transfer.stops?.length || (transfer.colorStops?.length ?? 0) >= 2) dropped.add('transfer curves (drawn as clim and gamma)');
+    layers.push({
+      ...baseOf(layer, `${name} · ${node.label ?? channel?.name ?? `channel ${n + 1}`}`, `:${n}`),
+      opacity: layer.opacity * (transfer.opacity ?? 1),
+      blending,
+      ...frame,
+      paint: {
+        kind: 'ramp',
+        lo: transfer.climMin ?? anchor?.min ?? null,
+        hi: transfer.climMax ?? anchor?.max ?? null,
+        gamma: transfer.gamma ?? null,
+        colormap: transfer.colormap ?? ColorMap.Intensity,
+        color: transfer.color ?? null,
+        invert: transfer.invert ?? false,
+      },
+    });
+  }
+  if (!layers.length) return 'none of its channels could be read';
+  return {layers, partial: [...dropped].map(what => ({name, what}))};
+};
+
+const rgbLayers = (layer: Rgb, scene: ViewerSceneFragment): Out | string => {
+  const frame = frameOf(layer, scene);
+  if (typeof frame === 'string') return frame;
+  const primaries = [layer.redLens, layer.greenLens, layer.blueLens];
+  // The channel axis is the one the three primaries pin differently (BGR storage exists).
+  const startOn = (lens: ViewerChannelLensFragment, axis: string) => lens.slices.find(s => s.axis === axis)?.start ?? 0;
+  const channelName = frame.axisNames.find(axis => new Set(primaries.map(lens => startOn(lens, axis))).size > 1);
+  if (!channelName) return 'its red, green and blue lenses do not differ on any axis';
+  const channel = frame.axisNames.indexOf(channelName);
+  frame.pins.delete(channel);
+  const [r, g, b] = primaries.map(lens => startOn(lens, channelName));
+  const gains = (layer.whiteBalance?.length === 3 ? layer.whiteBalance : [1, 1, 1]) as [number, number, number];
   return {
-    id: layer.id,
-    name: layer.name ?? lens.name ?? 'Layer',
-    order: layer.order,
-    opacity: layer.opacity,
-    blending: layer.blending,
-    axisNames: names,
-    x,
-    y,
-    z,
-    t: stepped(tName),
-    pins,
-    window,
-    levels,
-    toWorld: [a, b, c, d, e, f],
-    zWorld,
-    transfer: {
-      lo: layer.climMin ?? anchor?.min ?? null,
-      hi: layer.climMax ?? anchor?.max ?? null,
-      gamma: layer.gamma ?? null,
-      colormap: layer.intensityColormap,
-      color: layer.color ?? null,
-    },
+    layers: [
+      {
+        ...baseOf(layer, layer.name ?? layer.lens.name ?? 'RGB'),
+        ...frame,
+        paint: {kind: 'rgb', channel, indices: [r, g, b], lo: layer.climMin ?? null, hi: layer.climMax ?? null, gains},
+      },
+    ],
+    partial: [],
+  };
+};
+
+const labelLayers = (layer: Label, scene: ViewerSceneFragment): Out | string => {
+  const frame = frameOf(layer, scene);
+  if (typeof frame === 'string') return frame;
+  const render = layer.labelRender;
+  const name = layer.name ?? layer.lens.name ?? 'Labels';
+  const partial: Out['partial'] = [];
+  if (render?.activeColorBy != null) partial.push({name, what: 'table colours (ids are hashed to hues)'});
+  if (render?.contour) partial.push({name, what: 'contours (masks are filled)'});
+  return {
+    layers: [
+      {
+        ...baseOf(layer, name),
+        // Two dimmers, as orkestrator: the layer's and the mask's own.
+        opacity: layer.opacity * (render?.opacity ?? 1),
+        // A mask is laid over what is under it, whatever the layer's blending says.
+        blending: Blending.Normal,
+        ...frame,
+        paint: {kind: 'label', seed: render?.seed ?? 0, background: render?.background ?? 0},
+      },
+    ],
+    partial,
   };
 };
 
@@ -248,26 +399,58 @@ const normalizeAnnotations = (layer: Annotation, scene: ViewerSceneFragment): Vi
   };
 };
 
-export const sceneModel = (scene: ViewerSceneFragment): SceneModel => {
+/** The channel lens ids a scene's image layers name: load them before `sceneModel`. */
+export const channelLensIds = (scene: ViewerSceneFragment): string[] => {
+  const ids = new Set<string>();
+  const walk = (node: RenderNode) => {
+    if (node.__typename === 'ChannelSourceNode' && typeof node.lens === 'string') ids.add(node.lens);
+    for (const child of node.children ?? []) walk(child);
+  };
+  for (const layer of scene.layers) {
+    if (layer.__typename === 'ImageLayer' && layer.renderGraph) walk(layer.renderGraph.root as unknown as RenderNode);
+  }
+  return [...ids].sort();
+};
+
+export const sceneModel = (scene: ViewerSceneFragment, channels: ChannelLenses = new Map()): SceneModel => {
   const layers: ViewerLayer[] = [];
   const annotations: ViewerAnnotations[] = [];
   const skipped: SceneModel['skipped'] = [];
+  const partial: SceneModel['partial'] = [];
   for (const layer of [...scene.layers].sort((p, q) => p.order - q.order)) {
     if (!layer.visible) continue;
     const name = layer.name ?? layer.kind.toLowerCase();
-    if (layer.__typename === 'IntensityLayer') {
-      const normalized = normalize(layer, scene);
-      if (typeof normalized === 'string') skipped.push({name, why: normalized});
-      else layers.push(normalized);
-    } else if (layer.__typename === 'AnnotationLayer') {
-      const normalized = normalizeAnnotations(layer, scene);
-      if (typeof normalized === 'string') skipped.push({name, why: normalized});
-      else annotations.push(normalized);
-    } else {
-      skipped.push({name, why: 'the phone draws intensity and annotation layers only'});
+    let out: Out | string;
+    switch (layer.__typename) {
+      case 'IntensityLayer':
+        out = intensityLayers(layer, scene);
+        break;
+      case 'ImageLayer':
+        out = imageLayers(layer, scene, channels);
+        break;
+      case 'RgbLayer':
+        out = rgbLayers(layer, scene);
+        break;
+      case 'LabelLayer':
+        out = labelLayers(layer, scene);
+        break;
+      case 'AnnotationLayer': {
+        const normalized = normalizeAnnotations(layer, scene);
+        if (typeof normalized === 'string') skipped.push({name, why: normalized});
+        else annotations.push(normalized);
+        continue;
+      }
+      default:
+        skipped.push({name, why: 'the phone draws image, intensity, RGB, label and annotation layers'});
+        continue;
+    }
+    if (typeof out === 'string') skipped.push({name, why: out});
+    else {
+      layers.push(...out.layers);
+      partial.push(...out.partial);
     }
   }
-  return {layers, annotations, skipped};
+  return {layers, annotations, skipped, partial};
 };
 
 /** World (y down) to three (y up): the one place the axis flips. */

@@ -83,3 +83,12 @@ query GetViewerAnnotations($collection: ID!, $limit: Int!) {
     ...ViewerAnnotation
   }
 }
+
+# The channel lenses an image layer's render nodes name by id.
+query GetViewerChannelLenses($ids: [ID!]!) {
+  lenses(filters: { ids: $ids }) {
+    ... on ArrayLens {
+      ...ViewerChannelLens
+    }
+  }
+}

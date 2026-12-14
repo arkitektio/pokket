@@ -9,27 +9,30 @@ import {FiberCanvas, useCameraInput} from '@/lib/gpu/FiberCanvas';
 import type {ViewerSceneFragment} from '@/lib/mikro/api/graphql';
 import {useMikroClient} from '@/lib/mikro/media/useMediaUrl';
 import {AnnotationStage, showing} from './annotations';
-import {sceneModel, worldToThree, type SceneModel} from './model';
+import {sceneModel, worldToThree, type ChannelLenses, type SceneModel} from './model';
 import {sceneBounds, type Position} from './plan';
 import {TileStage} from './tiles';
 
 /**
- * A scene's intensity and annotation layers as one plane: drag to pan, pinch
+ * A scene's image, intensity, RGB, label and annotation layers as one plane: drag to pan, pinch
  * to zoom, step through z and t. `compact` keeps one line of notes, for a
  * page that shows the scene above its facts; `placeholder` stands in for a
  * scene that cannot be drawn.
  */
 export function ImageViewer({
   scene,
+  channels,
   compact = false,
   placeholder,
 }: {
   scene: ViewerSceneFragment;
+  /** The channel lenses the scene's image layers name. */
+  channels?: ChannelLenses;
   compact?: boolean;
   placeholder?: React.ReactNode;
 }) {
   const datalayer = useDatalayer();
-  const model = React.useMemo(() => sceneModel(scene), [scene]);
+  const model = React.useMemo(() => sceneModel(scene, channels), [scene, channels]);
   const [position, setPosition] = React.useState<Position>({z: 0, t: 0});
   const [failures, setFailures] = React.useState<ReadonlyMap<string, string>>(new Map());
   const [blank, setBlank] = React.useState(false);
@@ -42,6 +45,7 @@ export function ImageViewer({
   const drawn = [...model.layers, ...model.annotations];
   const notes = [
     ...model.skipped.map(({name, why}) => `${name}: not drawn, ${why}.`),
+    ...model.partial.map(({name, what}) => `${name}: ${what} not drawn.`),
     ...drawn.filter(layer => failures.has(layer.id)).map(layer => `${layer.name}: ${failures.get(layer.id)}`),
   ];
 

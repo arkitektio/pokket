@@ -1,5 +1,5 @@
-# What the phone's 2D viewer draws (`lib/mikro/viewer`): intensity layers,
-# one channel each, placed by the server's `asAffine`.
+# What the phone's 2D viewer draws (`lib/mikro/viewer`): intensity, image,
+# RGB, label and annotation layers, placed by the server's `asAffine`.
 
 fragment ViewerStore on ZarrStore {
   id
@@ -56,6 +56,93 @@ fragment ViewerLens on ArrayLens {
   }
 }
 
+# A single-channel lens a render node or an RGB primary reads: its slices pin the channel.
+fragment ViewerChannelLens on ArrayLens {
+  id
+  name
+  slices {
+    axis
+    start
+    stop
+    step
+  }
+}
+
+fragment ViewerTransfer on TransferFunction {
+  climMin
+  climMax
+  colormap
+  color
+  gamma
+  opacity
+  invert
+  stops {
+    position
+  }
+  colorStops {
+    position
+  }
+}
+
+fragment ViewerRenderNode on LayerRenderNode {
+  __typename
+  kind
+  label
+  ... on ChannelSourceNode {
+    lens
+    visible
+    transfer {
+      ...ViewerTransfer
+    }
+  }
+  ... on BlendNode {
+    blending
+  }
+  ... on ProjectionNode {
+    mode
+  }
+}
+
+# Fixed depth, as orkestrator's LayerRenderGraph: GraphQL has no recursion.
+fragment ViewerRenderGraph on LayerRenderGraph {
+  root {
+    ...ViewerRenderNode
+    children {
+      ...ViewerRenderNode
+      ... on BlendNode {
+        children {
+          ...ViewerRenderNode
+          ... on BlendNode {
+            children {
+              ...ViewerRenderNode
+            }
+          }
+          ... on ProjectionNode {
+            children {
+              ...ViewerRenderNode
+            }
+          }
+        }
+      }
+      ... on ProjectionNode {
+        children {
+          ...ViewerRenderNode
+          ... on BlendNode {
+            children {
+              ...ViewerRenderNode
+            }
+          }
+          ... on ProjectionNode {
+            children {
+              ...ViewerRenderNode
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
 fragment ViewerLayer on Layer {
   __typename
   id
@@ -93,6 +180,43 @@ fragment ViewerLayer on Layer {
     climMin
     climMax
     gamma
+  }
+  ... on ImageLayer {
+    lens {
+      ...ViewerLens
+    }
+    renderGraph {
+      ...ViewerRenderGraph
+    }
+  }
+  ... on RgbLayer {
+    lens {
+      ...ViewerLens
+    }
+    redLens {
+      ...ViewerChannelLens
+    }
+    greenLens {
+      ...ViewerChannelLens
+    }
+    blueLens {
+      ...ViewerChannelLens
+    }
+    climMin
+    climMax
+    whiteBalance
+  }
+  ... on LabelLayer {
+    lens {
+      ...ViewerLens
+    }
+    labelRender {
+      seed
+      background
+      opacity
+      contour
+      activeColorBy
+    }
   }
   ... on AnnotationLayer {
     annotationCollection {

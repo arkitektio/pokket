@@ -179,6 +179,7 @@
       "InstanceMention",
       "Instrument",
       "IntensityLayer",
+      "KindContainsProposal",
       "KonnektionStore",
       "KulisseStore",
       "LabelLayer",

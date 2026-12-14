@@ -133,14 +133,44 @@ export const LUT_SIZE = 1024;
  * Packed RGBA (little-endian) per window position, gamma applied. The colour
  * is the ramp × intensity, orkestrator's intensity² response.
  */
-export const buildLut = (colormap: ColorMap, color: readonly number[] | null | undefined, gamma: number | null | undefined): Uint32Array => {
+export const buildLut = (
+  colormap: ColorMap,
+  color: readonly number[] | null | undefined,
+  gamma: number | null | undefined,
+  invert = false,
+): Uint32Array => {
   const lut = new Uint32Array(LUT_SIZE);
   const g = gamma && gamma > 0 ? gamma : 1;
   for (let k = 0; k < LUT_SIZE; k++) {
-    const t = Math.pow(k / (LUT_SIZE - 1), g);
+    const u = k / (LUT_SIZE - 1);
+    const t = Math.pow(invert ? 1 - u : u, g);
     const [r, gr, b] = sampleColorMap(colormap, t, color);
     const byte = (v: number) => Math.round(clamp01(v * t) * 255);
     lut[k] = (byte(r) | (byte(gr) << 8) | (byte(b) << 16) | (255 << 24)) >>> 0;
   }
   return lut;
+};
+
+const GOLDEN_RATIO_CONJUGATE = 0.6180339887498949;
+/** orkestrator's default instance palette, "hues". */
+const LABEL_SATURATION = 0.62;
+const LABEL_VALUE = 0.95;
+
+/**
+ * An object id's colour as orkestrator's label shader computes it, in float32
+ * like the GPU so large ids land on the same hue: packed little-endian RGBA.
+ */
+export const labelRgba = (id: number, seed: number): number => {
+  const f = Math.fround;
+  const scaled = f(f(f(id) + f(seed)) * f(GOLDEN_RATIO_CONJUGATE));
+  const hue = f(scaled - Math.floor(scaled));
+  const h = f(hue * 6);
+  const c = f(LABEL_VALUE * LABEL_SATURATION);
+  const x = f(c * (1 - Math.abs((h % 2) - 1)));
+  const m = f(LABEL_VALUE - c);
+  const sector = Math.floor(h);
+  const [r, g, b] =
+    sector < 1 ? [c, x, 0] : sector < 2 ? [x, c, 0] : sector < 3 ? [0, c, x] : sector < 4 ? [0, x, c] : sector < 5 ? [x, 0, c] : [c, 0, x];
+  const byte = (v: number) => Math.round(clamp01(v + m) * 255);
+  return (byte(r) | (byte(g) << 8) | (byte(b) << 16) | (255 << 24)) >>> 0;
 };

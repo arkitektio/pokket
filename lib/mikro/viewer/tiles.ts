@@ -2,14 +2,15 @@ import type {ApolloClient} from '@apollo/client';
 import * as THREE from 'three';
 import {Blending} from '@/lib/mikro/api/graphql';
 import type {DatalayerEndpoint} from '@/lib/datalayer/useDatalayer';
-import {buildLut, LUT_SIZE} from './colormaps';
+import {buildLut, labelRgba, LUT_SIZE} from './colormaps';
 import {apply, worldToThree, type ViewerLayer} from './model';
 import {fallbacks, visibleTiles, type Position, type TileSpec, type View} from './plan';
 import {holdChunkCache, openArray, readRegion} from './zarr';
 
 /**
  * The tiles of a 2D view: loaded a few at a time (decoding runs on the JS
- * thread), coloured on the CPU, drawn as one quad each. A tile still loading
+ * thread), coloured on the CPU (a colormap, RGB primaries or hashed label
+ * ids), drawn as one quad each. A tile still loading
  * is covered by the finest coarser tile already there, clipped to its rect,
  * so no layer ever overlaps itself (additive blending would double it).
  */
@@ -55,25 +56,73 @@ const valueRange = (chunk: Chunk): [number, number] => {
   return Number.isFinite(lo) && hi > lo ? [lo, hi] : [0, 1];
 };
 
-/** RGBA rows of y; `xDim` says which of the chunk's two dims is x. */
-const colorize = (chunk: Chunk, xDim: number, lut: Uint32Array, lo: number, hi: number): Uint8Array => {
-  const yDim = 1 - xDim;
-  const [h, w, sy, sx] = [chunk.shape[yDim], chunk.shape[xDim], chunk.stride[yDim], chunk.stride[xDim]];
-  const out = new Uint32Array(w * h);
-  const scale = (LUT_SIZE - 1) / (hi - lo || 1);
-  const data = chunk.data;
-  const big = typeof data[0] === 'bigint';
-  const last = LUT_SIZE - 1;
+/** Where x, y (and an RGB layer's channel) sit among a chunk's dims: the ranged axes, in order. */
+type Dims = {x: number; y: number; c: number};
+
+const dimsOf = (spec: TileSpec): Dims => {
+  const ranged = spec.selection.flatMap((s, axis) => (Array.isArray(s) ? [axis] : []));
+  const {layer} = spec;
+  return {x: ranged.indexOf(layer.x), y: ranged.indexOf(layer.y), c: layer.paint.kind === 'rgb' ? ranged.indexOf(layer.paint.channel) : -1};
+};
+
+/** Visits every texel, rows of y: `write(texel, offset)` with the chunk offset of (x, y). */
+const eachTexel = (chunk: Chunk, dims: Dims, write: (texel: number, offset: number) => void) => {
+  const [h, w, sy, sx] = [chunk.shape[dims.y], chunk.shape[dims.x], chunk.stride[dims.y], chunk.stride[dims.x]];
   for (let y = 0; y < h; y++) {
     const row = y * sy;
     const target = y * w;
-    for (let x = 0; x < w; x++) {
-      const raw = data[row + x * sx];
-      const k = ((big ? Number(raw) : (raw as number)) - lo) * scale;
-      out[target + x] = lut[k > 0 ? (k < last ? k | 0 : last) : 0];
-    }
+    for (let x = 0; x < w; x++) write(target + x, row + x * sx);
   }
-  return new Uint8Array(out.buffer);
+};
+
+/** int64 data arrives as BigInt arrays: read every value as a number. */
+const reader = (data: Chunk['data']) => (typeof data[0] === 'bigint' ? (i: number) => Number(data[i]) : (i: number) => data[i] as number);
+
+const colorRamp = (chunk: Chunk, dims: Dims, lut: Uint32Array, lo: number, hi: number): Uint32Array => {
+  const out = new Uint32Array(chunk.shape[dims.x] * chunk.shape[dims.y]);
+  const scale = (LUT_SIZE - 1) / (hi - lo || 1);
+  const value = reader(chunk.data);
+  const last = LUT_SIZE - 1;
+  eachTexel(chunk, dims, (texel, offset) => {
+    const k = (value(offset) - lo) * scale;
+    out[texel] = lut[k > 0 ? (k < last ? k | 0 : last) : 0];
+  });
+  return out;
+};
+
+const colorRgb = (chunk: Chunk, dims: Dims, indices: number[], lo: number, hi: number, gains: number[]): Uint32Array => {
+  const out = new Uint32Array(chunk.shape[dims.x] * chunk.shape[dims.y]);
+  const base = Math.min(...indices);
+  const [r, g, b] = indices.map(i => (i - base) * chunk.stride[dims.c]);
+  const scale = 255 / (hi - lo || 1);
+  const value = reader(chunk.data);
+  const byte = (v: number, gain: number) => {
+    const k = (v - lo) * scale * gain;
+    return k > 0 ? (k < 255 ? k | 0 : 255) : 0;
+  };
+  eachTexel(chunk, dims, (texel, offset) => {
+    out[texel] =
+      (byte(value(offset + r), gains[0]) | (byte(value(offset + g), gains[1]) << 8) | (byte(value(offset + b), gains[2]) << 16) | (255 << 24)) >>> 0;
+  });
+  return out;
+};
+
+const colorLabel = (chunk: Chunk, dims: Dims, seed: number, background: number): Uint32Array => {
+  const out = new Uint32Array(chunk.shape[dims.x] * chunk.shape[dims.y]);
+  const value = reader(chunk.data);
+  // Ids repeat across a mask: hash each once.
+  const colours = new Map<number, number>();
+  eachTexel(chunk, dims, (texel, offset) => {
+    const id = value(offset);
+    if (id === background) return; // stays 0: clear
+    let rgba = colours.get(id);
+    if (rgba === undefined) {
+      rgba = labelRgba(id, seed);
+      colours.set(id, rgba);
+    }
+    out[texel] = rgba;
+  });
+  return out;
 };
 
 /** Level-0 voxel rect of a tile. */
@@ -231,20 +280,20 @@ export class TileStage {
     }
   }
 
-  private lut(layer: ViewerLayer) {
+  private lut(layer: ViewerLayer & {paint: {kind: 'ramp'}}) {
     let lut = this.luts.get(layer.id);
     if (!lut) {
-      lut = buildLut(layer.transfer.colormap, layer.transfer.color, layer.transfer.gamma);
+      const {colormap, color, gamma, invert} = layer.paint;
+      lut = buildLut(colormap, color, gamma, invert);
       this.luts.set(layer.id, lut);
     }
     return lut;
   }
 
   /** The window a layer is coloured through: its own, else its dtype's, else its first tile's. */
-  private range(layer: ViewerLayer, dtype: string, chunk: Chunk): [number, number] {
+  private range(layer: ViewerLayer, lo: number | null, hi: number | null, dtype: string, chunk: Chunk): [number, number] {
     const known = this.ranges.get(layer.id);
     if (known) return known;
-    const {lo, hi} = layer.transfer;
     const fallback = DTYPE_RANGE[dtype] ?? valueRange(chunk);
     const range: [number, number] = [lo ?? fallback[0], hi ?? fallback[1]];
     this.ranges.set(layer.id, range);
@@ -259,13 +308,24 @@ export class TileStage {
       const array = await openArray(spec.level.storeKey, this.client, this.datalayer);
       const chunk = await readRegion(array, spec.selection);
       if (this.disposed) return;
-      const [lo, hi] = this.range(spec.layer, array.dtype, chunk);
-      const xDim = spec.layer.x < spec.layer.y ? 0 : 1;
-      const rgba = colorize(chunk, xDim, this.lut(spec.layer), lo, hi);
-      const [h, w] = [chunk.shape[1 - xDim], chunk.shape[xDim]];
+      const {layer} = spec;
+      const {paint} = layer;
+      const dims = dimsOf(spec);
+      let texels: Uint32Array;
+      if (paint.kind === 'label') texels = colorLabel(chunk, dims, paint.seed, paint.background);
+      else {
+        const [lo, hi] = this.range(layer, paint.lo, paint.hi, array.dtype, chunk);
+        texels =
+          paint.kind === 'rgb'
+            ? colorRgb(chunk, dims, paint.indices, lo, hi, paint.gains)
+            : colorRamp(chunk, dims, this.lut(layer as ViewerLayer & {paint: typeof paint}), lo, hi);
+      }
+      const rgba = new Uint8Array(texels.buffer);
+      const [h, w] = [chunk.shape[dims.y], chunk.shape[dims.x]];
       const texture = new THREE.DataTexture(rgba, w, h, THREE.RGBAFormat, THREE.UnsignedByteType);
       texture.magFilter = THREE.NearestFilter;
-      texture.minFilter = THREE.LinearFilter;
+      // A mask's clear background must not bleed into its edges.
+      texture.minFilter = paint.kind === 'label' ? THREE.NearestFilter : THREE.LinearFilter;
       texture.generateMipmaps = false;
       texture.needsUpdate = true;
       tile.texture = texture;

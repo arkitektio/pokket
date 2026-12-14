@@ -77,6 +77,11 @@ export const tileAt = (layer: ViewerLayer, level: ViewerLevel, position: Positio
     if (axis === layer.y) return [region.y0, region.y1];
     if (layer.z && axis === layer.z.axis) return z;
     if (layer.t && axis === layer.t.axis) return t;
+    // An RGB layer reads its three primaries in one go.
+    if (layer.paint.kind === 'rgb' && axis === layer.paint.channel) {
+      const {indices} = layer.paint;
+      return [Math.min(...indices), Math.max(...indices) + 1];
+    }
     return layer.pins.get(axis) ?? 0;
   });
   return {key: `${layer.id}|${level.level}|${z}|${t}|${tx}|${ty}`, layer, level, selection, region};
