@@ -1,9 +1,10 @@
 // hyparquet decodes text with TextDecoder, which Hermes lacks.
 import 'fast-text-encoding';
 import type {ApolloClient} from '@apollo/client';
+import {decompress} from 'fzstd';
 // The package's default entry is its node build (it imports `fs`); Metro takes the plain one.
 import {cachedAsyncBuffer, parquetMetadataAsync, parquetReadObjects} from 'hyparquet/src/index.js';
-import type {AsyncBuffer, FileMetaData} from 'hyparquet/src/index.js';
+import type {AsyncBuffer, Compressors, FileMetaData} from 'hyparquet/src/index.js';
 import {presignUrl} from '@/lib/datalayer/presign';
 import type {DatalayerEndpoint} from '@/lib/datalayer/useDatalayer';
 import {GetTableAccessDocument, type GetTableAccessQuery, type GetTableAccessQueryVariables} from '../api/graphql';
@@ -14,14 +15,19 @@ import type {Row} from './rows';
  * A TableDataset's parquet, read on the phone: orkestrator reads it through
  * DuckDB-WASM with an S3 secret per store; React Native has no DuckDB, so the
  * object is read with hyparquet (plain JS) over a presigned url, fetching the
- * byte ranges of the columns asked for. hyparquet decodes snappy (what pyarrow,
- * and so the Python client, writes by default); a table compressed otherwise
- * is said so in a sentence.
+ * byte ranges of the columns asked for. hyparquet decodes snappy itself and
+ * zstd (what the Python client writes) through fzstd; a table compressed
+ * otherwise is said so in a sentence.
  *
  * The store's own grant is asked for (it is for this one object and
  * short-lived) and kept with the opened file until it is about to run out.
  * One opened file per store, however many bloks read it.
  */
+
+/** zstd in plain JS: hyparquet's own codecs stop at snappy. */
+const COMPRESSORS: Compressors = {
+  ZSTD: (input, outputLength) => decompress(input, new Uint8Array(outputLength)),
+};
 
 /** A file is opened again this long before its grant runs out, so no read starts on a dying url. */
 const EXPIRY_SKEW_MS = 60_000;
@@ -160,6 +166,7 @@ export const tableReader = (
         columns: columns ? [...columns] : undefined,
         rowStart,
         rowEnd,
+        compressors: COMPRESSORS,
       })) as Row[];
     } catch (error) {
       throw describeReadError(error);
