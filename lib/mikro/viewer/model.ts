@@ -1,7 +1,7 @@
 import {
   AxisType,
   Blending,
-  ColorMap,
+  type ColorMap,
   type ViewerChannelLensFragment,
   type ViewerLayerFragment,
   type ViewerLensFragment,
@@ -38,7 +38,7 @@ export type Stepped = {axis: number; start: number; step: number; count: number}
 /** How a tile's values become colour. */
 export type Paint =
   /** One channel through a colormap (intensity layers, image channels). */
-  | {kind: 'ramp'; lo: number | null; hi: number | null; gamma: number | null; colormap: ColorMap; color: number[] | null; invert: boolean}
+  | {kind: 'ramp'; lo: number | null; hi: number | null; gamma: number | null; colormap: ColorMap | null; color: number[] | null; invert: boolean}
   /** Three channels of one axis as red, green, blue, through one window. */
   | {kind: 'rgb'; channel: number; indices: [number, number, number]; lo: number | null; hi: number | null; gains: [number, number, number]}
   /** Object ids hashed to hues, the background clear. */
@@ -330,7 +330,8 @@ const imageLayers = (layer: Image, scene: ViewerSceneFragment, channels: Channel
         lo: transfer.climMin ?? anchor?.min ?? null,
         hi: transfer.climMax ?? anchor?.max ?? null,
         gamma: transfer.gamma ?? null,
-        colormap: transfer.colormap ?? ColorMap.Intensity,
+        // Null: a tint when the node has a colour, else Viridis (`buildLut`).
+        colormap: transfer.colormap ?? null,
         color: transfer.color ?? null,
         invert: transfer.invert ?? false,
       },

@@ -133,18 +133,28 @@ export const LUT_SIZE = 1024;
  * Packed RGBA (little-endian) per window position, gamma applied. The colour
  * is the ramp × intensity, orkestrator's intensity² response.
  */
+/**
+ * `colormap` null is a render node's: with a colour it is a plain tint, drawn
+ * linearly (colour·t), and without one Viridis, as orkestrator's atlas.
+ */
 export const buildLut = (
-  colormap: ColorMap,
+  colormap: ColorMap | null,
   color: readonly number[] | null | undefined,
   gamma: number | null | undefined,
   invert = false,
 ): Uint32Array => {
   const lut = new Uint32Array(LUT_SIZE);
   const g = gamma && gamma > 0 ? gamma : 1;
+  const tint = colormap === null && color?.length ? color.map(c => c / 255) : null;
   for (let k = 0; k < LUT_SIZE; k++) {
     const u = k / (LUT_SIZE - 1);
     const t = Math.pow(invert ? 1 - u : u, g);
-    const [r, gr, b] = sampleColorMap(colormap, t, color);
+    if (tint) {
+      const byte = (v: number) => Math.round(clamp01(v * t) * 255);
+      lut[k] = (byte(tint[0]) | (byte(tint[1]) << 8) | (byte(tint[2]) << 16) | (255 << 24)) >>> 0;
+      continue;
+    }
+    const [r, gr, b] = sampleColorMap(colormap ?? ColorMap.Viridis, t, color);
     const byte = (v: number) => Math.round(clamp01(v * t) * 255);
     lut[k] = (byte(r) | (byte(gr) << 8) | (byte(b) << 16) | (255 << 24)) >>> 0;
   }

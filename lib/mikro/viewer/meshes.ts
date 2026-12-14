@@ -11,13 +11,14 @@ import type {View} from './plan';
  * Cells are chosen from the catalog like orkestrator's planner (coarsest
  * first, finer while the screen error is visible and the budget allows), only
  * those crossing the plane and the view; a cell still loading is stood in for
- * by its nearest loaded ancestor.
+ * by its nearest loaded ancestor (its outline doubles a child's until that
+ * child loads). Each cell's section is kept per z: a rebuild cuts new cells only.
  */
 
 /** A cell is fine enough when its error is this many screen points or less. */
 const ERROR_POINTS = 1.5;
-/** Indices a plan may hold (a phone's budget). */
-const INDEX_BUDGET = 3_000_000;
+/** Indices a plan may hold: every one is cut in interpreted JS on a z step. */
+const INDEX_BUDGET = 600_000;
 const CELL_BUDGET_BYTES = 64 * 1024 * 1024;
 const CONCURRENCY = 2;
 
@@ -46,6 +47,9 @@ export class MeshStage {
   private readonly decoded = new Map<string, DecodedCell>();
   private decodedBytes = 0;
   private readonly loading = new Set<string>();
+  /** Cells whose read failed: not asked for again. */
+  private readonly failed = new Set<string>();
+  private readonly sections = new Map<string, {z: number; positions: Float32Array; colors: Float32Array}>();
   private planned: Cell[] = [];
   private inFlight = 0;
   private readonly material: THREE.LineBasicMaterial;
@@ -166,7 +170,7 @@ export class MeshStage {
 
   private pump() {
     while (this.inFlight < CONCURRENCY) {
-      const missing = this.planned.find(cell => !this.decoded.has(cell.key) && !this.loading.has(cell.key));
+      const missing = this.planned.find(cell => !this.decoded.has(cell.key) && !this.loading.has(cell.key) && !this.failed.has(cell.key));
       if (!missing) return;
       // One read serves every planned cell in the same row group.
       const group = this.planned.filter(
@@ -182,13 +186,13 @@ export class MeshStage {
           },
           (error: Error) => {
             this.note = error.message;
+            for (const cell of group) this.failed.add(cell.key);
           },
         )
         .finally(() => {
           this.inFlight -= 1;
           if (this.disposed) return;
-          // Failed cells are not asked for again.
-          if (!this.note) for (const cell of group) this.loading.delete(cell.key);
+          for (const cell of group) this.loading.delete(cell.key);
           this.onChange();
         });
     }
@@ -202,6 +206,7 @@ export class MeshStage {
       if (this.decodedBytes <= CELL_BUDGET_BYTES) break;
       if (planned.has(old)) continue;
       this.decoded.delete(old);
+      this.sections.delete(old);
       this.decodedBytes -= other.bytes;
     }
   }
@@ -227,58 +232,88 @@ export class MeshStage {
     if (key === this.built) return;
     this.built = key;
 
-    const positions: number[] = [];
-    const colors: number[] = [];
-    const palette = new Map<number, [number, number, number]>();
-    for (const cellKey of draw) {
-      const {world, indices, ordinals} = this.decoded.get(cellKey)!;
-      for (let i = 0; i + 2 < indices.length; i += 3) {
-        const a = indices[i];
-        const b = indices[i + 1];
-        const c = indices[i + 2];
-        const da = world[a * 3 + 2] - plane.z;
-        const db = world[b * 3 + 2] - plane.z;
-        const dc = world[c * 3 + 2] - plane.z;
-        if ((da > 0 && db > 0 && dc > 0) || (da <= 0 && db <= 0 && dc <= 0)) continue;
-        // The two edges that change side meet the plane: one segment.
-        const points: number[] = [];
-        const cut = (p: number, q: number, dp: number, dq: number) => {
-          if (dp > 0 === dq > 0) return;
-          const t = dp / (dp - dq);
-          const [tx, ty] = worldToThree(world[p * 3] + t * (world[q * 3] - world[p * 3]), world[p * 3 + 1] + t * (world[q * 3 + 1] - world[p * 3 + 1]));
-          points.push(tx, ty, 0);
-        };
-        cut(a, b, da, db);
-        cut(b, c, db, dc);
-        cut(c, a, dc, da);
-        if (points.length !== 6) continue;
-        const ordinal = ordinals[a];
-        let rgb = palette.get(ordinal);
-        if (!rgb) {
-          rgb = objectRgb(ordinal);
-          palette.set(ordinal, rgb);
-        }
-        positions.push(...points);
-        colors.push(...rgb, ...rgb);
-      }
+    const parts = draw.map(cellKey => this.section(cellKey, plane.z));
+    const total = parts.reduce((sum, part) => sum + part.positions.length, 0);
+    const positions = new Float32Array(total);
+    const colors = new Float32Array(total);
+    let offset = 0;
+    for (const part of parts) {
+      positions.set(part.positions, offset);
+      colors.set(part.colors, offset);
+      offset += part.positions.length;
     }
 
-    this.clear();
+    this.removeLines();
     if (!positions.length) return;
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     this.lines = new THREE.LineSegments(geometry, this.material);
     this.lines.frustumCulled = false;
     this.lines.renderOrder = 900 + this.model.order;
     this.group.add(this.lines);
   }
 
-  private clear() {
+  /** One cell's outline at `z`, cut once and kept. */
+  private section(cellKey: string, z: number) {
+    const kept = this.sections.get(cellKey);
+    if (kept && kept.z === z) return kept;
+    const {world, indices, ordinals} = this.decoded.get(cellKey)!;
+    // At most one segment (two points) per triangle.
+    const positions = new Float32Array((indices.length / 3) * 6);
+    const colors = new Float32Array(positions.length);
+    const palette = new Map<number, [number, number, number]>();
+    let n = 0;
+    const cut = (p: number, q: number, dp: number, dq: number) => {
+      if (dp > 0 === dq > 0) return;
+      const t = dp / (dp - dq);
+      const [tx, ty] = worldToThree(world[p * 3] + t * (world[q * 3] - world[p * 3]), world[p * 3 + 1] + t * (world[q * 3 + 1] - world[p * 3 + 1]));
+      positions[n] = tx;
+      positions[n + 1] = ty;
+      positions[n + 2] = 0;
+      n += 3;
+    };
+    for (let i = 0; i + 2 < indices.length; i += 3) {
+      const a = indices[i];
+      const b = indices[i + 1];
+      const c = indices[i + 2];
+      const da = world[a * 3 + 2] - z;
+      const db = world[b * 3 + 2] - z;
+      const dc = world[c * 3 + 2] - z;
+      if ((da > 0 && db > 0 && dc > 0) || (da <= 0 && db <= 0 && dc <= 0)) continue;
+      // The two edges that change side meet the plane: one segment.
+      const start = n;
+      cut(a, b, da, db);
+      cut(b, c, db, dc);
+      cut(c, a, dc, da);
+      if (n - start !== 6) {
+        n = start;
+        continue;
+      }
+      const ordinal = ordinals[a];
+      let rgb = palette.get(ordinal);
+      if (!rgb) {
+        rgb = objectRgb(ordinal);
+        palette.set(ordinal, rgb);
+      }
+      colors.set(rgb, start);
+      colors.set(rgb, start + 3);
+    }
+    const section = {z, positions: positions.subarray(0, n), colors: colors.subarray(0, n)};
+    this.sections.set(cellKey, section);
+    return section;
+  }
+
+  private removeLines() {
     if (!this.lines) return;
     this.group.remove(this.lines);
     this.lines.geometry.dispose();
     this.lines = null;
+  }
+
+  /** Nothing drawn; the next rebuild starts over. */
+  private clear() {
+    this.removeLines();
     this.built = '';
   }
 
@@ -287,5 +322,6 @@ export class MeshStage {
     this.clear();
     this.material.dispose();
     this.decoded.clear();
+    this.sections.clear();
   }
 }
