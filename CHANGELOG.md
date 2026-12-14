@@ -1,3 +1,16 @@
+# [3.5.0](https://github.com/arkitektio/pokket/compare/v3.4.0...v3.5.0) (2026-12-14)
+
+
+### Bug Fixes
+
+* **navigation:** let "…" entries wait for the menu, and never strand the viewer ([5bda6c9](https://github.com/arkitektio/pokket/commit/5bda6c92d151a9ce94fd3dffdc4e5edf3e7f501c))
+
+
+### Features
+
+* **navigation:** places start history over, swipe always goes back, no tabs ([bb04032](https://github.com/arkitektio/pokket/commit/bb04032dbdd5efe2afe2db3fef843c564fe90f31))
+* **navigation:** sidebar as one list, one "…" menu in the header ([e0acf25](https://github.com/arkitektio/pokket/commit/e0acf250c3e96aeb1790541e8f76d7257ca2bf57))
+
 # [3.4.0](https://github.com/arkitektio/pokket/compare/v3.3.0...v3.4.0) (2026-12-14)
 
 
