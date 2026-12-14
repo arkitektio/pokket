@@ -54,6 +54,8 @@ const PAGES: Record<string, string> = {
   'mikro/tabledatasets/index': 'Tables',
   'mikro/charts/index': 'Charts',
   'mikro/annotations/index': 'Annotations',
+  'mikro/entities/index': 'Entities',
+  'mikro/entitykinds/index': 'Kinds',
   lokate: 'Lokate',
   phone: 'Phone',
   'wifi/index': 'Wi-Fi',
@@ -80,27 +82,21 @@ const screenListeners = ({ route, navigation }: Screen) => ({
 });
 
 /**
- * A page always opens the sidebar from its header, and has a back button
- * beside it once there is a page to go back to. A detail has only its back
- * button, or the sidebar's when it is the first thing on show (a link).
+ * Every screen opens the sidebar from its header, pages and details alike,
+ * with a back button beside it once there is something to go back to.
  */
-const screenOptions = ({ route, navigation }: Screen) => {
+const screenOptions = ({ navigation }: Screen) => {
   const back = navigation.canGoBack();
-  const menu = <MenuButton onPress={() => drawerOf(navigation)?.openDrawer()} />;
   return {
     // On iOS 26 and later a header is otherwise see-through, with the page under it.
     headerTransparent: false,
-    headerLeft:
-      route.name in PAGES
-        ? () => (
-            <View className="flex-row items-center">
-              {back ? <BackButton /> : null}
-              {menu}
-            </View>
-          )
-        : back
-          ? undefined
-          : () => menu,
+    headerBackVisible: false,
+    headerLeft: () => (
+      <View className="flex-row items-center">
+        {back ? <BackButton /> : null}
+        <MenuButton onPress={() => drawerOf(navigation)?.openDrawer()} />
+      </View>
+    ),
     headerRight: () => (
       <View className="flex-row items-center">
         <CallAboutButton />
@@ -152,6 +148,8 @@ export default function PagesLayout() {
         <Stack.Screen name="mikro/tabledatasets/[id]" options={{ title: 'Table' }} />
         <Stack.Screen name="mikro/charts/[id]" options={{ title: 'Chart' }} />
         <Stack.Screen name="mikro/annotations/[id]" options={{ title: 'Annotation' }} />
+        <Stack.Screen name="mikro/entities/[id]" options={{ title: 'Entity' }} />
+        <Stack.Screen name="mikro/entitykinds/[id]" options={{ title: 'Kind' }} />
         <Stack.Screen name="stream/start" options={{ title: 'Stream This Camera' }} />
         <Stack.Screen name="stream/[id]" options={{ title: 'Stream' }} />
         <Stack.Screen name="wifi/eduroam" options={{ title: 'Eduroam' }} />
