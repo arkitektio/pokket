@@ -1,3 +1,15 @@
+# [3.6.0](https://github.com/arkitektio/pokket/compare/v3.5.0...v3.6.0) (2026-12-14)
+
+
+### Bug Fixes
+
+* **mikro:** hidden scene layers load nothing in the viewer ([82e3f0f](https://github.com/arkitektio/pokket/commit/82e3f0f2682087958b136015ea5eb97a87172333))
+
+
+### Features
+
+* **mikro:** layer sheet in the scene viewer, with mask outlines and derived layers ([0e0af4c](https://github.com/arkitektio/pokket/commit/0e0af4c6603e6e0c011c24c5e83c1c32e5e636c5))
+
 # [3.5.0](https://github.com/arkitektio/pokket/compare/v3.4.0...v3.5.0) (2026-12-14)
 
 
