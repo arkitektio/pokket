@@ -132261,6 +132261,18 @@
             "deprecationReason": null
           },
           {
+            "name": "keyedBy",
+            "description": "Filter to the tables this dataset keys: a label mask whose pixel values are their row ids (a DATASET identification at creation). Not `dataset`, which follows derivation edges",
+            "type": {
+              "kind": "SCALAR",
+              "name": "ID",
+              "ofType": null
+            },
+            "defaultValue": null,
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
             "name": "measuredFrom",
             "description": "The tables measured from this data (its MEASURED derivation edges), and by default from what was made from it",
             "type": {

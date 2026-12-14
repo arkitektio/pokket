@@ -5,9 +5,33 @@ import { MIKRO_ICONS, describeLens, describeScene } from '@/components/mikro/row
 import { SnapshotImage } from '@/components/mikro/SnapshotImage';
 import { GetArrayDatasetDocument, type GetArrayDatasetQuery } from '@/lib/mikro/api/graphql';
 import { humanize, mikroRoute, shapeLabel } from '@/lib/mikro/format';
-import { View } from 'react-native';
+import { SceneView } from '@/lib/mikro/viewer/SceneView';
+import { useWindowDimensions, View } from 'react-native';
 
-/** A dataset: its picture if a scene of it has one, what it is, and the lenses and scenes made of it. */
+type Dataset = NonNullable<GetArrayDatasetQuery['arrayDataset']>;
+
+/** The scene a dataset opens on, as orkestrator: its default, else its first. */
+const sceneOf = (dataset: Dataset) => dataset.defaultScene?.id ?? dataset.scenes[0]?.id ?? null;
+
+const Snapshot = ({ dataset }: { dataset: Dataset }) => (
+  <View className="px-4 pt-4">
+    <SnapshotImage snapshot={dataset.latestSnapshot} icon={MIKRO_ICONS.arrayDataset} width="100%" height={220} />
+  </View>
+);
+
+/** Its scene, front and center, above the facts: the scroll view would fight the scene's gestures. */
+function Hero({ dataset }: { dataset: Dataset }) {
+  const { height } = useWindowDimensions();
+  const scene = sceneOf(dataset);
+  if (!scene) return null;
+  return (
+    <View style={{ height: Math.round(height * 0.5) }} className="border-b border-border">
+      <SceneView id={scene} compact placeholder={<Snapshot dataset={dataset} />} />
+    </View>
+  );
+}
+
+/** A dataset: its scene (or picture), what it is, and the lenses and scenes made of it. */
 export default function ArrayDatasetScreen() {
   return (
     <DetailPage
@@ -15,12 +39,20 @@ export default function ArrayDatasetScreen() {
       pick={(data: GetArrayDatasetQuery) => data.arrayDataset}
       title={(dataset) => dataset.name}
       what="dataset"
+      hero={(dataset) => <Hero dataset={dataset} />}
     >
       {(dataset) => (
         <>
-          <View className="px-4 pt-4">
-            <SnapshotImage snapshot={dataset.latestSnapshot} icon={MIKRO_ICONS.arrayDataset} width="100%" height={220} />
-          </View>
+          {sceneOf(dataset) ? (
+            <MikroRow
+              href={mikroRoute.sceneViewer(sceneOf(dataset)!)}
+              icon={MIKRO_ICONS.scene}
+              title="Open full screen"
+              detail="With notes on what is not drawn"
+            />
+          ) : (
+            <Snapshot dataset={dataset} />
+          )}
           <Heading title={dataset.name} detail={dataset.description} />
           <FactsCard>
             <Fact label="Kind" value={dataset.spec.map(humanize).join(', ')} />

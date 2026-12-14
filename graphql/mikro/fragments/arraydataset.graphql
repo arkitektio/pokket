@@ -18,6 +18,10 @@ fragment ListArrayDataset on ArrayDataset {
 
 fragment DetailArrayDataset on ArrayDataset {
   ...ListArrayDataset
+  # The scene the dataset opens on (orkestrator lands there too).
+  defaultScene {
+    id
+  }
   folder {
     id
     name

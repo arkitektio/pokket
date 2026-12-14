@@ -29,7 +29,7 @@ export default function SceneScreen() {
             href={mikroRoute.sceneViewer(scene.id)}
             icon={MIKRO_ICONS.scene}
             title="Open on the phone"
-            detail="Intensity layers as one plane"
+            detail="Intensity and annotation layers as one plane"
           />
           <FactsCard>
             <Fact label="View" value={humanize(scene.preferredView)} />

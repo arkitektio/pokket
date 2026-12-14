@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import {Blending} from '@/lib/mikro/api/graphql';
 import type {DatalayerEndpoint} from '@/lib/datalayer/useDatalayer';
 import {buildLut, LUT_SIZE} from './colormaps';
-import type {ViewerLayer} from './model';
+import {apply, worldToThree, type ViewerLayer} from './model';
 import {fallbacks, visibleTiles, type Position, type TileSpec, type View} from './plan';
-import {clearChunkCache, openArray, readRegion} from './zarr';
+import {holdChunkCache, openArray, readRegion} from './zarr';
 
 /**
  * The tiles of a 2D view: loaded a few at a time (decoding runs on the JS
@@ -97,7 +97,10 @@ export class TileStage {
   private bytes = 0;
   private disposed = false;
   private last: {layers: ViewerLayer[]; view: View; position: Position} | null = null;
+  private readonly releaseChunks = holdChunkCache();
   private readonly listeners = new Set<(failures: ReadonlyMap<string, string>) => void>();
+  /** Whether any tile ever arrived. */
+  drewAny = false;
 
   constructor(
     private readonly client: ApolloClient<any>,
@@ -147,7 +150,7 @@ export class TileStage {
     this.meshes.clear();
     for (const tile of this.tiles.values()) tile.texture?.dispose();
     this.tiles.clear();
-    clearChunkCache();
+    this.releaseChunks();
   }
 
   private reconcile(draws: Draw[], layers: ViewerLayer[]) {
@@ -202,11 +205,13 @@ export class TileStage {
     });
     const mesh = new THREE.Mesh(geometry, material);
     // Unit square → level-0 rect → world (y down) → three (y up).
-    const [a, b, c, d, e, f] = layer.toWorld;
-    const w = x1 - x0;
-    const h = y1 - y0;
+    // Unit square → rect corners in three. Voxel k is centred on index k, so its quad starts half a voxel before.
+    const corner = (x: number, y: number) => worldToThree(...apply(layer.toWorld, x - 0.5, y - 0.5));
+    const [ox, oy] = corner(x0, y0);
+    const [ux, uy] = corner(x1, y0);
+    const [vx, vy] = corner(x0, y1);
     mesh.matrixAutoUpdate = false;
-    mesh.matrix.set(a * w, b * h, 0, a * x0 + b * y0 + c, -d * w, -e * h, 0, -(d * x0 + e * y0 + f), 0, 0, 1, 0, 0, 0, 0, 1);
+    mesh.matrix.set(ux - ox, vx - ox, 0, ox, uy - oy, vy - oy, 0, oy, 0, 0, 1, 0, 0, 0, 0, 1);
     mesh.matrixWorldNeedsUpdate = true;
     mesh.frustumCulled = false;
     mesh.renderOrder = order;
@@ -266,6 +271,7 @@ export class TileStage {
       tile.texture = texture;
       tile.bytes = rgba.byteLength;
       tile.state = 'ready';
+      this.drewAny = true;
       this.bytes += tile.bytes;
       this.evict();
     } catch (error) {

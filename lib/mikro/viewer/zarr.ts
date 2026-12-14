@@ -148,10 +148,21 @@ const cachedChunk = (key: string, load: () => Promise<Decoded>): Promise<Decoded
   return entry.chunk;
 };
 
-/** Drops every decoded chunk: when the viewer closes. */
-export const clearChunkCache = () => {
-  chunks.clear();
-  chunkBytes = 0;
+let holders = 0;
+
+/** Keeps the decoded chunks while held; the last viewer to let go drops them. */
+export const holdChunkCache = (): (() => void) => {
+  holders += 1;
+  let held = true;
+  return () => {
+    if (!held) return;
+    held = false;
+    holders -= 1;
+    if (holders === 0) {
+      chunks.clear();
+      chunkBytes = 0;
+    }
+  };
 };
 
 const opened = new WeakMap<Client, Map<string, Promise<ZarrArray>>>();

@@ -94,6 +94,38 @@ fragment ViewerLayer on Layer {
     climMax
     gamma
   }
+  ... on AnnotationLayer {
+    annotationCollection {
+      id
+      coordinateSystem {
+        id
+        axes {
+          name
+          type
+        }
+      }
+    }
+    # The lens' windows in the collection's own space: shapes outside are not drawn.
+    clip {
+      axis
+      min
+      max
+    }
+  }
+}
+
+# A shape as the viewer draws it: vertices in the collection's axis order, x last.
+fragment ViewerAnnotation on Annotation {
+  id
+  kind
+  vectors
+  strokeColor
+  filled
+  fillColor
+  coordinates {
+    name
+    value
+  }
 }
 
 fragment ViewerScene on Scene {
@@ -111,3 +143,4 @@ fragment ViewerScene on Scene {
     ...ViewerLayer
   }
 }
+

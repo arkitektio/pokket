@@ -16,6 +16,7 @@ export function DetailPage<TData, TItem>({
   pick,
   title,
   what,
+  hero,
   children,
 }: {
   /** One of mikro's `Get…($id)` queries. */
@@ -23,12 +24,14 @@ export function DetailPage<TData, TItem>({
   pick: (data: TData) => TItem | null | undefined;
   title: (item: TItem) => string;
   what: string;
+  /** Above the scrolling part: for what takes its own gestures, like a scene. */
+  hero?: (item: TItem) => React.ReactNode;
   children: (item: TItem) => React.ReactNode;
 }) {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
     <MikroScreen>
-      <Body id={id} document={document} pick={pick} title={title} what={what}>
+      <Body id={id} document={document} pick={pick} title={title} what={what} hero={hero}>
         {children}
       </Body>
     </MikroScreen>
@@ -41,6 +44,7 @@ function Body<TData, TItem>({
   pick,
   title,
   what,
+  hero,
   children,
 }: {
   id: string;
@@ -49,6 +53,7 @@ function Body<TData, TItem>({
   pick: (data: TData) => TItem | null | undefined;
   title: (item: TItem) => string;
   what: string;
+  hero?: (item: TItem) => React.ReactNode;
   children: (item: TItem) => React.ReactNode;
 }) {
   const colors = useThemeColors();
@@ -72,12 +77,15 @@ function Body<TData, TItem>({
 
   if (!item) return <MikroMissing loading={loading} error={error} what={what} />;
   return (
-    <ScrollView
-      className="flex-1 bg-background"
-      contentContainerStyle={{ paddingBottom: 40 }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />}
-    >
-      {children(item)}
-    </ScrollView>
+    <>
+      {hero?.(item)}
+      <ScrollView
+        className="flex-1 bg-background"
+        contentContainerStyle={{ paddingBottom: 40 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />}
+      >
+        {children(item)}
+      </ScrollView>
+    </>
   );
 }

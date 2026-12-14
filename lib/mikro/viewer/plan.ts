@@ -22,7 +22,8 @@ const TILE = 256;
 /** Pick levels for one voxel per screen point, not per pixel: a phone's budget. */
 const LOD_BIAS = 1;
 
-const index = (stepped: ViewerLayer['z'], position: number) =>
+/** The dataset index a stepper position lands on. */
+export const stepIndex = (stepped: ViewerLayer['z'], position: number) =>
   stepped ? stepped.start + Math.min(Math.max(0, position), stepped.count - 1) * stepped.step : 0;
 
 const tileEdge = (chunk: number) => Math.max(1, Math.ceil(TILE / Math.max(1, chunk))) * Math.max(1, chunk);
@@ -69,8 +70,8 @@ export const tileAt = (layer: ViewerLayer, level: ViewerLevel, position: Positio
     y0: Math.max(ty * ey, Math.floor(w.y0 / level.fy)),
     y1: Math.min((ty + 1) * ey, Math.ceil(w.y1 / level.fy), level.shape[layer.y]),
   };
-  const z = layer.z ? Math.min(level.shape[layer.z.axis] - 1, Math.floor(index(layer.z, position.z) / level.fz)) : 0;
-  const t = layer.t ? index(layer.t, position.t) : 0;
+  const z = layer.z ? Math.min(level.shape[layer.z.axis] - 1, Math.floor(stepIndex(layer.z, position.z) / level.fz)) : 0;
+  const t = layer.t ? stepIndex(layer.t, position.t) : 0;
   const selection = level.shape.map((_, axis): number | [number, number] => {
     if (axis === layer.x) return [region.x0, region.x1];
     if (axis === layer.y) return [region.y0, region.y1];

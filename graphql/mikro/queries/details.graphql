@@ -77,3 +77,9 @@ query GetViewerScene($id: ID!) {
     ...ViewerScene
   }
 }
+
+query GetViewerAnnotations($collection: ID!, $limit: Int!) {
+  annotations(filters: { collection: $collection }, pagination: { limit: $limit }) {
+    ...ViewerAnnotation
+  }
+}
