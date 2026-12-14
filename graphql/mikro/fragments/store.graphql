@@ -58,3 +58,13 @@ fragment GeneralZarrAccessGrant on GeneralZarrAccessGrant {
   region
   bucket
 }
+
+# One grant for every mesh collection (fabriks prefix), separate from zarr's.
+fragment GeneralFabriksAccessGrant on GeneralFabriksAccessGrant {
+  accessKey
+  secretKey
+  sessionToken
+  expiresIn
+  region
+  bucket
+}

@@ -3,3 +3,9 @@ mutation RequestGeneralZarrAccess($input: RequestGeneralZarrAccessInput!) {
     ...GeneralZarrAccessGrant
   }
 }
+
+mutation RequestGeneralFabriksAccess($input: RequestGeneralFabriksAccessInput!) {
+  requestGeneralFabriksAccess(input: $input) {
+    ...GeneralFabriksAccessGrant
+  }
+}

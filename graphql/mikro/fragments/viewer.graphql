@@ -218,6 +218,25 @@ fragment ViewerLayer on Layer {
       activeColorBy
     }
   }
+  ... on MeshLayer {
+    # The store mirrors fabriks.json (grid, encoding, files with lengths): no manifest fetch.
+    collection {
+      id
+      store {
+        id
+        key
+        axes
+        grid
+        encoding
+        files
+      }
+    }
+    clip {
+      axis
+      min
+      max
+    }
+  }
   ... on AnnotationLayer {
     annotationCollection {
       id

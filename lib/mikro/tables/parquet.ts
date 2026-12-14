@@ -25,7 +25,7 @@ import type {Row} from './rows';
  */
 
 /** zstd in plain JS: hyparquet's own codecs stop at snappy. */
-const COMPRESSORS: Compressors = {
+export const COMPRESSORS: Compressors = {
   ZSTD: (input, outputLength) => decompress(input, new Uint8Array(outputLength)),
 };
 

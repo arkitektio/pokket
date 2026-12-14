@@ -7,14 +7,15 @@ import {
   type ViewerLensFragment,
   type ViewerSceneFragment,
 } from '@/lib/mikro/api/graphql';
+import {parseManifest, type Manifest, type SlotToWorld} from './fabriks';
 
 /**
  * A scene's layers, reduced to what a 2D plane needs. Every lens-backed kind
  * (intensity, image, RGB, label) becomes tiled layers on the dataset's level-0
  * grid (a lens' slices only clip it), placed by the x/y part of the server's
  * `asAffine`, as orkestrator's `composeLayerAffine`; an image layer becomes one
- * per visible channel. Annotation vertices go through their layer's `asAffine`
- * whole. World y points down; `worldToThree` is the one flip.
+ * per visible channel. Annotation vertices and mesh vertices go through their
+ * layer's `asAffine` whole. World y points down; `worldToThree` is the one flip.
  */
 
 /** wx = a·x + b·y + c, wy = d·x + e·y + f, from level-0 voxel indices (voxel centres). */
@@ -72,6 +73,7 @@ type Image = Extract<ViewerLayerFragment, {__typename: 'ImageLayer'}>;
 type Rgb = Extract<ViewerLayerFragment, {__typename: 'RgbLayer'}>;
 type Label = Extract<ViewerLayerFragment, {__typename: 'LabelLayer'}>;
 type Annotation = Extract<ViewerLayerFragment, {__typename: 'AnnotationLayer'}>;
+type Mesh = Extract<ViewerLayerFragment, {__typename: 'MeshLayer'}>;
 export type Placement = NonNullable<Intensity['asAffine']>;
 export type WorldAxes = {x: string; y: string; z: string | null};
 type Slice = ViewerChannelLensFragment['slices'][number];
@@ -94,9 +96,22 @@ export type ViewerAnnotations = {
   clip: {axis: string; min?: number | null; max?: number | null}[];
 };
 
+/** A mesh layer: a fabriks collection, cut by the current z plane. */
+export type ViewerMesh = {
+  id: string;
+  name: string;
+  order: number;
+  opacity: number;
+  storeKey: string;
+  manifest: Manifest;
+  /** Vertex slots (the store's `axes` order) to world x, y, z. */
+  toWorld: SlotToWorld;
+};
+
 export type SceneModel = {
   layers: ViewerLayer[];
   annotations: ViewerAnnotations[];
+  meshes: ViewerMesh[];
   /** Layers not drawn, and why. */
   skipped: {name: string; why: string}[];
   /** Drawn, but not all of it: what was left out. */
@@ -399,6 +414,41 @@ const normalizeAnnotations = (layer: Annotation, scene: ViewerSceneFragment): Vi
   };
 };
 
+const normalizeMesh = (layer: Mesh, scene: ViewerSceneFragment): Out & {mesh?: ViewerMesh} | string => {
+  const placement = layer.asAffine;
+  if (!placement) return layer.pathToWorld ? 'its placement does not condense' : 'it is not placed in this space';
+  const store = layer.collection?.store;
+  if (!store) return 'it has no collection';
+  // The store alone says which vertex slot is which axis; orkestrator refuses to guess too.
+  const slots = store.axes;
+  if (!slots || slots.length !== 3) return 'its store names no vertex slots';
+  if (!slots.every(slot => placement.inputAxes.includes(slot))) return `its placement does not read ${slots.join('/')}`;
+  const manifest = parseManifest(store);
+  if (typeof manifest === 'string') return manifest;
+  const named = (name: string, i: number) => (slots.includes(name) ? name : slots[i]);
+  const world = worldAxesOf(scene) ?? {x: named('x', 0), y: named('y', 1), z: named('z', 2)};
+  if (!world.z) return 'its scene has no z to cut it along';
+  const row = (output: string): number[] => {
+    const r = placement.matrix[placement.outputAxes.indexOf(output)];
+    if (!r) return [...slots.map(slot => (slot === output ? 1 : 0)), 0];
+    return [...slots.map(slot => r[placement.inputAxes.indexOf(slot)]), r[r.length - 1]];
+  };
+  const name = layer.name ?? 'Meshes';
+  return {
+    layers: [],
+    partial: layer.clip.length ? [{name, what: 'its lens window (the whole collection is cut)'}] : [],
+    mesh: {
+      id: layer.id,
+      name,
+      order: layer.order,
+      opacity: layer.opacity,
+      storeKey: store.key,
+      manifest,
+      toWorld: [row(world.x), row(world.y), row(world.z)],
+    },
+  };
+};
+
 /** The channel lens ids a scene's image layers name: load them before `sceneModel`. */
 export const channelLensIds = (scene: ViewerSceneFragment): string[] => {
   const ids = new Set<string>();
@@ -415,6 +465,7 @@ export const channelLensIds = (scene: ViewerSceneFragment): string[] => {
 export const sceneModel = (scene: ViewerSceneFragment, channels: ChannelLenses = new Map()): SceneModel => {
   const layers: ViewerLayer[] = [];
   const annotations: ViewerAnnotations[] = [];
+  const meshes: ViewerMesh[] = [];
   const skipped: SceneModel['skipped'] = [];
   const partial: SceneModel['partial'] = [];
   for (const layer of [...scene.layers].sort((p, q) => p.order - q.order)) {
@@ -434,6 +485,12 @@ export const sceneModel = (scene: ViewerSceneFragment, channels: ChannelLenses =
       case 'LabelLayer':
         out = labelLayers(layer, scene);
         break;
+      case 'MeshLayer': {
+        const normalized = normalizeMesh(layer, scene);
+        if (typeof normalized !== 'string' && normalized.mesh) meshes.push(normalized.mesh);
+        out = normalized;
+        break;
+      }
       case 'AnnotationLayer': {
         const normalized = normalizeAnnotations(layer, scene);
         if (typeof normalized === 'string') skipped.push({name, why: normalized});
@@ -441,7 +498,7 @@ export const sceneModel = (scene: ViewerSceneFragment, channels: ChannelLenses =
         continue;
       }
       default:
-        skipped.push({name, why: 'the phone draws image, intensity, RGB, label and annotation layers'});
+        skipped.push({name, why: 'the phone draws image, intensity, RGB, label, mesh and annotation layers'});
         continue;
     }
     if (typeof out === 'string') skipped.push({name, why: out});
@@ -450,7 +507,7 @@ export const sceneModel = (scene: ViewerSceneFragment, channels: ChannelLenses =
       partial.push(...out.partial);
     }
   }
-  return {layers, annotations, skipped, partial};
+  return {layers, annotations, meshes, skipped, partial};
 };
 
 /** World (y down) to three (y up): the one place the axis flips. */

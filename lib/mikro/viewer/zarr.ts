@@ -3,15 +3,8 @@ import 'fast-text-encoding';
 import type {ApolloClient} from '@apollo/client';
 import {decompress} from 'fzstd';
 import * as zarr from 'zarrita';
-import {presignUrl} from '@/lib/datalayer/presign';
 import type {DatalayerEndpoint} from '@/lib/datalayer/useDatalayer';
-import {
-  type GeneralZarrAccessGrantFragment,
-  RequestGeneralZarrAccessDocument,
-  type RequestGeneralZarrAccessMutation,
-  type RequestGeneralZarrAccessMutationVariables,
-} from '../api/graphql';
-import {grantExpiresAt, signingWindow} from '../media/window';
+import {signedRead, type Range} from './signed';
 
 /**
  * Zarr arrays read on the phone with zarrita, signed per request with the
@@ -35,37 +28,6 @@ class ZstdCodec {
 zarr.registry.set('zstd', async () => ZstdCodec as never);
 
 type Client = ApolloClient<any>;
-type Credentials = GeneralZarrAccessGrantFragment & {expiresAt: number};
-
-const REFRESH_SKEW_MS = 60_000;
-
-type Entry = {credentials?: Credentials; pending?: Promise<Credentials>};
-const grants = new WeakMap<Client, Entry>();
-
-const zarrCredentials = (client: Client): Promise<Credentials> => {
-  const entry = grants.get(client) ?? {};
-  grants.set(client, entry);
-  const current = entry.credentials;
-  if (current && Date.now() < current.expiresAt - REFRESH_SKEW_MS) return Promise.resolve(current);
-  if (entry.pending) return entry.pending;
-  entry.pending = client
-    .mutate<RequestGeneralZarrAccessMutation, RequestGeneralZarrAccessMutationVariables>({
-      mutation: RequestGeneralZarrAccessDocument,
-      variables: {input: {}},
-    })
-    .then(({data}) => {
-      const grant = data?.requestGeneralZarrAccess;
-      if (!grant) throw new Error('No zarr access was granted.');
-      entry.credentials = {...grant, expiresAt: grantExpiresAt(grant.expiresIn, Date.now())};
-      return entry.credentials;
-    })
-    .finally(() => {
-      entry.pending = undefined;
-    });
-  return entry.pending;
-};
-
-type Range = {offset: number; length: number} | {suffixLength: number};
 
 /** A zarr store rooted at `storeKey`, every key and range read through a signed url. */
 class SignedStore {
@@ -76,36 +38,11 @@ class SignedStore {
   ) {}
 
   get(key: zarr.AbsolutePath): Promise<Uint8Array | undefined> {
-    return this.read(key);
+    return signedRead('zarr', this.client, this.datalayer, `${this.storeKey}${key}`);
   }
 
   getRange(key: zarr.AbsolutePath, range: Range): Promise<Uint8Array | undefined> {
-    return this.read(key, range);
-  }
-
-  private async read(key: string, range?: Range): Promise<Uint8Array | undefined> {
-    const credentials = await zarrCredentials(this.client);
-    const {at, expiresSeconds} = signingWindow(Date.now(), credentials.expiresAt);
-    const url = presignUrl(
-      {url: `${this.datalayer.own}/${credentials.bucket}/${this.storeKey}${key}`, credentials, at, expiresSeconds},
-      this.datalayer.reached,
-    );
-    const headers: Record<string, string> = {};
-    if (range) {
-      headers.Range =
-        'suffixLength' in range ? `bytes=-${range.suffixLength}` : `bytes=${range.offset}-${range.offset + range.length - 1}`;
-    }
-    const response = await fetch(url, {headers});
-    if (response.status === 404) return undefined;
-    if (response.status !== 200 && response.status !== 206) {
-      throw new Error(`The datalayer answered ${response.status} for ${key}.`);
-    }
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    if (!range || response.status === 206) return bytes;
-    // The range was ignored and the whole object sent.
-    return 'suffixLength' in range
-      ? bytes.subarray(Math.max(0, bytes.byteLength - range.suffixLength))
-      : bytes.subarray(range.offset, range.offset + range.length);
+    return signedRead('zarr', this.client, this.datalayer, `${this.storeKey}${key}`, range);
   }
 }
 

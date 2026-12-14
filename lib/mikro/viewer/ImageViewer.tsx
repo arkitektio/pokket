@@ -9,6 +9,7 @@ import {FiberCanvas, useCameraInput} from '@/lib/gpu/FiberCanvas';
 import type {ViewerSceneFragment} from '@/lib/mikro/api/graphql';
 import {useMikroClient} from '@/lib/mikro/media/useMediaUrl';
 import {AnnotationStage, showing} from './annotations';
+import {MeshStage} from './meshes';
 import {sceneModel, worldToThree, type ChannelLenses, type SceneModel} from './model';
 import {sceneBounds, type Position} from './plan';
 import {TileStage} from './tiles';
@@ -42,15 +43,15 @@ export function ImageViewer({
     ? scene.backgroundColor.slice(0, 3).map(c => (Math.max(...scene.backgroundColor!) > 1 ? c / 255 : c))
     : [0, 0, 0];
 
-  const drawn = [...model.layers, ...model.annotations];
+  const drawn = [...model.layers, ...model.annotations, ...model.meshes];
   const notes = [
     ...model.skipped.map(({name, why}) => `${name}: not drawn, ${why}.`),
     ...model.partial.map(({name, what}) => `${name}: ${what} not drawn.`),
     ...drawn.filter(layer => failures.has(layer.id)).map(layer => `${layer.name}: ${failures.get(layer.id)}`),
   ];
 
-  // Compact, with tiles failing, none arrived and no shapes: the placeholder beats a black box.
-  if (compact && placeholder && blank && model.annotations.length === 0) return placeholder;
+  // Compact, with tiles failing, none arrived and no shapes or meshes: the placeholder beats a black box.
+  if (compact && placeholder && blank && model.annotations.length + model.meshes.length === 0) return placeholder;
 
   return (
     <View className="flex-1">
@@ -114,7 +115,7 @@ function Plane({
   /** Tiles failed and none ever arrived. */
   onBlank: (blank: boolean) => void;
 }) {
-  const {layers, annotations} = model;
+  const {layers, annotations, meshes} = model;
   const client = useMikroClient();
   const get = useThree(state => state.get);
   const size = useThree(state => state.size);
@@ -133,13 +134,18 @@ function Plane({
     [annotations, client],
   );
   React.useEffect(() => () => shapes.forEach(entry => entry.dispose()), [shapes]);
+  const surfaces = React.useMemo(
+    () => meshes.map(entry => new MeshStage(entry, client, datalayer, () => setRevision(r => r + 1))),
+    [meshes, client, datalayer],
+  );
+  React.useEffect(() => () => surfaces.forEach(entry => entry.dispose()), [surfaces]);
 
   const tileNotes = React.useRef<ReadonlyMap<string, string>>(new Map());
   const report = React.useCallback(() => {
     const merged = new Map(tileNotes.current);
-    for (const entry of shapes) if (entry.note) merged.set(entry.model.id, entry.note);
+    for (const entry of [...shapes, ...surfaces]) if (entry.note) merged.set(entry.model.id, entry.note);
     onNotes(merged);
-  }, [onNotes, shapes]);
+  }, [onNotes, shapes, surfaces]);
   React.useEffect(
     () =>
       stage.listen(failures => {
@@ -174,16 +180,18 @@ function Plane({
     ortho.zoom = v.zoom;
     ortho.updateProjectionMatrix();
     const {layers: now, position: at} = current.current;
-    stage.update(now, {...v, width: canvas.width, height: canvas.height}, at);
+    const sized = {...v, width: canvas.width, height: canvas.height};
+    stage.update(now, sized, at);
     const show = showing(now, at);
     for (const entry of shapes) entry.update(show, v.zoom);
+    for (const entry of surfaces) entry.update(sized, show.plane);
     invalidate();
-  }, [get, shapes, stage]);
+  }, [get, shapes, stage, surfaces]);
 
-  // Fit the scene once the canvas has a size (an annotation-only one once its shapes are in), then draw.
+  // Fit the scene once the canvas has a size (shapes and meshes once their catalogs are in), then draw.
   React.useEffect(() => {
     if (!view.current && size.width > 0) {
-      const boxes = [sceneBounds(layers), ...shapes.map(entry => entry.bounds())].filter(box => box !== null);
+      const boxes = [sceneBounds(layers), ...[...shapes, ...surfaces].map(entry => entry.bounds())].filter(box => box !== null);
       if (boxes.length) {
         const bounds = {
           x0: Math.min(...boxes.map(b => b.x0)),
@@ -200,7 +208,7 @@ function Plane({
     }
     redraw();
     report();
-  }, [layers, position, redraw, report, revision, shapes, size]);
+  }, [layers, position, redraw, report, revision, shapes, size, surfaces]);
 
   const input = React.useMemo(() => {
     const pan = (dx: number, dy: number) => {
@@ -227,7 +235,7 @@ function Plane({
   return (
     <>
       <primitive object={stage.group} />
-      {shapes.map(entry => (
+      {[...surfaces, ...shapes].map(entry => (
         <primitive key={entry.model.id} object={entry.group} />
       ))}
     </>
