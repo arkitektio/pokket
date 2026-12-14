@@ -1,3 +1,20 @@
+# [3.2.0](https://github.com/arkitektio/pokket/compare/v3.1.4...v3.2.0) (2026-12-14)
+
+
+### Bug Fixes
+
+* **mikro:** read zstd tables on the phone ([09af65f](https://github.com/arkitektio/pokket/commit/09af65fb2195c0e0f3c17981c651072df978bbc4))
+
+
+### Features
+
+* **mikro:** draw a scene's intensity layers on the phone ([26cae78](https://github.com/arkitektio/pokket/commit/26cae78ad2842b31b3a5ef891aea2e9d2efbc50f))
+
+
+### Performance Improvements
+
+* **mikro:** keep decoded chunks across the viewer's tiles and z steps ([25a941d](https://github.com/arkitektio/pokket/commit/25a941dfbc4bda6a1b71cad915cb14733ea41523))
+
 ## [3.1.4](https://github.com/arkitektio/pokket/compare/v3.1.3...v3.1.4) (2026-11-30)
 
 
