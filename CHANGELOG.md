@@ -1,3 +1,10 @@
+# [3.3.0](https://github.com/arkitektio/pokket/compare/v3.2.0...v3.3.0) (2026-12-14)
+
+
+### Features
+
+* **mikro:** draw annotation layers and open a dataset on its scene ([e73e5da](https://github.com/arkitektio/pokket/commit/e73e5da216b802c6b6d955282c53ff299894b4b8))
+
 # [3.2.0](https://github.com/arkitektio/pokket/compare/v3.1.4...v3.2.0) (2026-12-14)
 
 
