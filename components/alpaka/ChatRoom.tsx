@@ -1,5 +1,6 @@
 import { ActionSheet, type ActionSheetOption } from '@/components/navigation/ActionSheet';
-import { SearchButton, ShareButton } from '@/components/navigation/HeaderButtons';
+import { SearchButton } from '@/components/navigation/HeaderButtons';
+import { MoreButton } from '@/components/navigation/MoreButton';
 import { Text } from '@/components/ui/text';
 import {
   type ListMessageFragment,
@@ -204,7 +205,7 @@ export function ChatRoom({ id, replyer }: { id: string; replyer: ReplyerControll
       <Pressable onPress={() => setInfo(true)} hitSlop={10} accessibilityLabel="About this chat" className="active:opacity-70">
         <Info size={21} color={colors.foreground} />
       </Pressable>
-      <ShareButton />
+      <MoreButton />
       <SearchButton />
     </View>
   );

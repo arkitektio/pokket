@@ -4,7 +4,7 @@
  * Orkestrator asks its smart registry for an object's name and page; pokket
  * has no registry, so the few it knows are this one table. It is read both
  * ways: a call's topic to the page that shows it ("Talking about"), and the
- * page on show to the object a call can be started about (`CallAboutButton`).
+ * page on show to the object a call can be started about (`CallAboutItem`).
  */
 type StructureKind = {
   identifier: string;

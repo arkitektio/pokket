@@ -1,4 +1,5 @@
 import { PickerRow, PickerSearch, PickerSheet } from '@/components/bank/PickerSheet';
+import { type Report, useMoreItem } from '@/components/navigation/moreItems';
 import { Text } from '@/components/ui/text';
 import { App } from '@/lib/app/App';
 import { type CallStructure, objectForRoute, structureKindName } from '@/lib/lovekit/call/structures';
@@ -10,7 +11,7 @@ import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { usePathname } from 'expo-router';
 import { Play } from 'lucide-react-native';
 import * as React from 'react';
-import { ActivityIndicator, Pressable, ScrollView } from 'react-native';
+import { ActivityIndicator, ScrollView } from 'react-native';
 import { toast } from 'sonner-native';
 
 /** The actions that take this object, to search and pick from. Mounted per showing. */
@@ -73,37 +74,29 @@ function Actions({ object, onDone }: { object: CallStructure; onDone: () => void
   );
 }
 
-function RunButton({ object }: { object: CallStructure }) {
-  const colors = useThemeColors();
+/** The sheet's own Modal waits for the menu's to finish closing: iOS shows one at a time. */
+const AFTER_MENU_MS = 400;
+
+function RunItem({ object, report }: { object: CallStructure; report: Report }) {
   const [open, setOpen] = React.useState(false);
+  useMoreItem(report, 'run', 'Run an action…', false, () => setTimeout(() => setOpen(true), AFTER_MENU_MS));
   return (
-    <>
-      <Pressable
-        onPress={() => setOpen(true)}
-        hitSlop={10}
-        accessibilityRole="button"
-        accessibilityLabel="Run an action on this"
-        className="ml-3 active:opacity-70"
-      >
-        <Play size={20} color={colors.foreground} />
-      </Pressable>
-      <PickerSheet visible={open} title={`Run on this ${structureKindName(object.identifier).toLowerCase()}`} onClose={() => setOpen(false)}>
-        <Actions object={object} onDone={() => setOpen(false)} />
-      </PickerSheet>
-    </>
+    <PickerSheet visible={open} title={`Run on this ${structureKindName(object.identifier).toLowerCase()}`} onClose={() => setOpen(false)}>
+      <Actions object={object} onDone={() => setOpen(false)} />
+    </PickerSheet>
   );
 }
 
 /**
- * "Run", in the header of the pages that show an object: orkestrator's Run
- * section of an object's menu. Lists the actions whose first argument is
- * such an object. Nothing on other pages, on an action's own page, or where
+ * "Run an action…" in the header's "…" menu, on pages that show an object:
+ * orkestrator's Run section of an object's menu. Lists the actions whose
+ * first argument is such an object. Not on an action's own page, or where
  * the organization has no rekuest.
  */
-export function RunOnButton() {
+export function RunOnItem({ report }: { report: Report }) {
   const pathname = usePathname();
   const rekuest = App.usePotentialService('rekuest');
   const object = React.useMemo(() => objectForRoute(pathname), [pathname]);
   if (!object || !rekuest || object.identifier === '@rekuest/action') return null;
-  return <RunButton object={object} />;
+  return <RunItem object={object} report={report} />;
 }

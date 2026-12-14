@@ -1,8 +1,6 @@
-import { RunOnButton } from '@/components/actions/RunOnButton';
-import { TalkAboutButton } from '@/components/alpaka/TalkAboutButton';
-import { CallAboutButton } from '@/components/calls/CallAboutButton';
 import { ExitGuard } from '@/components/navigation/ExitGuard';
-import { BackButton, CloseButton, MenuButton, SearchButton, ShareButton } from '@/components/navigation/HeaderButtons';
+import { BackButton, CloseButton, MenuButton, SearchButton } from '@/components/navigation/HeaderButtons';
+import { MoreButton } from '@/components/navigation/MoreButton';
 import { routeOf } from '@/lib/modules/catalog';
 import { setPageOnShow } from '@/lib/navigation';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
@@ -79,7 +77,8 @@ const screenListeners = ({ navigation }: Screen) => ({
 
 /**
  * Every screen opens the sidebar from its header, pages and details alike,
- * with a back button beside it once there is something to go back to.
+ * with a back button beside it once there is something to go back to. On the
+ * right: "…" (what can be done about the page) and search.
  */
 const screenOptions = ({ navigation }: Screen) => {
   const back = navigation.canGoBack();
@@ -95,10 +94,7 @@ const screenOptions = ({ navigation }: Screen) => {
     ),
     headerRight: () => (
       <View className="flex-row items-center">
-        <CallAboutButton />
-        <RunOnButton />
-        <ShareButton />
-        <TalkAboutButton />
+        <MoreButton />
         <SearchButton />
       </View>
     ),

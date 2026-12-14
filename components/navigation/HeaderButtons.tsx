@@ -1,10 +1,8 @@
 import { ProfileAvatar } from '@/components/profile/ProfileAvatar';
 import { App } from '@/lib/app/App';
-import { useShareLink } from '@/lib/deeplink/useShareLink';
-import { usePageOnShow } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { router } from 'expo-router';
-import { ChevronLeft, Menu, Search, Share2, X } from 'lucide-react-native';
+import { ChevronLeft, Menu, Search, X } from 'lucide-react-native';
 import { Pressable } from 'react-native';
 
 /** Opens the sidebar: the live organization's badge, as orkestrator's rail foot. */
@@ -67,27 +65,6 @@ export function SearchButton() {
       className="ml-3 active:opacity-70"
     >
       <Search size={22} color={colors.foreground} />
-    </Pressable>
-  );
-}
-
-/**
- * Share the page on show as a link through the organization's front door —
- * orkestrator's share button.
- */
-export function ShareButton() {
-  const colors = useThemeColors();
-  const { route } = usePageOnShow();
-  const { share } = useShareLink(route);
-  return (
-    <Pressable
-      onPress={share}
-      hitSlop={10}
-      accessibilityRole="button"
-      accessibilityLabel="Share a link to this page"
-      className="ml-3 active:opacity-70"
-    >
-      <Share2 size={20} color={colors.foreground} />
     </Pressable>
   );
 }

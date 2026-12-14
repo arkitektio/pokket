@@ -1,49 +1,119 @@
 import { Text } from '@/components/ui/text';
 import { App } from '@/lib/app/App';
-import { MODULE_CATALOG, moduleForPath } from '@/lib/modules/catalog';
-import { useAvailableModules } from '@/lib/modules/useAvailableModules';
+import { useArkitektActions } from '@/lib/arkitekt/hooks';
+import { isRouteActive, linkParams, MODULE_CATALOG, moduleForPath, type NavLinkDecl } from '@/lib/modules/catalog';
+import { layoutModuleNav } from '@/lib/modules/layout';
+import { NamedIcon } from '@/lib/modules/registry';
+import { type AvailableModule, useAvailableModules } from '@/lib/modules/useAvailableModules';
 import { switchPlace } from '@/lib/navigation';
+import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { useGlobalSearchParams, usePathname } from 'expo-router';
-import { DrawerContentComponentProps, useDrawerStatus } from 'expo-router/drawer';
+import { type DrawerContentComponentProps, useDrawerStatus } from 'expo-router/drawer';
+import { ChevronDown, ChevronRight } from 'lucide-react-native';
 import * as React from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ModuleGrid } from './ModuleGrid';
-import { ModuleLinks } from './ModuleLinks';
+import { ActionSheet } from './ActionSheet';
+import { ServiceInfo } from './ModuleGrid';
 import { SearchPill } from './SearchPill';
 import { SidebarFooter } from './SidebarFooter';
 
-const hasLinks = (module: { navLinks: { home?: boolean }[] }) => module.navLinks.some((link) => !link.home);
+type Params = Record<string, string | string[] | undefined>;
+
+const homeOf = (module: AvailableModule) => module.navLinks.find((link) => link.home)?.route ?? module.route;
+
+/** A page of a module, indented under it; the one on show is marked. */
+function LinkRow({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="link"
+      accessibilityState={{ selected: on }}
+      className={`ml-9 flex-row items-center rounded-lg px-3 py-2 active:bg-muted ${on ? 'bg-primary/10' : ''}`}
+    >
+      <Text numberOfLines={1} className={`flex-1 text-sm ${on ? 'font-semibold text-primary' : 'text-foreground'}`}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** A module's pages, its home first as "Overview", then its groups. */
+function ModulePages({
+  module,
+  pathname,
+  params,
+  onNavigate,
+}: {
+  module: AvailableModule;
+  pathname: string;
+  params: Params;
+  onNavigate: (route: string) => void;
+}) {
+  const { groups } = React.useMemo(() => layoutModuleNav(module), [module]);
+  const siblings = React.useMemo(() => linkParams(module), [module]);
+  const active = (route: string) => isRouteActive(route, pathname, params, siblings);
+  const home = homeOf(module);
+  return (
+    <View className="pb-2">
+      {module.status === 'invalid' ? (
+        <Text className="ml-12 py-1 text-xs text-destructive">Not connected — long-press for details.</Text>
+      ) : null}
+      <LinkRow label="Overview" on={active(home)} onPress={() => onNavigate(home)} />
+      {groups.map((group) => (
+        <View key={group.title}>
+          {groups.length > 1 ? (
+            <Text className="ml-12 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {group.title}
+            </Text>
+          ) : null}
+          {group.links.map((link: NavLinkDecl) => (
+            <LinkRow key={link.route} label={link.label} on={active(link.route)} onPress={() => onNavigate(link.route)} />
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const hasPages = (module: AvailableModule) => module.navLinks.some((link) => !link.home);
 
 /**
- * The sidebar, top to bottom as orkestrator's rail: search first (the way
- * to anything), the module icons, the chosen module's links, and
- * the organization at the foot. Swiped in from the left edge, or opened from
- * the organization badge in every page's header.
+ * The sidebar: one list. Search on top, then every module with its pages
+ * under it — the one on show open, the others a tap away — and the
+ * organization at the foot. Picking a page is a place switch: history starts
+ * over there. A long press on a module says how its service is doing.
  */
 export function Sidebar({ navigation }: DrawerContentComponentProps) {
+  const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const modules = useAvailableModules();
   const pathname = usePathname();
   const params = useGlobalSearchParams();
   const status = useDrawerStatus();
   const deployment = App.useActiveProfile()?.label.endpointName;
+  const { retryService } = useArkitektActions();
+  const [info, setInfo] = React.useState<AvailableModule | null>(null);
 
   const currentKey = moduleForPath(pathname, MODULE_CATALOG)?.key;
-  // Every time it opens, it opens on the module of the page on show: a
-  // module picked by tapping lasts until the sidebar closes.
-  const [picked, setSelectedKey] = React.useState<string | null>(null);
+  // Each time it opens, only the module on show is open; taps open others
+  // until it closes.
+  const [opened, setOpened] = React.useState<Set<string> | null>(null);
   const [lastStatus, setLastStatus] = React.useState(status);
   if (status !== lastStatus) {
     setLastStatus(status);
-    if (status === 'open') setSelectedKey(null);
+    if (status === 'open') setOpened(null);
   }
-  const selectedKey = picked ?? currentKey;
+  const isOpen = (key: string) => (opened ? opened.has(key) : key === currentKey);
+  const toggle = (key: string) => {
+    const next = new Set(opened ?? (currentKey ? [currentKey] : []));
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    setOpened(next);
+  };
 
-  const selected = modules.find((m) => m.key === selectedKey && hasLinks(m));
   const close = () => navigation.closeDrawer();
-  // Navigate first: the page starts mounting while the drawer slides shut,
-  // instead of after.
+  // Navigate first: the page starts mounting while the drawer slides shut.
   const go = (route: string) => {
     switchPlace(route);
     close();
@@ -63,27 +133,47 @@ export function Sidebar({ navigation }: DrawerContentComponentProps) {
 
       <SearchPill onOpen={close} />
 
-      <ScrollView className="mt-3 flex-1" contentContainerClassName="gap-4 pb-4" showsVerticalScrollIndicator={false}>
-        <ModuleGrid
-          modules={modules}
-          selectedKey={selected?.key}
-          currentKey={currentKey}
-          onSelect={(module) =>
-            // As orkestrator: a module with links shows them; one without
-            // (no popout there either) just opens.
-            hasLinks(module) ? setSelectedKey(module.key) : go(module.navLinks.find((l) => l.home)?.route ?? module.route)
-          }
-        />
-
-        {selected && hasLinks(selected) ? (
-          <View className="rounded-2xl border border-border bg-background/40 p-2">
-            <ModuleLinks module={selected} pathname={pathname} params={params} onNavigate={go} />
-          </View>
-        ) : null}
-
+      <ScrollView className="mt-3 flex-1" contentContainerClassName="pb-4" showsVerticalScrollIndicator={false}>
+        {modules.map((module) => {
+          const pages = hasPages(module);
+          const expanded = pages && isOpen(module.key);
+          const here = module.key === currentKey;
+          const dim = module.status === 'invalid' ? 'opacity-40' : module.status === 'checking' ? 'opacity-70' : '';
+          const Chevron = expanded ? ChevronDown : ChevronRight;
+          return (
+            <View key={module.key}>
+              <Pressable
+                onPress={() => (pages ? toggle(module.key) : go(homeOf(module)))}
+                onLongPress={() => (module.serviceKey ? setInfo(module) : undefined)}
+                accessibilityRole="button"
+                accessibilityLabel={module.label}
+                accessibilityState={pages ? { expanded } : undefined}
+                className={`flex-row items-center gap-3 rounded-xl px-2 py-2.5 active:bg-muted ${dim}`}
+              >
+                <View className={`h-8 w-8 items-center justify-center rounded-lg ${here ? 'bg-primary/15' : 'bg-muted'}`}>
+                  <NamedIcon name={module.icon} size={16} color={here ? colors.primary : colors.foreground} />
+                </View>
+                <Text className={`flex-1 text-base ${here ? 'font-semibold text-foreground' : 'text-foreground'}`}>
+                  {module.label}
+                </Text>
+                {pages ? <Chevron size={16} color={colors.mutedForeground} /> : null}
+              </Pressable>
+              {expanded ? <ModulePages module={module} pathname={pathname} params={params} onNavigate={go} /> : null}
+            </View>
+          );
+        })}
       </ScrollView>
 
       <SidebarFooter onSettings={() => go('/settings')} />
+
+      <ActionSheet
+        visible={!!info}
+        title={info?.label}
+        onClose={() => setInfo(null)}
+        options={info?.serviceKey ? [{ label: 'Retry connection', onPress: () => void retryService(info.serviceKey!) }] : []}
+      >
+        {info?.serviceKey ? <ServiceInfo serviceKey={info.serviceKey} /> : null}
+      </ActionSheet>
     </View>
   );
 }

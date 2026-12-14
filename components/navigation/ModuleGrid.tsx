@@ -35,10 +35,9 @@ export function ServiceInfo({ serviceKey }: { serviceKey: string }) {
 }
 
 /**
- * The module icons — orkestrator's rail grid. Tapping one shows its links
- * (the port of hovering it); a long press says how its service is doing and
- * offers a retry (the port of right-clicking it). A module whose service is
- * unwell stays reachable, greyed, so its page can say what is wrong.
+ * The module icons on Home — orkestrator's rail grid. A long press says how
+ * its service is doing and offers a retry. A module whose service is unwell
+ * stays reachable, greyed, so its page can say what is wrong.
  */
 export function ModuleGrid({
   modules,

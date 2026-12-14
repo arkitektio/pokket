@@ -1,6 +1,4 @@
-import { RunOnButton } from '@/components/actions/RunOnButton';
-import { TalkAboutButton } from '@/components/alpaka/TalkAboutButton';
-import { CallAboutButton } from '@/components/calls/CallAboutButton';
+import { MoreButton } from '@/components/navigation/MoreButton';
 import { MessageCard } from '@/components/mail/MessageCard';
 import { KuvertUnavailable, MailLoadingState } from '@/components/mail/states';
 import { Text } from '@/components/ui/text';
@@ -77,9 +75,7 @@ function ThreadContent({ id }: { id: string }) {
       >
         <Trash2 size={20} color={colors.destructive} />
       </Pressable>
-      <CallAboutButton />
-      <RunOnButton />
-      <TalkAboutButton />
+      <MoreButton />
       <SearchButton />
     </View>
   );
