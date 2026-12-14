@@ -57,6 +57,7 @@ export class MeshStage {
   private built = '';
   private plane: {z: number} | null = null;
   private disposed = false;
+  private started = false;
 
   constructor(
     readonly model: ViewerMesh,
@@ -73,6 +74,12 @@ export class MeshStage {
       toneMapped: false,
     });
     this.reader = new FabriksReader(model.storeKey, model.manifest, client, datalayer);
+  }
+
+  /** Reads the catalog on the first draw, so a hidden layer loads nothing. */
+  private start() {
+    if (this.started) return;
+    this.started = true;
     this.reader.cells().then(
       rows => {
         if (this.disposed) return;
@@ -126,6 +133,7 @@ export class MeshStage {
   }
 
   update(view: View, plane: {z: number} | null) {
+    this.start();
     if (this.disposed || !this.cells) return;
     if (!plane) {
       this.note = 'not drawn without a z stack to cut it along';

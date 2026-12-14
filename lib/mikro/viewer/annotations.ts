@@ -140,10 +140,11 @@ export class AnnotationStage {
   private lines: THREE.LineSegments | null = null;
   private built = '';
   private disposed = false;
+  private started = false;
 
   constructor(
     readonly model: ViewerAnnotations,
-    client: ApolloClient<any>,
+    private readonly client: ApolloClient<any>,
     private readonly onChange: () => void,
   ) {
     this.material = new THREE.LineBasicMaterial({
@@ -154,10 +155,16 @@ export class AnnotationStage {
       depthWrite: false,
       toneMapped: false,
     });
-    client
+  }
+
+  /** Asks for the shapes on the first draw, so a hidden layer loads none. */
+  private start() {
+    if (this.started) return;
+    this.started = true;
+    this.client
       .query<GetViewerAnnotationsQuery, GetViewerAnnotationsQueryVariables>({
         query: GetViewerAnnotationsDocument,
-        variables: {collection: model.collectionId, limit: LIMIT},
+        variables: {collection: this.model.collectionId, limit: LIMIT},
       })
       .then(
         ({data}) => {
@@ -187,6 +194,7 @@ export class AnnotationStage {
 
   /** Rebuilds the outlines when the plane, the pins or the zoom (markers) changed. */
   update(view: Showing, zoom: number) {
+    this.start();
     if (!this.shapes || this.disposed) return;
     const key = JSON.stringify([view.plane, [...view.indices], Math.round(Math.log2(zoom) * 4)]);
     if (key === this.built) return;

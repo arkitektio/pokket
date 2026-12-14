@@ -53,16 +53,17 @@ export function ImageViewer({
   );
   const shown = (id: string) => looks.get(id)?.visible !== false;
   const layers = React.useMemo(() => lookedLayers(model.layers, looks), [model.layers, looks]);
+  const zCount = Math.max(1, ...layers.map(layer => layer.z?.count ?? 1));
+  const tCount = Math.max(1, ...layers.map(layer => layer.t?.count ?? 1));
   const [position, setPosition] = React.useState<Position>({z: 0, t: 0});
   const [failures, setFailures] = React.useState<ReadonlyMap<string, string>>(new Map());
   const [blank, setBlank] = React.useState(false);
-  const zCount = Math.max(1, ...model.layers.map(layer => layer.z?.count ?? 1));
-  const tCount = Math.max(1, ...model.layers.map(layer => layer.t?.count ?? 1));
+
   const background = scene.backgroundColor?.length
     ? scene.backgroundColor.slice(0, 3).map(c => (Math.max(...scene.backgroundColor!) > 1 ? c / 255 : c))
     : [0, 0, 0];
 
-  const drawn = [...model.layers, ...model.annotations, ...model.meshes];
+  const drawn = [...layers, ...model.annotations.filter(entry => shown(entry.id)), ...model.meshes.filter(entry => shown(entry.id))];
   const notes = [
     ...model.skipped.filter(entry => shown(entry.id)).map(({name, why}) => `${name}: not drawn, ${why}.`),
     ...model.partial.filter(entry => shown(entry.id)).map(({name, what}) => `${name}: ${what} not drawn.`),
@@ -166,9 +167,9 @@ function Plane({
   const client = useMikroClient();
   const get = useThree(state => state.get);
   const size = useThree(state => state.size);
-  const current = React.useRef({layers, all, position});
+  const current = React.useRef({layers, all, looks, position});
   React.useLayoutEffect(() => {
-    current.current = {layers, all, position};
+    current.current = {layers, all, looks, position};
   });
 
   const stage = React.useMemo(() => new TileStage(client, datalayer), [client, datalayer]);
@@ -235,12 +236,14 @@ function Plane({
     ortho.position.set(tx, ty, 100);
     ortho.zoom = v.zoom;
     ortho.updateProjectionMatrix();
-    const {layers: now, all: every, position: at} = current.current;
+    const {layers: now, all: every, looks: seen, position: at} = current.current;
     const sized = {...v, width: canvas.width, height: canvas.height};
     stage.update(now, sized, at);
     const show = showing(every, at);
-    for (const entry of shapes) entry.update(show, v.zoom);
-    for (const entry of surfaces) entry.update(sized, show.plane);
+    // A hidden layer loads nothing: shown again, the redraw that follows loads it.
+    const visible = (id: string) => seen.get(id)?.visible !== false;
+    for (const entry of shapes) if (visible(entry.model.id)) entry.update(show, v.zoom);
+    for (const entry of surfaces) if (visible(entry.model.id)) entry.update(sized, show.plane);
     invalidate();
   }, [get, shapes, stage, surfaces]);
 
