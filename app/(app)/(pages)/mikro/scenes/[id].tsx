@@ -1,12 +1,13 @@
 import { DetailPage } from '@/components/mikro/Detail';
 import { Fact, FactsCard, Heading } from '@/components/mikro/Facts';
+import { MikroRow } from '@/components/mikro/MikroRow';
 import { MIKRO_ICONS } from '@/components/mikro/rows';
 import { SnapshotImage } from '@/components/mikro/SnapshotImage';
 import { GetSceneDocument, type GetSceneQuery } from '@/lib/mikro/api/graphql';
-import { dayLabel, humanize } from '@/lib/mikro/format';
+import { dayLabel, humanize, mikroRoute } from '@/lib/mikro/format';
 import { View } from 'react-native';
 
-/** A scene's last picture and what it is made of. The scene itself is rendered on the desktop only. */
+/** A scene's last picture and what it is made of; its intensity layers open in the phone's viewer. */
 export default function SceneScreen() {
   return (
     <DetailPage
@@ -23,6 +24,12 @@ export default function SceneScreen() {
           <Heading
             title={scene.name}
             detail={scene.latestSnapshot ? `Pictured ${dayLabel(scene.latestSnapshot.createdAt)}` : 'No picture has been taken of this scene yet.'}
+          />
+          <MikroRow
+            href={mikroRoute.sceneViewer(scene.id)}
+            icon={MIKRO_ICONS.scene}
+            title="Open on the phone"
+            detail="Intensity layers as one plane"
           />
           <FactsCard>
             <Fact label="View" value={humanize(scene.preferredView)} />

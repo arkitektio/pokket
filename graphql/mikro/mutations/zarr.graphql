@@ -1,0 +1,5 @@
+mutation RequestGeneralZarrAccess($input: RequestGeneralZarrAccessInput!) {
+  requestGeneralZarrAccess(input: $input) {
+    ...GeneralZarrAccessGrant
+  }
+}

@@ -77,6 +77,8 @@ export type FiberCanvasProps = {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
   camera?: {position: [number, number, number]; fov: number; near: number; far: number};
+  /** An orthographic camera: one world unit per point at zoom 1. */
+  orthographic?: boolean;
   frameloop?: 'always' | 'demand';
   /** A tap that hit nothing in the scene. */
   onPointerMissed?: () => void;
@@ -111,6 +113,7 @@ const FiberCanvasInner = ({
   children,
   style,
   camera,
+  orthographic = false,
   frameloop = 'demand',
   onPointerMissed,
   fallback,
@@ -220,6 +223,7 @@ const FiberCanvasInner = ({
         dpr: Math.min(PixelRatio.get(), MAX_DPR),
         frameloop: running ? frameloop : 'never',
         camera: initialCamera,
+        orthographic,
         onPointerMissed: () => missed.current?.(),
       })
       // Back in view (and on Android maybe on a new surface): draw the scene once, whatever moves.
@@ -227,7 +231,7 @@ const FiberCanvasInner = ({
         () => running && current.store?.getState().invalidate(),
         () => undefined,
       );
-  }, [created, frameloop, initialCamera, running, size]);
+  }, [created, frameloop, initialCamera, orthographic, running, size]);
 
   // The scene follows every render of the component that holds the canvas, as R3F's own <Canvas> does.
   React.useLayoutEffect(() => {

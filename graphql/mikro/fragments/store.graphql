@@ -48,3 +48,13 @@ fragment BigFileUploadGrant on BigFileUploadGrant {
   key
   store
 }
+
+# One grant for every zarr store, as orkestrator reads scenes with it.
+fragment GeneralZarrAccessGrant on GeneralZarrAccessGrant {
+  accessKey
+  secretKey
+  sessionToken
+  expiresIn
+  region
+  bucket
+}

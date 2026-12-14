@@ -1,0 +1,113 @@
+# What the phone's 2D viewer draws (`lib/mikro/viewer`): intensity layers,
+# one channel each, placed by the server's `asAffine`.
+
+fragment ViewerStore on ZarrStore {
+  id
+  key
+  dtype
+}
+
+fragment ViewerLens on ArrayLens {
+  id
+  name
+  shape
+  axisNames
+  coordinateSystem {
+    id
+    axes {
+      name
+      type
+    }
+  }
+  slices {
+    axis
+    start
+    stop
+    step
+  }
+  activeAnchors {
+    id
+    valueHistogram {
+      id
+      min
+      max
+    }
+  }
+  dataset {
+    id
+    axisNames
+    shape
+    dataArrays {
+      id
+      level
+      shape
+      chunkShape
+      coordinateSystem {
+        id
+      }
+      relativeScale {
+        axis
+        factor
+      }
+      store {
+        ...ViewerStore
+      }
+    }
+  }
+}
+
+fragment ViewerLayer on Layer {
+  __typename
+  id
+  kind
+  name
+  visible
+  opacity
+  order
+  blending
+  # Where the path starts decides the frame the matrix reads (lens or grid).
+  pathToWorld {
+    inverted
+    transformation {
+      id
+      input {
+        id
+      }
+      output {
+        id
+      }
+    }
+  }
+  asAffine {
+    matrix
+    inputAxes
+    outputAxes
+    total
+  }
+  ... on IntensityLayer {
+    lens {
+      ...ViewerLens
+    }
+    intensityColormap: colormap
+    color
+    climMin
+    climMax
+    gamma
+  }
+}
+
+fragment ViewerScene on Scene {
+  id
+  name
+  backgroundColor
+  worldCoordinateSystem {
+    id
+    axes {
+      name
+      type
+    }
+  }
+  layers {
+    ...ViewerLayer
+  }
+}

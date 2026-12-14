@@ -7,6 +7,7 @@ export const mikroRoute = {
   folder: (id: string) => `/mikro/folders/${id}`,
   file: (id: string) => `/mikro/files/${id}`,
   scene: (id: string) => `/mikro/scenes/${id}`,
+  sceneViewer: (id: string) => `/mikro/scenes/view/${id}`,
   tableDataset: (id: string) => `/mikro/tabledatasets/${id}`,
   chart: (id: string) => `/mikro/charts/${id}`,
   annotation: (id: string) => `/mikro/annotations/${id}`,

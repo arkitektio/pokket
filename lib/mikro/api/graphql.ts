@@ -16,14 +16,32 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
+  /** A plane angle (``"90 deg"``, ``"1.57 rad"``). */
+  Angle: { input: any; output: any; }
   /** The `Any` scalar any type */
   Any: { input: any; output: any; }
   /** The `ArrayLike` scalar type represents a reference to a store previously created by the user on a datalayer */
   ArrayLike: { input: any; output: any; }
+  /** A person's date of birth, `YYYY-MM-DD`. Personal data */
+  BirthDate: { input: any; output: any; }
   /** A number of bytes. 64-bit, unlike Int: serialized as a JSON number, and accepted as a number or a numeric string. */
   ByteCount: { input: number; output: number; }
+  /** A capacitance (``"5 pF"``, ``"100 nF"``). */
+  Capacitance: { input: any; output: any; }
+  /** Date (isoformat) */
+  Date: { input: any; output: any; }
   /** Date with time (isoformat) */
   DateTime: { input: string; output: string; }
+  /** A quantity of time (``"5 ms"``, ``"2 s"``, ``"1 hour"``). */
+  Duration: { input: any; output: any; }
+  /** An electric charge (``"5 pC"``, ``"2 nC"``). */
+  ElectricCharge: { input: any; output: any; }
+  /** An electric current (``"5 pA"``, ``"2 nA"``). */
+  ElectricCurrent: { input: any; output: any; }
+  /** An electric potential / voltage (``"-70 mV"``, ``"5 V"``). */
+  ElectricPotential: { input: any; output: any; }
+  /** An electrical resistance (``"100 MΩ"``, ``"5 GΩ"``). */
+  ElectricalResistance: { input: any; output: any; }
   /** A stored vector, as `<model id>:<comma-separated floats>` -- e.g. `potion-base-8M:0.0123,-0.0456,...`. The model id is part of the value because vectors from different models are not comparable. Null when the row has no vector (it carries no text, or the model was unavailable when it was saved). */
   Embedding: { input: any; output: any; }
   /** A reference to an uploaded **fabriks store**: one prefix holding `fabriks.json`, both catalogs and every octree level. Request it with `requestFabriksUpload`, write the tree, land the manifest last, then `finishFabriksUpload` -- which reads the manifest and refuses a prefix without one. A collection registered this way declares no grid and no encoding: the server reads them from the artifact, so they cannot be stated wrong */
@@ -50,12 +68,26 @@ export type Scalars = {
   KonnektionLike: { input: any; output: any; }
   /** A reference to a kulisse store (a device or scene model, one self-contained binary glTF): the id its finished upload returned. */
   KulisseLike: { input: any; output: any; }
+  /** Rich text: a list of Plate nodes (paragraphs of text, links, mentions). A client may write it as Markdown (kursiv) */
+  KursivLike: { input: any; output: any; }
   /** A spatial length (``"2.5 µm"``, ``"1 mm"``, ``"3 m"``). */
   Length: { input: any; output: any; }
+  /** A magnetic flux density (``"3 T"``, ``"50 mT"``). */
+  MagneticFluxDensity: { input: any; output: any; }
   /** The `ParquetLike` scalar type represents a reference to a parquet object previously created by the user on a datalayer */
   ParquetLike: { input: any; output: any; }
+  /** A person's postal address, lines separated by newlines. Personal data */
+  PersonalAddress: { input: any; output: any; }
+  /** A number that names a person in some register (a patient number). Personal data */
+  PersonalIdentifier: { input: any; output: any; }
+  /** A person's name, as written. Personal data: only where the server stores identities, for a custodian */
+  PersonalName: { input: any; output: any; }
   /** A power (``"5 mW"``, ``"2 W"``). */
   Power: { input: any; output: any; }
+  /** The Color scalar type represents a color as a list of 4 values RGBA */
+  RGBAColor: { input: any; output: any; }
+  /** A count of rows or values: an integer that may pass 2^31 (GraphQL's `Int` is 32-bit), exact up to 2^53 */
+  RowCount: { input: any; output: any; }
   /** A reference to an uploaded **sporadik store**: one prefix holding one child per axis made contiguous, under `layouts/axis{k}`, each an anndata-spelled sparse group of `data`, `indices` and `indptr`. Named for the wire format the way `FabriksLike` is. Request it with `requestSparseUpload`, write the layouts, land the `sporadik` block last, then `finishSparseUpload` -- which reads that block and refuses a prefix without one, because zarr fills a missing chunk rather than failing and a torn upload is otherwise indistinguishable from a finished one. A dataset registered this way declares no encoding, no shape and no chunking: the server reads them from the artifact, so they cannot be stated wrong */
   SporadikLike: { input: any; output: any; }
   /** A temperature (``"310 K"``, ``"37 degC"``). */
@@ -72,6 +104,20 @@ export type Scalars = {
    */
   Unit: { input: any; output: any; }
   _Any: { input: any; output: any; }
+};
+
+/** The file truth: what the source format said, pinned to a coordinate anchor and kept as it said it */
+export type AcquisitionMetadata = {
+  __typename?: 'AcquisitionMetadata';
+  id: Scalars['ID']['output'];
+  /** The acquisition metadata, as a JSON object */
+  metadata: Scalars['Any']['output'];
+};
+
+/** Input type for acquisition metadata: what the source format said (a DICOM header, a BIDS sidecar, an ABF header), kept as a JSON object */
+export type AcquisitionMetadataInput = {
+  /** The acquisition metadata as a JSON string */
+  metadataString: Scalars['String']['input'];
 };
 
 /** The time truth: when the data at a coordinate anchor's coordinates was acquired, from the first of it to the last */
@@ -92,11 +138,36 @@ export type AcquisitionWindowInput = {
   start: Scalars['DateTime']['input'];
 };
 
-/** Objects to put in a collaboration together */
+/** Add a dataset to an atlas. An ANNOTATION volume must already key the structure table */
+export type AddAtlasVolumeInput = {
+  atlas: Scalars['ID']['input'];
+  dataset: Scalars['ID']['input'];
+  /** Voxel size in the frame's length unit */
+  resolution?: InputMaybe<Scalars['Float']['input']>;
+  role: VolumeRole;
+};
+
+/** Add one feature to a kind, as whoever links to it may: say what may link to it, usually the place at hand */
+export type AddKindFeatureInput = {
+  feature: KindFeatureInput;
+  kind: Scalars['ID']['input'];
+};
+
+/** Objects to put in a collaboration at once: all of them, or none */
 export type AddManyToCollaborationInput = {
+  /** The collaboration's key (lok's) */
   collaboration: Scalars['ID']['input'];
-  /** What to put in, in order: a whole before its parts. Each brings what it needs to be seen; one that is already in stays as it is */
+  /** The collaboration's name, kept here when these are the first things put in */
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** What to put in; a whole before its parts */
   objects: Array<CollaborationObjectRef>;
+};
+
+/** What a protocol role admits: entities of these kinds, of kinds in these categories, or of kinds carrying these tags. None given, anything */
+export type AdmittedByInput = {
+  categories?: InputMaybe<Array<KindCategory>>;
+  kinds?: InputMaybe<Array<Scalars['ID']['input']>>;
+  tags?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
 /** A whole placement path composed into one affine map, labelled with the axes it is written over. `matrix` is M x (N+1) with rows outermost -- the same layout an AffineTransformation's `affine` uses -- its columns in `inputAxes` order and its last column the translation. **`outputAxes` names only the destination axes the path actually constrains**: a (c,y,x) dataset registered on (y,x) into a (t,z,y,x) world gets two rows, not four, because the registration says nothing about t and z and a zero row there would pin the data at their origin rather than leave it unstated. `total` is whether the map covers every destination axis */
@@ -125,10 +196,16 @@ export type AffineTransformation = Transformation & {
   __typename?: 'AffineTransformation';
   /** The affine matrix, M x (N+1), rows outermost. The last column is the translation */
   affine: Array<Array<Scalars['Float']['output']>>;
-  /** (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection */
-  annotation?: Maybe<Annotation>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   createdAt: Scalars['DateTime']['output'];
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
+  /** Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes */
+  frameRelation?: Maybe<FrameRelation>;
   id: Scalars['ID']['output'];
   /** The system this edge maps from */
   input: CoordinateSystem;
@@ -144,8 +221,12 @@ export type AffineTransformation = Transformation & {
   outputAxes: Array<Scalars['String']['output']>;
   /** Provenance entries for this edge: who authored it, and every refinement since. A refinement rewrites the edge in place, so this audit trail is where the placement's earlier states live -- and counting these rows along a chain is what `CoordinateSystem.transformVersion` reports */
   provenanceEntries: Array<ProvenanceEntry>;
+  /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
+  region?: Maybe<EdgeRegion>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
+  /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
+  shapes: Array<DerivationShape>;
   /** How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world */
   validity: PlacementValidity;
   /** (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces */
@@ -160,15 +241,51 @@ export type AffineTransformationProvenanceEntriesArgs = {
   pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
+/** Where a subject stands in a project's groups */
+export enum AllocationStatus {
+  Assigned = 'ASSIGNED',
+  Conflict = 'CONFLICT',
+  Unassigned = 'UNASSIGNED'
+}
+
+/** An amount: a number in a unit */
+export type AmountInput = {
+  /** µl, mg, count */
+  unit: Scalars['String']['input'];
+  value: Scalars['Float']['input'];
+};
+
+/** A kind of fact pinned to a coordinate anchor: what `CoordinateAnchorFilter.spokes` asks for */
+export enum AnchorSpoke {
+  AcquisitionMetadata = 'ACQUISITION_METADATA',
+  AcquisitionWindow = 'ACQUISITION_WINDOW',
+  ChannelLabel = 'CHANNEL_LABEL',
+  Ct = 'CT',
+  DefaultDisplay = 'DEFAULT_DISPLAY',
+  Microscope = 'MICROSCOPE',
+  Mr = 'MR',
+  OmeMetadata = 'OME_METADATA',
+  PhasorCalibration = 'PHASOR_CALIBRATION',
+  PhasorHistogram = 'PHASOR_HISTOGRAM',
+  PositionLabel = 'POSITION_LABEL',
+  Rig = 'RIG',
+  Segmentation = 'SEGMENTATION',
+  ValueHistogram = 'VALUE_HISTOGRAM'
+}
+
 /** A named camera tour of a scene: the poses a viewer pans through, in order. A view artifact -- it cascades with the scene, no placement walk crosses it, and refining a registration moves the data but never the camera */
 export type Animation = {
   __typename?: 'Animation';
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   createdAt: Scalars['DateTime']['output'];
   /** The task this tour was created through, if any */
   createdThrough?: Maybe<Task>;
   /** The assigner of the creating task, if any */
   createdThroughBy?: Maybe<User>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   description?: Maybe<Scalars['String']['output']>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
   descriptors: Scalars['JSON']['output'];
@@ -203,9 +320,15 @@ export type AnimationFilter = {
   createdThroughBy?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the rekuest task id the item was created through */
   createdThroughTask?: InputMaybe<Scalars['String']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
@@ -253,23 +376,33 @@ export type AnimationWaypointInput = {
 /** A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives */
 export type Annotation = {
   __typename?: 'Annotation';
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The collection this annotation belongs to; its vectors are expressed in the collection's own coordinate system */
   collection: AnnotationCollection;
   /** The coordinate system this annotation's vectors are expressed in: its collection's own system */
   coordinateSystem?: Maybe<CoordinateSystem>;
   /** The discrete coordinates this annotation is pinned to. A coordinate the annotation does not pin is one it spans */
   coordinates: Array<Coordinate>;
+  /** When this annotation was drawn. Null for a shape drawn before the time was kept whose history records none */
+  createdAt?: Maybe<Scalars['DateTime']['output']>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
   createdWithTransforms: Scalars['Int']['output'];
   /** The user that drew this annotation, or null when that user is gone or a client created it without one */
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The shapes made from this one -- refined, converted, split out of it or merged from it -- oldest first, in any collection. How each was made is on its own `derivedFrom`. Shapes, never containers: data computed from this shape is `derivedResidents` */
   derivedAnnotations: Array<Annotation>;
   /** The shapes this one was made from, and how, in the order its creator named them: the other end of `derivedAnnotations`. Empty for a shape drawn from nothing. Shape to shape only -- what *data* a shape was computed from is its collection's `derivedFrom`, and what was computed from it is `derivedResidents` */
   derivedFrom: Array<AnnotationDerivation>;
-  /** The lenses cut to this annotation with `createLens(annotation:)`, oldest cut first. A record of the act, not a relation in space: a lens is immutable and a shape is not, so moving the shape afterwards leaves these where they were cut -- `lenses(filters: {overlapsAnnotation})` is the question about where things are now. One lens may be listed by several shapes, since a lens is one row per selection. What was *computed* from the shape is `derivedResidents` */
+  /** The lenses cut to this annotation with `createLens(annotation:)`, oldest cut first. A record of the act, not a relation in space: a lens is immutable and a shape is not, so moving the shape afterwards leaves these where they were cut -- `lenses(filters: {relatedTo: {annotation, relation: OVERLAPS}})` is the question about where things are now. One lens may be listed by several shapes, since a lens is one row per selection. What was *computed* from the shape is `derivedResidents` */
   derivedLenses: Array<ArrayLens>;
   /** Everything computed from this annotation, whatever kind of container it is: the data whose `derivedFrom` named this shape as an ANNOTATION source -- a crop written out as a dataset, an image straightened along a path, a table measured inside an ROI. The other end of those edges, exactly as `ArrayDataset.derivedResidents` is, and as kind-blind: the shape is usually named with no transform. A record of the act: editing the shape afterwards changes none of it. The edge itself, with the lens the pixels came from beside it, is on each child's own `derivedFrom` */
   derivedResidents: Array<Resident>;
+  /** How many containers `derivedResidents` lists: a count for a tile, without loading what they are */
+  derivedResidentsCount: Scalars['Int']['output'];
   description?: Maybe<Scalars['String']['output']>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
   descriptors: Scalars['JSON']['output'];
@@ -279,11 +412,15 @@ export type Annotation = {
   fillColor?: Maybe<Array<Scalars['Int']['output']>>;
   /** Whether the geometry is filled with fill_color */
   filled: Scalars['Boolean']['output'];
-  id: Scalars['UUID']['output'];
+  id: Scalars['ID']['output'];
+  /** The shape's index in its collection: positive, unique there, never handed out twice. A table keyed by the collection is looked up by it, never by `id`. Null only for a shape no mutation drew */
+  index?: Maybe<Scalars['Int']['output']>;
   /** The annotation's bounding box in the nearest intrinsic space its collection's chain reaches, derived from every corner of its geometry (an affine-transformed box is not a box: min/max alone gives a strictly too-small answer under rotation or shear). Intrinsic, not world: world is scene-owned, and one collection can sit in two scenes under two registrations. **Not always a dataset's pixel grid**: a registration, or a derivation that changes rank, is not something a box can be pushed across -- it says nothing about the axes it does not name, so there is no extent to give them -- and the box then stays in the collection's own drawing space. Boxes compare only within one frame, which is why the spatial filters require a collection or coordinate system alongside */
   intrinsicBbox?: Maybe<BoundingBox>;
   kind: AnnotationKind;
   name: Scalars['String']['output'];
+  /** Where this annotation's vertices land on a lens: the route from its drawing space into the lens' space, composed. The one destination a client names, so the server can answer it -- what every app placing a traced path on an image used to walk itself. Null when the two never meet */
+  placementOn?: Maybe<LensPlacement>;
   /** Provenance entries for this annotation */
   provenanceEntries: Array<ProvenanceEntry>;
   /** The ids of the shapes this one was made from, in declared order: `derivedFrom` without the links, cheap enough for every shape of a scene's list. Empty for a shape drawn from nothing. What a viewer reads to tell a refinement from the shape it refines */
@@ -305,6 +442,12 @@ export type AnnotationDescriptorsUnderArgs = {
 
 
 /** A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives */
+export type AnnotationPlacementOnArgs = {
+  lens: Scalars['ID']['input'];
+};
+
+
+/** A human-drawn shape in an annotation collection's coordinate system. It belongs to the collection, not to a scene: delete the scene and the annotation survives */
 export type AnnotationProvenanceEntriesArgs = {
   pagination?: InputMaybe<OffsetPaginationInput>;
 };
@@ -318,11 +461,19 @@ export type AnnotationChartLayer = ChartLayer & {
   annotationCollection: AnnotationCollection;
   /** This layer's whole `pathToWorld` composed into one affine map: a single row, because the chart's world has a single axis. The coefficient on `alongAxis` is the scale from a step along the data to a step along the chart's axis, in the axis's unit, and the last entry is the offset. Derived on read. Null when `pathToWorld` is null; an error when a path exists but does not condense */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   chart: Chart;
   /** The lens' windows as a clip box in the collection's own space: marks outside it are not drawn. Derived from the lens; empty for a whole lens */
   clip: Array<Window>;
   /** The colour the layer is drawn in, as RGBA. Null lets the viewer choose */
   color?: Maybe<Array<Scalars['Float']['output']>>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   id: Scalars['ID']['output'];
   kind: ChartLayerKind;
   /** The annotation lens this layer draws through */
@@ -338,6 +489,10 @@ export type AnnotationChartLayer = ChartLayer & {
   placementInvariance: TransformInvariance;
   /** How much this layer's placement is actually known: the weakest edge on its path to the chart's world. Derived, never stored */
   placementValidity: PlacementValidity;
+  /** The highest value the layer's value scale shows, as last set. Null lets the viewer scale to the data */
+  valueMax?: Maybe<Scalars['Float']['output']>;
+  /** The lowest value the layer's value scale shows, as last set. Null lets the viewer scale to the data */
+  valueMin?: Maybe<Scalars['Float']['output']>;
   visible: Scalars['Boolean']['output'];
 };
 
@@ -382,10 +537,18 @@ export type AnnotationCollection = {
   __typename?: 'AnnotationCollection';
   /** The annotations in this collection */
   annotations: Array<Annotation>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
+  /** Every column an annotation layer over this collection can be coloured by -- the same set `createAnnotationLayer(colorBys:)` accepts: tables this collection keys, never tables keyed by what the shapes were drawn over */
+  colorByOptions: Array<ColorByOption>;
   /** The coordinate system the annotations' vectors are expressed in. The collection owns it; `derivedFrom` relates it to whatever the shapes are drawn over */
   coordinateSystem: CoordinateSystem;
   createdAt: Scalars['DateTime']['output'];
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** Every edge from this collection's space back into data the shapes are drawn over, in declared order -- the first is the primary parent, the one that places it. An identity into a scene's world for a scene-minted collection, an identity into a dataset's system for one drawn over an image. Empty for a freestanding collection */
   derivedFrom: Array<Transformation>;
   description?: Maybe<Scalars['String']['output']>;
@@ -419,6 +582,12 @@ export type AnnotationCollectionAnnotationsArgs = {
 
 
 /** A named set of human-drawn annotations, owning the coordinate system they are drawn in. The CRUD counterpart of a table dataset's machine-produced rows: shapes a person draws and edits, sharing one drawing space and one registration story */
+export type AnnotationCollectionColorByOptionsArgs = {
+  maxJoinDepth?: Scalars['Int']['input'];
+};
+
+
+/** A named set of human-drawn annotations, owning the coordinate system they are drawn in. The CRUD counterpart of a table dataset's machine-produced rows: shapes a person draws and edits, sharing one drawing space and one registration story */
 export type AnnotationCollectionExportsArgs = {
   filters?: InputMaybe<FileLinkFilter>;
 };
@@ -445,6 +614,7 @@ export type AnnotationCollectionSourceFilesArgs = {
 export type AnnotationCollectionDerivedFromInput = {
   annotationCollection: Scalars['ID']['input'];
   kind?: DerivationSourceKind;
+  labels?: InputMaybe<Array<ShapeLabelInput>>;
   transform?: InputMaybe<TransformInput>;
   valueRelation?: InputMaybe<ValueRelation>;
 };
@@ -468,6 +638,10 @@ export type AnnotationCollectionFilter = {
   createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
   /** Filter for items created before this datetime */
   createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   /** Filter by the dataset the shapes are drawn over, following the derivation edge */
   dataset?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the folder this annotation collection is filed in */
@@ -477,6 +651,8 @@ export type AnnotationCollectionFilter = {
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
@@ -486,6 +662,14 @@ export type AnnotationCollectionFilter = {
   scene?: InputMaybe<Scalars['ID']['input']>;
   /** Search by name (case-insensitive substring) */
   search?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The fields an ANNOTATION_COLLECTION identification reads. Published for codegen; the wire type is the flat IdentificationInput */
+export type AnnotationCollectionIdentifiesInput = {
+  annotationCollection: Scalars['ID']['input'];
+  kind?: IdentificationKind;
+  name?: InputMaybe<Scalars['String']['input']>;
+  validity?: InputMaybe<PlacementValidity>;
 };
 
 export type AnnotationCollectionOrder =
@@ -546,22 +730,41 @@ export type AnnotationFilter = {
   containsPoint?: InputMaybe<Array<Scalars['Float']['input']>>;
   /** Filter by the coordinate system this annotation is drawn in (its collection's own) */
   coordinateSystem?: InputMaybe<Scalars['ID']['input']>;
-  /** Filter by the dataset the annotations are drawn over, following the collection's derivation edge */
+  /** Filter for items created after this datetime */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter for items created before this datetime */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
+  /**
+   * Filter by the dataset the annotations are drawn over, following the collection's derivation edge
+   * @deprecated Use `relatedTo: {lens: <the dataset's whole lens>, relation: DRAWN_ON}`. Kept because clients built on mikro < 16 still send it.
+   */
   dataset?: InputMaybe<Scalars['ID']['input']>;
   description?: InputMaybe<StrFilterLookup>;
-  id?: InputMaybe<Scalars['UUID']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to the shapes with these indices: from a row of a table the collection keys back to its shape. Indices are unique per collection only, so pair it with `collection` */
+  indices?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter to annotations whose intrinsic bounding box overlaps this box (GiST-backed). Only meaningful within one frame: pass `collection` or `coordinateSystem` alongside, and bound every axis of that frame -- a box of lower rank is refused rather than zero-filled on the missing coordinates */
   intersects?: InputMaybe<BoundingBoxInput>;
   kind?: InputMaybe<AnnotationKindChoices>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter to annotations pinned to every one of these coordinates, e.g. [{name: 't', value: 3}]. GIN-backed containment on the stored coordinate dict; an annotation that spans a coordinate does not match a pin on it */
   pinnedTo?: InputMaybe<Array<CoordinateInput>>;
+  /** Filter to the annotations related to a lens, or to a dataset's whole lens, by `relation`. The mirror of `LensFilter.relatedTo` */
+  relatedTo?: InputMaybe<AnnotationRelationInput>;
   /** Filter to the annotations satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every annotation: `@mikro/annotation_kind` is the kind (named as the descriptor names it, e.g. PATH) and the axis counts are those of the collection's drawing space. A key annotations do not declare is refused rather than ignored */
   requires?: InputMaybe<Array<DescriptorConstraintInput>>;
   /** Search by name (case-insensitive substring) */
   search?: InputMaybe<Scalars['String']['input']>;
+  /** Filter to the shapes traced on this lens: the channel or layer they were drawn over, as the drawing client recorded it. A stored fact, not geometry; `relatedTo` asks where shapes lie */
+  tracedOn?: InputMaybe<Scalars['ID']['input']>;
 };
 
 /** The physical unit used to express spatial dimensions, e.g. of pixel sizes or stage positions. */
@@ -607,13 +810,25 @@ export enum AnnotationKindChoices {
 /** A layer that renders an annotation collection's drawn shapes (polygons, boxes, ellipses, lines, paths) in a scene. One layer per collection: per-shape styling lives on the annotations themselves. */
 export type AnnotationLayer = Layer & {
   __typename?: 'AnnotationLayer';
+  /** Which entry of `colorBys` is drawn, as an index into it. Null draws each shape in its own stroke and fill */
+  activeColorBy?: Maybe<Scalars['Int']['output']>;
   /** The annotation collection whose shapes this layer renders: the container of the lens. Its own coordinate system is the layer's space */
   annotationCollection: AnnotationCollection;
   /** This layer's whole `pathToWorld` composed into one affine map -- the same path, same edges, same order, with the flagged steps inverted. Derived on read and stored nowhere, exactly as the path itself is, so refining one registration moves it. **Null when `pathToWorld` is null** and for the same two reasons; `placement` is what tells them apart. A field map on the path (a times array, a warp) gives its axes as the values of an array: they are in `fields`, not in the matrix, and the rest stays affine. It errors rather than returning null when a path exists but does not compose: a key from pixels to a table's rows places nothing, and a singular step cannot be walked backwards -- the error names the transformation that stopped it. `outputAxes` names only the destination axes the path constrains, so pass `strict: true` to be refused a partial map instead of handed one */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   blending: Blending;
   /** The lens' windows as a clip box in the collection's own space: geometry outside it is not drawn. The selection the layer draws, derived from the lens; empty for a whole lens */
   clip: Array<Window>;
+  /** The colourings this layer offers, in the order a picker should show them. Each names a column of a table keyed by this collection: a shape takes the value of the row its `index` keys. Empty means there is nothing to pick */
+  colorBys: Array<LabelColorBy>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   id: Scalars['ID']['output'];
   kind: LayerKind;
   /** The annotation lens this layer draws through */
@@ -627,8 +842,12 @@ export type AnnotationLayer = Layer & {
   placement: PlacementState;
   /** Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has */
   placementInvariance: TransformInvariance;
+  /** Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up */
+  placementRelation?: Maybe<FrameRelation>;
   /** How much this layer's placement is actually known: the weakest edge on its path to world. UNKNOWN while the path rests on an edge a client marked as guessed, and when there is no path at all; MANUAL once someone authored the registration; VALIDATED once it was checked, and by construction when the path is empty -- data in its own space is placed exactly. A layer placed per index reports one of its scoped routes rather than UNKNOWN; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `validity`: this is the minimum over the whole path */
   placementValidity: PlacementValidity;
+  /** (CONDITIONAL layers) The regions this layer is placed through, one per region-bounded edge, each with the map that holds inside it. A slide whose sections each have their own plane is drawn once per region, clipped to it. Empty for a layer with one placement */
+  regionPlacements: Array<RegionPlacement>;
   scene: Scene;
   visible: Scalars['Boolean']['output'];
 };
@@ -638,30 +857,35 @@ export type AnnotationLayer = Layer & {
 export type AnnotationLayerAsAffineArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
   strict?: Scalars['Boolean']['input'];
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders an annotation collection's drawn shapes (polygons, boxes, ellipses, lines, paths) in a scene. One layer per collection: per-shape styling lives on the annotations themselves. */
 export type AnnotationLayerPathToWorldArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders an annotation collection's drawn shapes (polygons, boxes, ellipses, lines, paths) in a scene. One layer per collection: per-shape styling lives on the annotations themselves. */
 export type AnnotationLayerPlacementArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders an annotation collection's drawn shapes (polygons, boxes, ellipses, lines, paths) in a scene. One layer per collection: per-shape styling lives on the annotations themselves. */
 export type AnnotationLayerPlacementInvarianceArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders an annotation collection's drawn shapes (polygons, boxes, ellipses, lines, paths) in a scene. One layer per collection: per-shape styling lives on the annotations themselves. */
 export type AnnotationLayerPlacementValidityArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 /** A selection over an annotation collection by windows in its drawing space */
@@ -672,6 +896,8 @@ export type AnnotationLens = Lens & {
   annotationCollection: AnnotationCollection;
   /** The collection's annotations this lens keeps: those whose own reach -- vertices and pins, in the drawing space the windows are stated in -- meets every window. Every annotation for a whole lens. Decided per shape, so it costs a read of the collection */
   annotations: Array<Annotation>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The coordinate system the lens' selection is expressed in. A sliced array lens owns one (the space its slices cut out, with the derived edge recording the shift); every other lens selects within its container's own space and resolves to it */
   coordinateSystem: CoordinateSystem;
   /** When this selection was first asked for; a whole lens, when its container was made */
@@ -682,6 +908,8 @@ export type AnnotationLens = Lens & {
   createdThroughBy?: Maybe<User>;
   /** Who made this selection: the first to ask for it. The container's creator for a whole lens, which exists from the container's creation. Asking for a selection that exists hands back the row and changes nothing */
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The scene to open for this lens: its own nomination (`setLensDefaultScene`, or `createSceneFromLens`), falling back to its container's whole lens' while it has none. A container's nomination is its whole lens', so a whole lens answers for the container. A nomination, not a derivation */
   defaultScene?: Maybe<Scene>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
@@ -707,9 +935,39 @@ export type AnnotationLens = Lens & {
   windows: Array<Window>;
 };
 
+
+/** A selection over an annotation collection by windows in its drawing space */
+export type AnnotationLensActiveAnchorsArgs = {
+  pagination?: InputMaybe<OffsetPaginationInput>;
+  within?: InputMaybe<Array<WindowInput>>;
+};
+
+/** How an annotation relates to a lens. One vocabulary for both directions: an annotation is in `annotations(filters: {relatedTo: {lens, relation}})` exactly when the lens is in `lenses(filters: {relatedTo: {annotation, relation}})` */
+export enum AnnotationLensRelation {
+  /** OVERLAPS but not INSIDE: part of the shape is outside the lens, e.g. a path cut off at a tile's edge. */
+  CrossesEdge = 'CROSSES_EDGE',
+  /**
+   * The annotation's collection has an edge into a space of the data the lens looks at: drawn on that dataset, whichever of its lenses.
+   * @deprecated A scene's shapes are registered into its world, never into one dataset, so this missed every calibrated image. Use OVERLAPS (or INSIDE); lineage answers what a collection was computed from.
+   */
+  DrawnOn = 'DRAWN_ON',
+  /** OVERLAPS, and the shape's box lies within the lens' extent on every axis both bound: all of the shape is in the lens. Decided on the box, so a shape that is inside but whose box (under a rotation) is not, reads as CROSSES_EDGE. */
+  Inside = 'INSIDE',
+  /** Co-registered, and the shape's box meets the lens' extent in the nearest space both reach. */
+  Overlaps = 'OVERLAPS',
+  /** Co-registered: the lens lives in a space the collection's drawing space composes into. Geometry is not compared. */
+  Reachable = 'REACHABLE',
+  /**
+   * The annotation's `tracedOn` is the lens.
+   * @deprecated Not a relation of spaces but what the shape was drawn over: filter annotations by `tracedOn`, lenses by `traced`.
+   */
+  TracedOn = 'TRACED_ON'
+}
+
 export type AnnotationOrder =
-  { id: Ordering; name?: never; }
-  |  { id?: never; name: Ordering; };
+  { createdAt: Ordering; id?: never; name?: never; }
+  |  { createdAt?: never; id: Ordering; name?: never; }
+  |  { createdAt?: never; id?: never; name: Ordering; };
 
 /** How a shape came from the shape it names in `derivedFrom`: the act, not the algorithm (that is the creating task's). A record of where a new shape came from -- editing a shape in place is its history, never a derivation */
 export enum AnnotationRelation {
@@ -722,6 +980,28 @@ export enum AnnotationRelation {
   /** One of several shapes cut out of the source. Its siblings name the same source */
   Split = 'SPLIT'
 }
+
+/** The annotations related to a lens */
+export type AnnotationRelationInput = {
+  dataset?: InputMaybe<Scalars['ID']['input']>;
+  lens?: InputMaybe<Scalars['ID']['input']>;
+  relation?: AnnotationLensRelation;
+};
+
+/** An annotation collection whose shapes carry the ids. **Nothing is sampled at a coordinate here**: the id is the picked shape's `index` -- never its `id`, which addresses the row in the server, not the position along the keyed axis. Only shapes with an area carry one. A headless worker reads the shapes from `collection` */
+export type AnnotationSample = SampleStep & {
+  __typename?: 'AnnotationSample';
+  /** The annotation collection whose shapes are the map. Their `index` is the id */
+  collection: AnnotationCollection;
+  /** The axes the point is resolved against, in the field system's axis order, e.g. ['y', 'x'] -- what you index an array with, or what your pick resolved for a collection */
+  consumes: Array<Scalars['String']['output']>;
+  /** The axes the edge did not consume, e.g. ['t']: their coordinates pass through by name and join the produced values as lookup keys */
+  passthrough: Array<Scalars['String']['output']>;
+  /** The axis names the resulting id produces, per-edge: two sibling edges off one mask may name their produced axis differently (`i`, `label_id`), so always zip the value against THIS edge's names, never a shared key set */
+  produces: Array<Scalars['String']['output']>;
+  /** The coordinate system whose contents are the map. Equal to the queried system when the thing's own contents are the map (a label mask, a mesh collection); a different, array-backed system when the map is a separate field. `consumes` is stated in this system's axis order */
+  system: CoordinateSystem;
+};
 
 /** One shape a new shape was made from, and how */
 export type AnnotationSourceInput = {
@@ -737,6 +1017,7 @@ export type AnnotationSpecInput = {
   description?: InputMaybe<Scalars['String']['input']>;
   fillColor?: InputMaybe<Array<Scalars['Int']['input']>>;
   filled?: InputMaybe<Scalars['Boolean']['input']>;
+  index?: InputMaybe<Scalars['Int']['input']>;
   kind: AnnotationKind;
   name?: InputMaybe<Scalars['String']['input']>;
   strokeColor?: InputMaybe<Array<Scalars['Int']['input']>>;
@@ -757,6 +1038,8 @@ export type AnnotationStats = {
   max?: Maybe<Scalars['Float']['output']>;
   /** Minimum */
   min?: Maybe<Scalars['Float']['output']>;
+  /** Time-bucketed stats over a datetime field. */
+  series: Array<TimeBucket>;
   /** Sum */
   sum?: Maybe<Scalars['Float']['output']>;
 };
@@ -782,14 +1065,29 @@ export type AnnotationStatsMinArgs = {
 };
 
 
+export type AnnotationStatsSeriesArgs = {
+  by: Granularity;
+  field: AnnotationField;
+  timestampField: AnnotationTimestampField;
+};
+
+
 export type AnnotationStatsSumArgs = {
   field: AnnotationField;
 };
 
+/** Datetime fields of Annotation for bucketing */
+export enum AnnotationTimestampField {
+  CreatedAt = 'CREATED_AT'
+}
+
 /** A stop: a hole of some diameter. A pinhole with no confocal claim attached */
 export type ApertureElement = OpticalElement & {
   __typename?: 'ApertureElement';
-  diameter?: Maybe<Scalars['Length']['output']>;
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
   id: Scalars['ID']['output'];
   /** Element kind */
   kind: ElementKind;
@@ -797,24 +1095,74 @@ export type ApertureElement = OpticalElement & {
   label: Scalars['String']['output'];
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   serialNumber?: Maybe<Scalars['String']['output']>;
 };
 
 /** The fields an APERTURE element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type ApertureElementInput = {
-  diameter?: InputMaybe<Scalars['Length']['input']>;
-  id?: InputMaybe<Scalars['ID']['input']>;
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
   serialNumber?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Plan a schedule for entities: from `start`, or (left out) from the event each was made by, its birth */
+export type ApplyScheduleInput = {
+  assignee?: InputMaybe<Scalars['ID']['input']>;
+  entities: Array<Scalars['ID']['input']>;
+  project?: InputMaybe<Scalars['ID']['input']>;
+  start?: InputMaybe<Scalars['DateTime']['input']>;
+  template: Scalars['ID']['input'];
+};
+
+/** Rows archived together: read-only until unarchived. */
+export type Archive = {
+  __typename?: 'Archive';
+  /** The app it was archived with. */
+  client?: Maybe<Client>;
+  /** How many rows of each model went with it: {'app.Model': 3}. */
+  contents: Scalars['JSON']['output'];
+  /** When it was archived. */
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  /** Why it was archived. */
+  reason: Scalars['String']['output'];
+  /** When it was unarchived; null while it holds. */
+  unarchivedAt?: Maybe<Scalars['DateTime']['output']>;
+  /** Who unarchived it. */
+  unarchivedBy?: Maybe<User>;
+  /** The app it was unarchived with. */
+  unarchivedClient?: Maybe<Client>;
+  /** Who archived it. */
+  user?: Maybe<User>;
+};
+
+/** Archive a project: read-only and out of lists until unarchived */
+export type ArchiveProjectInput = {
+  id: Scalars['ID']['input'];
+  /** Why: the work ended, the project moved, ... */
+  reason?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Relations a kind's entities keep of a type the kind no longer relates by */
+export type ArchivedRelation = {
+  __typename?: 'ArchivedRelation';
+  /** How many its entities keep */
+  count: Scalars['Int']['output'];
+  type: RelationType;
 };
 
 /** A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid */
@@ -826,12 +1174,22 @@ export type ArrayDataset = {
   acquisitionStart?: Maybe<Scalars['DateTime']['output']>;
   /** The coordinate anchors of this dataset, each pinning metadata spokes -- a microscope state, OME metadata, a value histogram, a channel label -- to some of its level-0 coordinates */
   anchors: Array<CoordinateAnchor>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The dataset's axis names, in array order. Derived from the axes of its intrinsic coordinate system */
   axisNames: Array<Scalars['String']['output']>;
+  /** The lens keeping exactly one channel of this dataset, by its position along the channel axis: the selection a scene draws that channel through. Only one that exists -- a scene staged over the dataset makes them -- and null for a position the dataset does not have or no lens keeps yet */
+  channelLens?: Maybe<ArrayLens>;
+  /** When this dataset was created */
+  createdAt: Scalars['DateTime']['output'];
   /** The task this dataset was created through, if any */
   createdThrough?: Maybe<Task>;
   /** The assigner of the creating task, if any */
   createdThroughBy?: Maybe<User>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The multiscale data arrays belonging to this dataset */
   dataArrays: Array<DataArray>;
   /** The scene to open for this dataset, and where `latestSnapshot` comes from: the nomination its whole lens holds (`fullLens.defaultScene`), so `setDefaultScene` here and `setLensDefaultScene` on that lens are one write. A nomination, not a derivation: it says nothing about where the data sits and is **not** the answer to which scenes show this dataset -- that is `scenes`, which the coordinate graph answers and which no stored column could contradict. Null until something sets it, with `setDefaultScene`, `setLensDefaultScene`, or `defaultFor` on either scene-creating mutation */
@@ -844,6 +1202,8 @@ export type ArrayDataset = {
   derivedFrom: Array<Transformation>;
   /** Everything computed from this dataset, whatever kind of container it is: the derived datasets `derivedDatasets` lists, and also the measurement tables, mesh collections and annotation collections that named this dataset as their source. A separate field rather than a widening of that one, which stays honestly about *datasets*. Same edges, same kind-blindness: an UNMAPPABLE child came from here even though its geometry did not survive */
   derivedResidents: Array<Resident>;
+  /** How many containers `derivedResidents` lists: a count for a tile, without loading what they are */
+  derivedResidentsCount: Scalars['Int']['output'];
   description?: Maybe<Scalars['String']['output']>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
   descriptors: Scalars['JSON']['output'];
@@ -860,6 +1220,8 @@ export type ArrayDataset = {
   id: Scalars['ID']['output'];
   /** The dataset's INTRINSIC coordinate system: its level-0 pixel grid, the space every pyramid level and lens maps into and the space ROIs resolve against. Structural and unit-independent */
   intrinsicSystem?: Maybe<CoordinateSystem>;
+  /** Whether its lineage starts here: no derivation edge from another container above it. A file it was converted out of does not count -- the file is the bytes the lineage came in as, and its series are the roots. Where `derivedLineage` asks from */
+  isLineageRoot: Scalars['Boolean']['output'];
   /** The most recent picture of this dataset's `defaultScene`, for previewing it without loading the array. Null when no default scene is set. **A picture of the scene, not of the dataset**: snapshots are taken of compositions, so if the nominated scene stages other data too, the tile shows that data as well. This used to answer instead from *sole occupancy* -- the newest picture of a scene whose only anchored dataset was this one -- which guaranteed the picture showed nothing else but returned null for every dataset staged alongside another, and cost a five-query graph walk per request to decide */
   latestSnapshot?: Maybe<SceneSnapshot>;
   /** The array lenses over this dataset, oldest first. `sliced: true` keeps the ones that cut something out -- the crops and sub-volumes people work on; `sliced: false` the one that selects everything, which is `fullLens`. A list for people wants `sliced: true` and `fullLens` beside it */
@@ -867,6 +1229,8 @@ export type ArrayDataset = {
   /** Whether this dataset carries a resolution pyramid. Derived: true when it has more than one level */
   multiscale: Scalars['Boolean']['output'];
   name: Scalars['String']['output'];
+  /** Where this dataset's voxels land on a lens: the route from its pixel grid into the lens' space, composed -- what pastes a crop's segmentation back into the image it was cut from. Null when the two never meet */
+  placementOn?: Maybe<LensPlacement>;
   /** Every change made to this dataset: who created it, and every subsequent rename or redescription, attributed to the client, user and task it happened under. Only `name` and `description` can change -- the arrays, the axes and the coordinate systems built from them are fixed at creation */
   provenanceEntries: Array<ProvenanceEntry>;
   /** Whether every downsampled level of this pyramid was built by a method that only ever returns a value already present in the input -- NEAREST or MODE. Only meaningful when the values are object ids, and only *reportable* rather than enforceable: `createArrayDataset` refuses a non-compliant pyramid on a dataset already declared CATEGORIZED or carrying an INDEX axis, but a mask can be declared a mask afterwards, by the `keyedBy` FIELD edge authored when its object table is created -- and by then the levels exist. False means the levels above 0 hold ids that were interpolated into existence and belong to no object; treat level 0 as the only trustworthy one. Null when no level says how it was made, which is not the same as compliant. True for an unpyramided dataset: there is nothing that could be wrong */
@@ -875,10 +1239,14 @@ export type ArrayDataset = {
   scenes: Array<Scene>;
   /** The dataset's shape: that of its level-0 array */
   shape: Array<Scalars['Int']['output']>;
+  /** The bytes this dataset holds: every level of its pyramid, as their stores measured them when the upload finished. Null when no store could be measured */
+  sizeBytes?: Maybe<Scalars['ByteCount']['output']>;
   /** The files this dataset was converted from -- the CZI a converter read to write these arrays, named per series. **Read this alongside `derivedFrom`, not instead of it**: `derivedFrom` says which *data* this was computed from and relates two coordinate systems, while this says which *bytes* it was read out of and relates to no space at all, because a file has none. Both can be non-empty and complete */
   sourceFiles: Array<FileLink>;
   /** What this dataset structurally is, materialized at creation from the axes of its intrinsic coordinate system and its level-0 shape: the one spatial spec its SPACE axes denote, then a modifier per non-spatial axis type: the acquisition ones (TIMESERIES, MULTICHANNEL, SPECTRAL, FLIM), then the ones that say what the values or positions are (DISPLACEMENT_FIELD, COORDINATE_FIELD, INDEXED). An axis counts only when it has more than one position. A 3D timelapse is [VOLUME, TIMESERIES, MULTICHANNEL]; a 2D flow field is [IMAGE, DISPLACEMENT_FIELD]. Last comes TRACE, for a dataset that is a curve along one measured axis: a decay is [SCALAR, FLIM, TRACE], a line profile per channel [PROFILE, MULTICHANNEL, TRACE]. A stack stored with a single plane is an IMAGE, and a single frame is not a TIMESERIES; `hasAxisTypes` is the filter for whether an axis is declared at all. Empty while the intrinsic system does not exist yet */
   spec: Array<ArrayDatasetSpec>;
+  /** The compositions that draw this dataset: every scene, chart and grid with a layer through any lens of it -- its whole lens or a crop of it. Derived, never stored, kind by kind in registration order and oldest first within a kind. `scenes` is the scenes alone */
+  visualizations: Array<Visualization>;
 };
 
 
@@ -886,6 +1254,12 @@ export type ArrayDataset = {
 export type ArrayDatasetAnchorsArgs = {
   filters?: InputMaybe<CoordinateAnchorFilter>;
   pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+/** A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid */
+export type ArrayDatasetChannelLensArgs = {
+  index: Scalars['Int']['input'];
 };
 
 
@@ -912,6 +1286,12 @@ export type ArrayDatasetExportsArgs = {
 /** A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid */
 export type ArrayDatasetLensesArgs = {
   sliced?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/** A multi-dimensional array dataset. Its dimensions and their types live on the axes of its INTRINSIC (pixel grid) coordinate system; physical units live on the physical spaces it has edges into; its pyramid levels are DataArrays, each mapping into its grid */
+export type ArrayDatasetPlacementOnArgs = {
+  lens: Scalars['ID']['input'];
 };
 
 
@@ -953,6 +1333,8 @@ export type ArrayDatasetFilter = {
   acquiredBefore?: InputMaybe<Scalars['DateTime']['input']>;
   /** Filter by the sub of the user that assigned the creating task */
   assignedBy?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to datasets whose axes match every one of these: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}] for at least two spatial axes of 512 or more pixels, [{type: TIME, count: {exact: 0}}] for none in time. Read off the intrinsic system and the full-resolution shape */
+  axes?: InputMaybe<Array<AxisConstraintInput>>;
   /** Filter for items created after this datetime */
   createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
   /** Filter for items created before this datetime */
@@ -963,8 +1345,14 @@ export type ArrayDatasetFilter = {
   createdThroughBy?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the rekuest task id the item was created through */
   createdThroughTask?: InputMaybe<Scalars['String']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   /** Filter to the datasets computed from this one -- the deconvolutions, segmentations and projections that named a space of it as their parent. Every child, not just the ones it places: a fusion that named it second is listed, and so is a child whose derivation is UNMAPPABLE, since it still came from here */
   derivedFrom?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to the datasets computed from a dataset (or a lens' dataset), transitively: its children, theirs, down to `depth`. `derivedFrom` is the one-hop case */
+  descendantOf?: InputMaybe<DescendantOfInput>;
   description?: InputMaybe<StrFilterLookup>;
   /** Only objects at least one of these implementations can handle: their `Fits` as `Implementation.fits.compiledPath`, with their agent's hardware. */
   fits?: InputMaybe<Array<FitsConstraintInput>>;
@@ -985,6 +1373,12 @@ export type ArrayDatasetFilter = {
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
+  /** Only the datasets acquired on this instrument: a state of its modality at one of their anchors names it */
+  instrument?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to the label maps whose values are shapes of this kind: a derivation edge of theirs names shapes with the label each became (`DerivedFromInput.labels`), e.g. PATH for an instance map with one id per traced path */
+  labelledBy?: InputMaybe<AnnotationKind>;
   /** Filter by whether the dataset carries a resolution pyramid: true for the multiscale ones, false for those with a single level */
   multiscale?: InputMaybe<Scalars['Boolean']['input']>;
   name?: InputMaybe<StrFilterLookup>;
@@ -992,14 +1386,20 @@ export type ArrayDatasetFilter = {
   notDerived?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Only the datasets acquired on an instrument with this part (or a part merged into it): it was in the instrument, whether or not a channel used it */
+  part?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to datasets placeable into this coordinate system: those with a lens whose space reaches it across steps that compose into one affine map, walking the transformation edges. A route crossing a FIELD is not one -- it relates the two spaces by the values of an array, which no renderer can draw with, so such a dataset is not offered and `createLayer` would refuse it. Takes a *space*, not a scene, because that is all the answer depends on -- every scene over one world offers the same candidates. Pass `scene.worldCoordinateSystem.id` to ask it of a scene. What could be staged there -- for what already is, use `scene` */
   placeableIn?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to the datasets satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every dataset (`@mikro/value_kind` restored whenever a derivation edge leaving it is drawn). A key datasets do not declare is refused rather than ignored */
   requires?: InputMaybe<Array<DescriptorConstraintInput>>;
   /** Filter to datasets rendered in this scene, through their lenses' layers. What is actually staged there -- for what merely could be, use `placeableIn` */
   scene?: InputMaybe<Scalars['ID']['input']>;
-  /** Search by name (case-insensitive substring) or by the meaning of the query against name and description. Substring matches rank first, then by similarity; an explicit `ordering` replaces that ranking */
+  /** Search by name (case-insensitive substring) or by the meaning of the query against name and description. Ranked: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning; an explicit `ordering` replaces that ranking */
   search?: InputMaybe<Scalars['String']['input']>;
+  /** Filter to the datasets with an anchor recording a segmentation of this kind: the instance or semantic label maps */
+  segmentation?: InputMaybe<SegmentationKind>;
+  /** Only the datasets acquired on any revision of this setup */
+  setup?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to the datasets converted from this file -- every series of it, unless `sourceSeriesIdentifier` narrows that. A file link, not a derivation: this asks which bytes the arrays were read out of, where `derivedFrom` asks which data they were computed from. A dataset can honestly answer both */
   sourceFile?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to the datasets converted from one series of a file. Pair it with `sourceFile`; alone it matches that series identifier in any file */
@@ -1104,6 +1504,8 @@ export type ArrayLens = Lens & {
   __typename?: 'ArrayLens';
   /** The coordinate anchors inside this selection: an anchor global along an axis, or pinned inside the lens' range on it. Empty for a container kind that carries no anchors (meshes, networks, annotation collections) */
   activeAnchors: Array<CoordinateAnchor>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The lens' axis names, in array order. A selection never drops or reorders an axis */
   axisNames: Array<Scalars['String']['output']>;
   /** Every column a label layer over this lens can be coloured or filtered by, with the control each one's role admits -- the same set `createLabelLayer(render: {colorBys: ...})` accepts. The nested form of the `labelColorByOptions` root query, which is where the search, narrowing and paging live; this one hands back the whole list. It walks the coordinate graph once per lens, so read it on a lens, not across a page of them */
@@ -1118,6 +1520,10 @@ export type ArrayLens = Lens & {
   createdThroughBy?: Maybe<User>;
   /** Who made this selection: the first to ask for it. The container's creator for a whole lens, which exists from the container's creation. Asking for a selection that exists hands back the row and changes nothing */
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
+  /** Whether the selection narrows a SPACE axis: a crop, not a channel or a frame of the whole field */
+  cropped: Scalars['Boolean']['output'];
   dataset: ArrayDataset;
   /** The scene to open for this lens: its own nomination (`setLensDefaultScene`, or `createSceneFromLens`), falling back to its container's whole lens' while it has none. A container's nomination is its whole lens', so a whole lens answers for the container. A nomination, not a derivation */
   defaultScene?: Maybe<Scene>;
@@ -1129,6 +1535,10 @@ export type ArrayLens = Lens & {
   descriptorsUnder?: Maybe<Scalars['JSON']['output']>;
   /** What this lens selects that its name does not already say, or empty: `y[0:32]` for a crop of the channel named 'GFP', nothing for that channel itself. An axis held to one position at an anchor whose label is in `name` is left out; an unnamed lens keeps its whole selection (`c[1:2], y[0:32]`), a whole lens has none */
   detail: Scalars['String']['output'];
+  /** The default colour of the one channel this lens keeps (its default display's tint, or where its single-hue colormap ends), spelled as text for a swatch: `#rrggbb` by default. Null when the lens keeps several channels or its channel has none; `displayColors` holds the colours themselves, one per channel */
+  displayColor?: Maybe<Scalars['String']['output']>;
+  /** The default colour of each channel the lens keeps, RGBA, in channel order: a tint, or where a single-hue colormap ends; null for a channel without one (a gradient map, or no default display). The default display is the authority (its dataset's, else what it was derived from). With `scene`, a channel that scene draws takes the colour its layer gives it instead -- a view of the lens, never stored */
+  displayColors: Array<Maybe<Scalars['RGBAColor']['output']>>;
   id: Scalars['ID']['output'];
   /** What this lens selects over: an array by slices, or a table, a sparse dataset, a mesh, a network or an annotation collection by windows */
   kind: LensKind;
@@ -1166,6 +1576,13 @@ export type ArrayLens = Lens & {
 
 
 /** A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices */
+export type ArrayLensActiveAnchorsArgs = {
+  pagination?: InputMaybe<OffsetPaginationInput>;
+  within?: InputMaybe<Array<WindowInput>>;
+};
+
+
+/** A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices */
 export type ArrayLensColorByOptionsArgs = {
   maxJoinDepth?: Scalars['Int']['input'];
 };
@@ -1174,6 +1591,18 @@ export type ArrayLensColorByOptionsArgs = {
 /** A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices */
 export type ArrayLensDescriptorsUnderArgs = {
   annotation: Scalars['ID']['input'];
+};
+
+
+/** A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices */
+export type ArrayLensDisplayColorArgs = {
+  format?: ColorFormat;
+};
+
+
+/** A selection over an array dataset by index slices: what an action that works on pixels is handed. Its shape and axes are derived from the dataset and the slices */
+export type ArrayLensDisplayColorsArgs = {
+  scene?: InputMaybe<Scalars['ID']['input']>;
 };
 
 
@@ -1206,6 +1635,104 @@ export type AssociateInput = {
   selfs: Array<Scalars['ID']['input']>;
 };
 
+/** An atlas: a shared frame, the volumes registered into it, and the structure table its annotation volumes key */
+export type Atlas = {
+  __typename?: 'Atlas';
+  /** Datasets claimed within any of these structure indices. For one structure or below, pass its subtree */
+  claimedDatasets: Array<ArrayDataset>;
+  /** The structure indices a dataset is claimed within */
+  claims: Array<Scalars['Int']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  createdThrough?: Maybe<Task>;
+  creator?: Maybe<User>;
+  creatorClient?: Maybe<Client>;
+  description?: Maybe<Scalars['String']['output']>;
+  /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
+  descriptors: Scalars['JSON']['output'];
+  /** The shared space samples align to */
+  frame: CoordinateSystem;
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  reference?: Maybe<Scalars['String']['output']>;
+  source?: Maybe<Scalars['String']['output']>;
+  /** The kind of specimen it maps (Mouse) */
+  species?: Maybe<EntityKind>;
+  /** One row per structure; its INDEX axis is the structure space, its PARENT column the tree */
+  structureTable?: Maybe<TableDataset>;
+  version?: Maybe<Scalars['String']['output']>;
+  volumes: Array<AtlasVolume>;
+};
+
+
+/** An atlas: a shared frame, the volumes registered into it, and the structure table its annotation volumes key */
+export type AtlasClaimedDatasetsArgs = {
+  indices: Array<Scalars['Int']['input']>;
+};
+
+
+/** An atlas: a shared frame, the volumes registered into it, and the structure table its annotation volumes key */
+export type AtlasClaimsArgs = {
+  dataset: Scalars['ID']['input'];
+};
+
+export type AtlasFilter = {
+  AND?: InputMaybe<AtlasFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<AtlasFilter>;
+  OR?: InputMaybe<AtlasFilter>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
+  /** Only atlases over this frame */
+  frame?: InputMaybe<Scalars['ID']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  reference?: InputMaybe<StrFilterLookup>;
+  /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
+  requires?: InputMaybe<Array<DescriptorConstraintInput>>;
+  /** Search by name (case-insensitive substring) */
+  search?: InputMaybe<Scalars['String']['input']>;
+  /** Only atlases of this species (an entity kind) */
+  species?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** A dataset of an atlas: a template, or an annotation volume keying its structure table */
+export type AtlasVolume = {
+  __typename?: 'AtlasVolume';
+  atlas: Atlas;
+  dataset: ArrayDataset;
+  id: Scalars['ID']['output'];
+  resolution?: Maybe<Scalars['Float']['output']>;
+  role: VolumeRole;
+};
+
+/** An entity's attributes as one save left them */
+export type AttributeChange = {
+  __typename?: 'AttributeChange';
+  attributes: Scalars['JSON']['output'];
+  date: Scalars['DateTime']['output'];
+  user?: Maybe<User>;
+};
+
+/** An attribute a rule's entities hold: this value */
+export type AttributeCondition = {
+  __typename?: 'AttributeCondition';
+  attribute: Scalars['String']['output'];
+  equals: Scalars['JSON']['output'];
+};
+
+/** An attribute the picked entities hold: this value */
+export type AttributeConditionInput = {
+  attribute: Scalars['String']['input'];
+  equals: Scalars['JSON']['input'];
+};
+
+/** Order by the value each entity holds under one attribute */
+export type AttributeOrder = {
+  key: Scalars['String']['input'];
+  order: Ordering;
+};
+
 /** One executable answer to 'what is under this point?': map the point along `path` if the plan is not rooted where you probed, sample the field array, then run the hops -- the landing first, then every declared reference reachable from it, each bound from the one before. Plans are discovered across the fact component -- probe a source image and the plans of the instance mask derived from it are found through the derivation edge -- but never through a registration: which claims compose is a scene's say-so, and this query has no scene. A plan takes no coordinate -- it is the same plan for every point, so fetch it once, cache it, and execute per hover locally with zero round-trips. attributePlans returns instructions, never attributes: anything that wants values runs the plan */
 export type AttributePlan = {
   __typename?: 'AttributePlan';
@@ -1215,15 +1742,16 @@ export type AttributePlan = {
   hops: Array<Hop>;
   /** The steps from the PROBED system to this plan's root (the key's input system -- equal to `sample.system` when the mask's own pixels are the map). Empty when the plan is rooted where you probed. Compose in order, inverting the flagged steps, to map a probed-space point into the space `consumes` and `passthrough` are stated in -- the same contract as `pathToWorld`. The path crosses derivations, levels, lenses and physical spaces, never a registration */
   path: Array<PlacementStep>;
-  /** Where the id comes from: an `ArraySample` to read at the (path-mapped) point, or a `MeshSample`/`NetworkSample` whose id the client already picked */
+  /** Where the id comes from: an `ArraySample` to read at the (path-mapped) point, or a `MeshSample`/`NetworkSample`/`AnnotationSample` whose id the client already picked */
   sample: SampleStep;
 };
 
-/** Show a coordinate system, or one lens, without choosing how. A space with exactly one metric, unit-carrying axis becomes a chart; a space of two enumerating axes (genes against cells, objects against channels) a grid; any other space with a time or space axis a scene; a table lens whose rows have no place a chart of its measurements' values. Over a `coordinateSystem`, either is bootstrapped from what already resides in the space; over a `lens`, it shows that lens' selection and nothing else of its container, the choice read off the space the selection lives in. Both use that kind's default policy and register nothing into any space. Provide exactly one of the two. For a say in the kind or the policy, use `createChartFromCoordinateSystem`, `createSceneFromCoordinateSystem` or `createSceneFromLens` */
+/** Show a coordinate system, or one lens, without choosing how. A space with exactly one metric, unit-carrying axis becomes a chart; a space of two enumerating axes (genes against cells, objects against channels) a grid; any other space with a time or space axis a scene; a table lens whose rows have no place a chart of its measurements' values. Over a `coordinateSystem`, either is bootstrapped from what already resides in the space; over a `lens`, it shows that lens' selection and nothing else of its container, in the space `world` names or the one its axes call for (its own, or one it is registered into, see `visualizationOptions`). Both use that kind's default policy and register nothing into any space. Provide exactly one of the two. For a say in the kind or the policy, use `createChartFromCoordinateSystem`, `createSceneFromCoordinateSystem` or `createSceneFromLens` */
 export type AutoVisualizeInput = {
   coordinateSystem?: InputMaybe<Scalars['ID']['input']>;
   lens?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
+  world?: InputMaybe<Scalars['ID']['input']>;
 };
 
 /** One named, typed dimension of a coordinate system. Its `order` is its index into the array shape */
@@ -1244,6 +1772,18 @@ export type Axis = {
 export type AxisAnchorInput = {
   axis: Scalars['String']['input'];
   value: Scalars['Int']['input'];
+};
+
+/** An axis a dataset must have (of its intrinsic system): its type or name, how many positions it has, and how many such axes */
+export type AxisConstraintInput = {
+  /** How many of its axes match; left out, at least one. {gte: 3} for three such, {exact: 0} for none */
+  count?: InputMaybe<IntRangeInput>;
+  /** Its name, ignoring case: 'z', 'c' */
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** How many positions it has at full resolution: {gte: 512} for at least 512 pixels, {gt: 1} for more than one plane */
+  size?: InputMaybe<IntRangeInput>;
+  /** Its type: SPACE, TIME, CHANNEL... */
+  type?: InputMaybe<AxisType>;
 };
 
 /** One axis of a source's extent: the range it occupies along a single named axis of the queried coordinate system */
@@ -1278,6 +1818,15 @@ export type AxisInput = {
   metricGroup?: InputMaybe<Scalars['String']['input']>;
   name: Scalars['String']['input'];
   type: AxisType;
+};
+
+/** How much one step along an axis spans, measured against another grid's steps */
+export type AxisScaleFactor = {
+  __typename?: 'AxisScaleFactor';
+  /** The axis, by name */
+  axis: Scalars['String']['output'];
+  /** How many steps of the other grid one step along this axis spans */
+  factor: Scalars['Float']['output'];
 };
 
 /** The semantic kind of an axis. Axes are declared in the order the data has them -- for an array, its store's dimension order; for a table, its coordinate columns as declared -- and no ordering by type is required of them: the time, channel and phasor axes are found by type rather than by position. What the render axes are derived from is the relative order of the SPACE axes, the last being x. */
@@ -1335,6 +1884,10 @@ export type AxisVoxelSize = {
 /** Beam splitter */
 export type BeamSplitterElement = OpticalElement & {
   __typename?: 'BeamSplitterElement';
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
   band?: Maybe<Spectrum>;
   id: Scalars['ID']['output'];
   /** Element kind */
@@ -1343,47 +1896,73 @@ export type BeamSplitterElement = OpticalElement & {
   label: Scalars['String']['output'];
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   rFraction: Scalars['Float']['output'];
   serialNumber?: Maybe<Scalars['String']['output']>;
+  surfaces: Array<OpticalSurface>;
   tFraction: Scalars['Float']['output'];
 };
 
 /** The fields a BEAM_SPLITTER element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type BeamSplitterElementInput = {
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
   bandMax?: InputMaybe<Scalars['Length']['input']>;
   bandMin?: InputMaybe<Scalars['Length']['input']>;
-  id?: InputMaybe<Scalars['ID']['input']>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
   rFraction?: InputMaybe<Scalars['Float']['input']>;
   serialNumber?: InputMaybe<Scalars['String']['input']>;
+  surfaces?: InputMaybe<Array<OpticalSurfaceInput>>;
   tFraction?: InputMaybe<Scalars['Float']['input']>;
 };
 
-/** Beam properties carried on a light edge */
-export type BeamState = {
-  __typename?: 'BeamState';
-  modeHint?: Maybe<Scalars['String']['output']>;
-  polarization?: Maybe<Scalars['String']['output']>;
-  power?: Maybe<Scalars['Power']['output']>;
-  wavelength?: Maybe<Scalars['Length']['output']>;
-};
+/** One thing a kind does: exactly one of fluoresces, stains, binds, bears, expires, relates, storable, orderable, identifiable (the same for every one of its entities), or each (different for each) */
+export type BehaviourInput =
+  /** A kind it bears covalently: a conjugate's dye, the IgG of the species an antibody was raised in */
+  { bears: Scalars['ID']['input']; binds?: never; each?: never; expires?: never; fluoresces?: never; identifiable?: never; orderable?: never; relates?: never; stains?: never; storable?: never; }
+  |  /** A kind it binds by affinity: MAP2 for a primary, MouseIgG for an anti-mouse secondary, DNA for DAPI */
+  { bears?: never; binds: Scalars['ID']['input']; each?: never; expires?: never; fluoresces?: never; identifiable?: never; orderable?: never; relates?: never; stains?: never; storable?: never; }
+  |  /** Different for each of its entities: a reporter mouse bears its own YFP, each lot expires on its own day, each cell synapses onto cells of its own */
+  { bears?: never; binds?: never; each: EachOwnInput; expires?: never; fluoresces?: never; identifiable?: never; orderable?: never; relates?: never; stains?: never; storable?: never; }
+  |  /** The day every one of its entities expires */
+  { bears?: never; binds?: never; each?: never; expires: Scalars['Date']['input']; fluoresces?: never; identifiable?: never; orderable?: never; relates?: never; stains?: never; storable?: never; }
+  |  { bears?: never; binds?: never; each?: never; expires?: never; fluoresces: FluorescesInput; identifiable?: never; orderable?: never; relates?: never; stains?: never; storable?: never; }
+  |  /** Each one is a person (a specimen kind, before its first entity): the server names it by this template */
+  { bears?: never; binds?: never; each?: never; expires?: never; fluoresces?: never; identifiable: IdentifiableInput; orderable?: never; relates?: never; stains?: never; storable?: never; }
+  |  /** It can be ordered: one vendor's offer (a kind may have several) */
+  { bears?: never; binds?: never; each?: never; expires?: never; fluoresces?: never; identifiable?: never; orderable: OrderableInput; relates?: never; stains?: never; storable?: never; }
+  |  /** Every one relates to a kind, by a curated relation type */
+  { bears?: never; binds?: never; each?: never; expires?: never; fluoresces?: never; identifiable?: never; orderable?: never; relates: RelatesInput; stains?: never; storable?: never; }
+  |  /** It absorbs light: hematoxylin, eosin, DAB */
+  { bears?: never; binds?: never; each?: never; expires?: never; fluoresces?: never; identifiable?: never; orderable?: never; relates?: never; stains: StainsInput; storable?: never; }
+  |  /** Every one is stored, kept like this (-20 °C, protected from light); where each one is, is its placement */
+  { bears?: never; binds?: never; each?: never; expires?: never; fluoresces?: never; identifiable?: never; orderable?: never; relates?: never; stains?: never; storable: StorableInput; };
 
-/** State of the optical beam on a particular path segment. */
-export type BeamStateInput = {
-  modeHint?: InputMaybe<Scalars['String']['input']>;
-  polarization?: InputMaybe<Scalars['String']['input']>;
-  power?: InputMaybe<Scalars['Power']['input']>;
-  wavelength?: InputMaybe<Scalars['Length']['input']>;
-};
+/** What a kind does, the same for every one of its entities or different for each (then a column holds each one's own): FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS a kind (affinity: antibody to antigen), BEARS a kind (covalent: conjugate to dye, antibody to its IgG; a reporter mouse its YFP), EXPIRES (a day), RELATES, STORABLE (how kept), ORDERABLE (a vendor's offer), QUANTIFIED (each one's starting amount, drawn from by uses), IDENTIFIABLE (a person: named by pseudonym) */
+export enum BehaviourType {
+  Bears = 'BEARS',
+  Binds = 'BINDS',
+  Expires = 'EXPIRES',
+  Fluoresces = 'FLUORESCES',
+  Identifiable = 'IDENTIFIABLE',
+  Orderable = 'ORDERABLE',
+  Quantified = 'QUANTIFIED',
+  Relates = 'RELATES',
+  Stains = 'STAINS',
+  Storable = 'STORABLE'
+}
 
 /** Temporary S3 credentials for reading a big file. */
 export type BigFileAccessGrant = {
@@ -1407,14 +1986,26 @@ export type BigFileStore = {
   accessGrant: BigFileAccessGrant;
   bucket: Scalars['String']['output'];
   contentType?: Maybe<Scalars['String']['output']>;
+  /** What the bytes are: the hex SHA-256 composite over parts cut at a size that follows from the file's size (`digestAlgorithm`). Two files with the same digest and size hold the same bytes. Null while it is owed */
+  digest?: Maybe<Scalars['String']['output']>;
+  /** How `digest` was computed: `sha256-composite` */
+  digestAlgorithm?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   key: Scalars['String']['output'];
   /** The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this */
   maxBytes?: Maybe<Scalars['ByteCount']['output']>;
   originalFileName?: Maybe<Scalars['String']['output']>;
   path: Scalars['String']['output'];
+  /** The tier its bytes are in now; differs from `tier` while a move is pending */
+  placedTier: StorageTier;
+  /** A fingerprint of the size and three windows of the file: what a client computes before uploading, to ask whether the file may already be stored. A candidate, not a proof */
+  sample?: Maybe<Scalars['String']['output']>;
   /** How many bytes this store actually holds, measured when its upload was finished. Null while unfinished, or for stores written before this was recorded */
   sizeBytes?: Maybe<Scalars['ByteCount']['output']>;
+  /** Until when a thawed copy of archived bytes is readable */
+  thawedUntil?: Maybe<Scalars['DateTime']['output']>;
+  /** The tier this store should be in */
+  tier: StorageTier;
 };
 
 /** Temporary S3 credentials for uploading a big file. */
@@ -1422,10 +2013,12 @@ export type BigFileUploadGrant = {
   __typename?: 'BigFileUploadGrant';
   accessKey: Scalars['String']['output'];
   bucket: Scalars['String']['output'];
+  checksumAlgorithm: Scalars['String']['output'];
   expiresIn: Scalars['Int']['output'];
   key: Scalars['String']['output'];
   maxBytes: Scalars['ByteCount']['output'];
   originalFileName?: Maybe<Scalars['String']['output']>;
+  partSize: Scalars['ByteCount']['output'];
   path: Scalars['String']['output'];
   region: Scalars['String']['output'];
   secretKey: Scalars['String']['output'];
@@ -1434,6 +2027,24 @@ export type BigFileUploadGrant = {
   store: Scalars['String']['output'];
   uploadContentType?: Maybe<Scalars['String']['output']>;
   uploadFileName: Scalars['String']['output'];
+};
+
+/** Make a space a setup's own frame: its stage, its bore */
+export type BindSetupFrameInput = {
+  /** The coordinate system */
+  frame: Scalars['ID']['input'];
+  setup: Scalars['ID']['input'];
+};
+
+/** Bind a frame to a specimen: the specimen at that event, in 3D. Its first frame becomes its main one */
+export type BindSpecimenFrameInput = {
+  entity: Scalars['ID']['input'];
+  /** When: the session it was measured at */
+  event?: InputMaybe<Scalars['ID']['input']>;
+  /** The coordinate system */
+  frame: Scalars['ID']['input'];
+  /** Make it the main frame its other frames align to */
+  main?: Scalars['Boolean']['input'];
 };
 
 /** Composites its children using an in-layer blend mode */
@@ -1462,6 +2073,42 @@ export enum BlendingChoices {
   Normal = 'NORMAL'
 }
 
+/** Attributes of a kind blinded users are kept from, on the project's members and their parts */
+export type BlindAttributes = {
+  __typename?: 'BlindAttributes';
+  attributes: Array<Scalars['String']['output']>;
+  kind: EntityKind;
+};
+
+/** Attributes of a kind blinded users are kept from, on the members and their parts */
+export type BlindAttributesInput = {
+  attributes: Array<Scalars['String']['input']>;
+  /** The kind (its id) */
+  kind: Scalars['ID']['input'];
+};
+
+/** How much of a protocol's events a blinded user sees */
+export enum BlindHide {
+  All = 'ALL',
+  Used = 'USED'
+}
+
+/** A protocol blinded users are kept from: USED hides its values and what was applied (and `roles`), ALL its events */
+export type BlindTo = {
+  __typename?: 'BlindTo';
+  hide: BlindHide;
+  protocol: Protocol;
+  roles: Array<Scalars['String']['output']>;
+};
+
+/** A protocol blinded users are kept from: USED hides its values and what was applied (and `roles`), ALL its events */
+export type BlindToInput = {
+  hide?: BlindHide;
+  protocol: Scalars['ID']['input'];
+  /** Roles withheld besides the IN ones (USED) */
+  roles?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
 /** The render recipe an image layer carries: which default graph createSceneFromCoordinateSystem builds, via `ScenePolicyInput.kind`. */
 export enum BootstrapLayerKind {
   /** One additively-blended INTENSITY layer per channel, each with its own colormap, order and visibility (a single grey layer when there is one channel). The fluorescence default, and the fallback when nothing else is inferred. */
@@ -1474,6 +2121,12 @@ export enum BootstrapLayerKind {
   Vector = 'VECTOR',
   /** One INTENSITY layer per channel as above, each with `projectionMode` set to MIP. Inferred when the dataset has a z axis with more than one plane. The one member with no `LayerKind` of its own: a projection is a setting on one channel, not a kind of layer. */
   Volume = 'VOLUME'
+}
+
+/** Which side of a box a BOUND column holds, in level-0 voxels of the keying mask: MIN inclusive, MAX exclusive (slice bounds) */
+export enum BoundSide {
+  Max = 'MAX',
+  Min = 'MIN'
 }
 
 /** An axis-aligned bounding box, as a min and a max corner */
@@ -1500,10 +2153,16 @@ export type ByDimensionTransformInput = {
 /** Parts side by side, each mapping its own input axes onto its own output axes by one kind -- a pixel size on (y, x), the instants of each frame read from an array on t, a label mask's ids. Disjoint on both sides, so every axis has one map. An axis no part names is one the edge says nothing about: nothing passes through implicitly, which is how a registration crosses a rank boundary -- a (c,y,x) dataset placed into a (t,z,y,x) world names y and x and says nothing about c, t and z. `inputAxes` and `outputAxes` are the parts' axes, in part order */
 export type ByDimensionTransformation = Transformation & {
   __typename?: 'ByDimensionTransformation';
-  /** (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection */
-  annotation?: Maybe<Annotation>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   createdAt: Scalars['DateTime']['output'];
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
+  /** Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes */
+  frameRelation?: Maybe<FrameRelation>;
   id: Scalars['ID']['output'];
   /** The system this edge maps from */
   input: CoordinateSystem;
@@ -1521,8 +2180,12 @@ export type ByDimensionTransformation = Transformation & {
   parts: Array<TransformationPart>;
   /** Provenance entries for this edge: who authored it, and every refinement since. A refinement rewrites the edge in place, so this audit trail is where the placement's earlier states live -- and counting these rows along a chain is what `CoordinateSystem.transformVersion` reports */
   provenanceEntries: Array<ProvenanceEntry>;
+  /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
+  region?: Maybe<EdgeRegion>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
+  /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
+  shapes: Array<DerivationShape>;
   /** How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world */
   validity: PlacementValidity;
   /** (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces */
@@ -1540,6 +2203,10 @@ export type ByDimensionTransformationProvenanceEntriesArgs = {
 /** Detector */
 export type CcdElement = OpticalElement & {
   __typename?: 'CCDElement';
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
   id: Scalars['ID']['output'];
   /** Element kind */
   kind: ElementKind;
@@ -1547,10 +2214,12 @@ export type CcdElement = OpticalElement & {
   label: Scalars['String']['output'];
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   pixelSize?: Maybe<Scalars['Length']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   resolution?: Maybe<Array<Scalars['Int']['output']>>;
   serialNumber?: Maybe<Scalars['String']['output']>;
@@ -1558,11 +2227,14 @@ export type CcdElement = OpticalElement & {
 
 /** The fields a CCD element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type CcdElementInput = {
-  id?: InputMaybe<Scalars['ID']['input']>;
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   pixelSize?: InputMaybe<Scalars['Length']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
@@ -1613,8 +2285,16 @@ export type CellsGridLayer = GridLayer & {
   __typename?: 'CellsGridLayer';
   /** This layer's placement composed into one affine map from its lens' space onto the grid's world: which of its positions is which row and column. Derived on read. Null when the layer is no longer placed */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** How a value becomes a colour */
   colormap: ColorMap;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   grid: Grid;
   id: Scalars['ID']['output'];
   kind: GridLayerKind;
@@ -1662,6 +2342,32 @@ export type ChangeFolderInput = {
   parent?: InputMaybe<Scalars['ID']['input']>;
 };
 
+/** What one save did: made it, changed it, or deleted it */
+export enum ChangeKind {
+  Changed = 'CHANGED',
+  Created = 'CREATED',
+  Deleted = 'DELETED'
+}
+
+/** Where a channel fact comes from: ASSERTED (a stored mention), NAME (its label), SPECTRUM (its wavelengths against the sample's fluorophores), TRANSMITTED (a transmitted-light channel: the stains on the sample), DERIVED (the reagents that carried its fluorophore) */
+export enum ChannelEvidence {
+  Asserted = 'ASSERTED',
+  Derived = 'DERIVED',
+  Name = 'NAME',
+  Spectrum = 'SPECTRUM',
+  Transmitted = 'TRANSMITTED'
+}
+
+/** What a channel shows or detects: kinds (their ids), on one channel */
+export type ChannelInput = {
+  /** Only facts from these: DERIVED from the records, ASSERTED, NAME, SPECTRUM */
+  evidence?: InputMaybe<Array<ChannelEvidence>>;
+  /** A fluorophore or stain it detects: AF488, hematoxylin */
+  fluorophore?: InputMaybe<Scalars['ID']['input']>;
+  /** A kind it shows: MAP2, the nuclei */
+  shows?: InputMaybe<Scalars['ID']['input']>;
+};
+
 export enum ChannelKind {
   FiberMm = 'FIBER_MM',
   FiberSm = 'FIBER_SM',
@@ -1676,6 +2382,38 @@ export type ChannelLabel = {
   label: Scalars['String']['output'];
 };
 
+/** What each channel of a dataset shows, computed from the records */
+export type ChannelLabelling = {
+  __typename?: 'ChannelLabelling';
+  /** When it was acquired; null means unknown, so every event counted */
+  acquiredAt?: Maybe<Scalars['DateTime']['output']>;
+  channels: Array<ChannelReading>;
+  /** What the dataset measures */
+  entities: Array<Entity>;
+};
+
+/** One channel: what it detects and what it shows */
+export type ChannelReading = {
+  __typename?: 'ChannelReading';
+  /** Its anchor, once anything was said about it */
+  anchor?: Maybe<CoordinateAnchor>;
+  /** Undecided: the fluorophores that could be it. Settle with a DETECTS mention */
+  candidates: Array<EntityKind>;
+  /** A stored LABELS the records contradict */
+  conflict?: Maybe<Scalars['String']['output']>;
+  /** What it detects: fluorophores; on a transmitted-light channel, stains */
+  fluorophores: Array<DetectedFluorophore>;
+  /** Its index on the `c` axis; null for a dataset without one */
+  index?: Maybe<Scalars['Int']['output']>;
+  /** Its recorded label */
+  name?: Maybe<Scalars['String']['output']>;
+  shows: Array<ShownKind>;
+  /** What it excited and detected, as recorded */
+  spectrum?: Maybe<ChannelSpectrum>;
+  /** Transmitted light (named brightfield, DIC, ..., or a component of the dataset's RGB picture): it detects stains, not fluorophores */
+  transmitted: Scalars['Boolean']['output'];
+};
+
 /** A single intensity channel of the layer's lens, with its own transfer function */
 export type ChannelSourceNode = LayerRenderNode & {
   __typename?: 'ChannelSourceNode';
@@ -1687,13 +2425,34 @@ export type ChannelSourceNode = LayerRenderNode & {
   visible: Scalars['Boolean']['output'];
 };
 
+/** What one channel excited and detected */
+export type ChannelSpectrum = {
+  __typename?: 'ChannelSpectrum';
+  detection?: Maybe<Spectrum>;
+  emission?: Maybe<Scalars['Length']['output']>;
+  excitation?: Maybe<Scalars['Length']['output']>;
+};
+
+/** What one channel excited and detected, written on its `{c: i}` anchor */
+export type ChannelSpectrumInput = {
+  detection?: InputMaybe<SpectrumInput>;
+  emission?: InputMaybe<Scalars['Length']['input']>;
+  excitation?: InputMaybe<Scalars['Length']['input']>;
+};
+
 /** A composition that shows **how much**: values drawn as position. The counterpart of a scene, which shows **where**: in a scene every screen axis is a world axis, data is placed by the graph's edges and values are drawn as appearance (a colour, a size); in a chart at most one axis is drawn from the world and every other position is a value. Every chart has a world -- the domain its layers' rows live in -- and every layer is placed into it. An **AXIS** chart draws its world, one metric axis with a unit, and lays TRACE, SERIES and ANNOTATION layers along it: a timelapse's intensity against `t`. A **VALUES** chart does not draw its world, which says whose rows -- a table's space, usually its INDEX axis -- and its POINTS and DISTRIBUTION layers draw those rows at the values of the columns they name: nuclei at `area` against `volume`, a histogram of `area` per `condition`. Two layers in one VALUES world are about the same rows (a table and the PCA derived from it). The same table lens may be drawn as a scene, at its `(y, x)` coloured by `area`, and as a chart at `(area, volume)`. A chart names data through lenses and owns none of it; if rotating its view would mix units, it is a chart, and if it would not, a scene */
 export type Chart = Visualization & {
   __typename?: 'Chart';
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The one measured axis this chart's along-axis layers (TRACE, SERIES, ANNOTATION) are laid along: its name, its type and its unit -- the world's only axis, repeated so a client need not unwrap a list of one. Null when the world is not one measured axis, and then only value layers can be drawn here. A renderer reads it to know whether an axis panel exists before any layer does */
   axis?: Maybe<Axis>;
   createdAt: Scalars['DateTime']['output'];
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   description?: Maybe<Scalars['String']['output']>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
   descriptors: Scalars['JSON']['output'];
@@ -1731,9 +2490,15 @@ export type ChartFilter = {
   createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
   /** Filter for items created before this datetime */
   createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
   requires?: InputMaybe<Array<DescriptorConstraintInput>>;
@@ -1747,9 +2512,17 @@ export type ChartLayer = {
   alongAxis?: Maybe<Scalars['String']['output']>;
   /** This layer's whole `pathToWorld` composed into one affine map: a single row, because the chart's world has a single axis. The coefficient on `alongAxis` is the scale from a step along the data to a step along the chart's axis, in the axis's unit, and the last entry is the offset. Derived on read. Null when `pathToWorld` is null; an error when a path exists but does not condense */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   chart: Chart;
   /** The colour the layer is drawn in, as RGBA. Null lets the viewer choose */
   color?: Maybe<Array<Scalars['Float']['output']>>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   id: Scalars['ID']['output'];
   kind: ChartLayerKind;
   name?: Maybe<Scalars['String']['output']>;
@@ -1763,6 +2536,10 @@ export type ChartLayer = {
   placementInvariance: TransformInvariance;
   /** How much this layer's placement is actually known: the weakest edge on its path to the chart's world. Derived, never stored */
   placementValidity: PlacementValidity;
+  /** The highest value the layer's value scale shows, as last set. Null lets the viewer scale to the data */
+  valueMax?: Maybe<Scalars['Float']['output']>;
+  /** The lowest value the layer's value scale shows, as last set. Null lets the viewer scale to the data */
+  valueMin?: Maybe<Scalars['Float']['output']>;
   visible: Scalars['Boolean']['output'];
 };
 
@@ -1809,6 +2586,8 @@ export type ChartLayerFilter = {
   OR?: InputMaybe<ChartLayerFilter>;
   /** Filter by the chart this layer is drawn in */
   chart?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
@@ -1940,13 +2719,99 @@ export enum ChildrenOrderDirection {
 
 export enum ChildrenOrderField {
   CreatedAt = 'CREATED_AT',
-  Name = 'NAME'
+  Kind = 'KIND',
+  Name = 'NAME',
+  Size = 'SIZE'
 }
 
 export type ChildrenPaginationInput = {
   limit?: InputMaybe<Scalars['Int']['input']>;
   offset?: InputMaybe<Scalars['Int']['input']>;
 };
+
+/** One choice of a CHOICE: its value is what is stored, its label what is shown */
+export type Choice = {
+  __typename?: 'Choice';
+  description?: Maybe<Scalars['String']['output']>;
+  label?: Maybe<Scalars['String']['output']>;
+  value: Scalars['String']['output'];
+};
+
+/** One choice of a CHOICE: its value is what is stored, its label what is shown */
+export type ChoiceInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  label?: InputMaybe<Scalars['String']['input']>;
+  value: Scalars['String']['input'];
+};
+
+/** State that a dataset lies within a structure, before any pixel alignment. Re-claiming replaces the dataset's claim in that atlas */
+export type ClaimAtlasStructureInput = {
+  atlas: Scalars['ID']['input'];
+  dataset: Scalars['ID']['input'];
+  /** The structure: a row of the atlas's structure table */
+  index: Scalars['Int']['input'];
+  /** What to call the claim edge (the acronym); default the index */
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Which quantity the amplifier controlled: the potential (voltage clamp), the current (current clamp), or nothing at all (I=0) */
+export enum ClampMode {
+  CurrentClamp = 'CURRENT_CLAMP',
+  VoltageClamp = 'VOLTAGE_CLAMP',
+  ZeroCurrent = 'ZERO_CURRENT'
+}
+
+/** Data pointing at a kind: LABELS (a channel shows it) or CLASSIFIES (a shape or a semantic-mask label is one of it) */
+export type ClassMention = {
+  __typename?: 'ClassMention';
+  anchor?: Maybe<CoordinateAnchor>;
+  annotation?: Maybe<Annotation>;
+  createdAt: Scalars['DateTime']['output'];
+  /** Which feature of the kind: `general` (one of it), `soma` (a soma of one) */
+  feature: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  kind: EntityKind;
+  label?: Maybe<Scalars['Int']['output']>;
+  segmentation?: Maybe<CoordinateAnchor>;
+  verb: ClassVerb;
+};
+
+export type ClassMentionFilter = {
+  AND?: InputMaybe<ClassMentionFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<ClassMentionFilter>;
+  OR?: InputMaybe<ClassMentionFilter>;
+  /** Only mentions from this anchor */
+  anchor?: InputMaybe<Scalars['ID']['input']>;
+  /** Only mentions from this shape */
+  annotation?: InputMaybe<Scalars['ID']['input']>;
+  /** Only mentions from shapes of this annotation collection */
+  annotationCollection?: InputMaybe<Scalars['ID']['input']>;
+  /** Only mentions from this array dataset: its anchors and its mask labels */
+  dataset?: InputMaybe<Scalars['ID']['input']>;
+  /** Only links to this feature of the kind (`general`, `soma`) */
+  feature?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only mentions of this kind (its id) */
+  kind?: InputMaybe<Scalars['ID']['input']>;
+  /** Only mentions of this kind (its key) */
+  kindKey?: InputMaybe<Scalars['String']['input']>;
+  /** Only mentions from anchors of this sparse dataset */
+  sparseDataset?: InputMaybe<Scalars['ID']['input']>;
+  /** Only mentions from anchors of this table dataset */
+  tableDataset?: InputMaybe<Scalars['ID']['input']>;
+  /** Only mentions saying this */
+  verb?: InputMaybe<ClassVerb>;
+};
+
+/** What a class mention says about its kind */
+export enum ClassVerb {
+  Classifies = 'CLASSIFIES',
+  Detects = 'DETECTS',
+  Labels = 'LABELS'
+}
 
 /** Input for clearing a shared coordinate system: delete every registration INTO it in one call, keeping the space, its scenes, and its own claims into wider spaces */
 export type ClearCoordinateSystemInput = {
@@ -1963,9 +2828,14 @@ export type ClearSceneInput = {
 /** An OAuth client (application) that can act against the API, e.g. the app a change was made through. */
 export type Client = {
   __typename?: 'Client';
+  /** The identifier of the app this client is a login of; null for a token naming none */
+  app?: Maybe<Scalars['String']['output']>;
   clientId: Scalars['String']['output'];
   id: Scalars['ID']['output'];
+  /** Its name; its client id when it was given none */
   name: Scalars['String']['output'];
+  /** The version of the app's release it logged in with */
+  version?: Maybe<Scalars['String']['output']>;
 };
 
 /** What a guest granted it sees of the organization: the objects put in it, and what is part of them. */
@@ -1974,9 +2844,26 @@ export type Collaboration = {
   createdAt: Scalars['DateTime']['output'];
   description?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
-  /** What is in the collaboration; what is part of these is in it too */
+  /** How many objects are in the collaboration: all of them, or (`brought`) only those put in by hand (false) or only those that came along with one (true) */
+  itemCount: Scalars['Int']['output'];
+  /** What is in the collaboration, oldest first; what is part of these is in it too. `brought` keeps what was put in by hand (false) or only what came along with it (true) */
   items: Array<CollaborationItem>;
+  /** The collaboration's key across the hub: what lok grants, and what names it in every service */
+  key: Scalars['ID']['output'];
   name: Scalars['String']['output'];
+};
+
+
+/** What a guest granted it sees of the organization: the objects put in it, and what is part of them. */
+export type CollaborationItemCountArgs = {
+  brought?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
+/** What a guest granted it sees of the organization: the objects put in it, and what is part of them. */
+export type CollaborationItemsArgs = {
+  brought?: InputMaybe<Scalars['Boolean']['input']>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
 /** One object in a collaboration: put there, or brought along with one that needs it to be seen. */
@@ -1994,19 +2881,31 @@ export type CollaborationItem = {
 
 /** An object to put in, or take out of, a collaboration */
 export type CollaborationObjectInput = {
+  /** The collaboration's key (lok's) */
   collaboration: Scalars['ID']['input'];
+  /** The structure the object is known by: @mikro/scene */
+  identifier: Scalars['String']['input'];
+  /** The collaboration's name, kept here when this is the first thing put in */
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** The object's id */
+  object: Scalars['ID']['input'];
+};
+
+/** An object, by its structure and id */
+export type CollaborationObjectRef = {
   /** The structure the object is known by: @mikro/scene */
   identifier: Scalars['String']['input'];
   /** The object's id */
   object: Scalars['ID']['input'];
 };
 
-/** One object of a batch, by the structure it is known by and its id */
-export type CollaborationObjectRef = {
-  /** The structure the object is known by: @mikro/arraydataset */
-  identifier: Scalars['String']['input'];
-  /** The object's id */
-  object: Scalars['ID']['input'];
+/** How many collaborations the organization has (a guest: theirs), and how much is in them */
+export type CollaborationStats = {
+  __typename?: 'CollaborationStats';
+  /** How many collaborations */
+  count: Scalars['Int']['output'];
+  /** How many objects are in them altogether, brought along ones included */
+  itemCount: Scalars['Int']['output'];
 };
 
 /** One column a layer may be coloured or filtered by, and how it is reached. Both pickers read the same options: `colorBys` and `filterBys` turn on the same measure-vs-categorical split, so two lists would be two copies of one answer. Every option returned is one the mutation that publishes the picker accepts -- `createMeshLayer` over a collection, `createLabelLayer` over a lens -- and every column it omits is one that mutation refuses; that invariant is why this exists rather than a client filtering `attributePlans`, which walks a different set */
@@ -2029,6 +2928,16 @@ export type ColorByOption = {
   /** (network collections only) Which row set this option's values belong to. Null is per-object -- every option every other source offers. NODE/EDGE on a graph attribute or on a column of a table whose axes are node-identified (`NETWORK_COLLECTION_NODES`), where it is derived from the table's own shape -- one node axis is per-node, two are per-edge. Informational on the way back in: the mutation re-derives and stamps it, so a caller never sends it on a COLUMN entry */
   target?: Maybe<GraphTarget>;
 };
+
+/** How a colour is spelled as text */
+export enum ColorFormat {
+  /** A CSS colour, `rgb(r g b / alpha)` */
+  Css = 'CSS',
+  /** `#rrggbb`, alpha dropped */
+  Hex = 'HEX',
+  /** `#rrggbbaa` */
+  Hexa = 'HEXA'
+}
 
 /** The color space format used to interpret color component values. */
 export enum ColorMap {
@@ -2096,10 +3005,25 @@ export enum ColorSourceKind {
   Sparse = 'SPARSE'
 }
 
+/** One stop of a colour gradient: a position on the normalized 0..1 the colormap is indexed with, and the RGBA colour there */
+export type ColorStop = {
+  __typename?: 'ColorStop';
+  color: Array<Scalars['Int']['output']>;
+  position: Scalars['Float']['output'];
+};
+
+/** One stop of a colour gradient: a position on the normalized 0..1 the colormap is indexed with, and the RGBA colour there */
+export type ColorStopInput = {
+  color: Array<Scalars['Int']['input']>;
+  position: Scalars['Float']['input'];
+};
+
 /** One declared column of a table dataset: its name, dtype and role. A COORDINATE column is also an axis of the table's space */
 export type Column = {
   __typename?: 'Column';
   axisType?: Maybe<AxisType>;
+  /** For a BOUND column: the keying mask's axis it bounds and which side, in level-0 voxels (MIN inclusive, MAX exclusive) */
+  bounds?: Maybe<ColumnBounds>;
   description?: Maybe<Scalars['String']['output']>;
   dtype: Scalars['String']['output'];
   id: Scalars['ID']['output'];
@@ -2111,11 +3035,28 @@ export type Column = {
   /** The table whose rows this column's values identify -- a declared foreign key, e.g. an `instance_id` column referencing a table of tracks. The target is keyed by its single INDEX coordinate column; look a value up there. Null for a column that identifies nothing */
   references?: Maybe<TableDataset>;
   role: ColumnRole;
+  /** What the parquet footer says of this column: its range and how many values are null. Read once, never by scanning the rows. Null until the footer was read */
+  stats?: Maybe<ColumnStats>;
+  /** What a client computed over this column for the whole table -- its histogram, its distinct values -- pinned to the table's global anchor (`createCoordinateAnchor` with `columnSummaries`). Null until someone computed it. A summary at a narrower coordinate is on that anchor's `columnSummaries` */
+  summary?: Maybe<ColumnSummary>;
   /** The table this column is declared on. Trivial when the column was read through its table, load-bearing when it was not -- an options list is flat, and a column with no table on it cannot be named in a `colorBy` */
   table: TableDataset;
   unit?: Maybe<Scalars['Unit']['output']>;
   /** For a long-form table, the CHANNEL coordinate columns this column's value changes along, as declared. In a `(cell, c, volume, mean)` table a per-cell `volume` varies over nothing and is read once per cell; a per-channel `mean` varies over `c`. Null when undeclared: read as varying over every CHANNEL coordinate, which counts nothing twice that should not be */
   variesOver?: Maybe<Array<Scalars['String']['output']>>;
+};
+
+/** Which side of the row's box a BOUND column holds, along an axis of the keying mask */
+export type ColumnBounds = {
+  __typename?: 'ColumnBounds';
+  axis: Scalars['String']['output'];
+  side: BoundSide;
+};
+
+/** Which side of the row's box a BOUND column holds, along which axis of the mask keying the table */
+export type ColumnBoundsInput = {
+  axis: Scalars['String']['input'];
+  side: BoundSide;
 };
 
 /** The fields a COLUMN member of a colour picker entry reads. Published for codegen; the wire type is the flat LabelColorByInput / MeshColorByInput / NetworkColorByInput */
@@ -2132,7 +3073,7 @@ export type ColumnColorByInput = {
 
 /** Which kind of control a column admits, derived from its declared role. The one split that decides how a value becomes a colour and how it is filtered -- published here so a picker renders the control the write path will actually accept. */
 export enum ColumnControl {
-  /** The values name things rather than measuring them, so they take an explicit value-to-colour map and a `values` set. A colormap or a bound over them would impose an order they do not have. Roles ID, TRACK_ID, LABEL and COLOR. */
+  /** The values name things rather than measuring them, so they take an explicit value-to-colour map and a `values` set. A colormap or a bound over them would impose an order they do not have. Roles ID, TRACK_ID, LABEL, COLOR, PARENT and BOUND. */
   Categorical = 'CATEGORICAL',
   /** The values are measured and ordered, so they take a colormap over their range and a `min`/`max` bound. Roles COORDINATE and ATTRIBUTE. */
   Measure = 'MEASURE'
@@ -2141,6 +3082,7 @@ export enum ColumnControl {
 /** One column of the table -- THE one declaration a column gets. **Every column of the Parquet is declared, and the declaration is checked against the file** -- same names, same order, same types -- so a declaration that has drifted from the data is refused rather than stored. That check is the whole reason `name` is here: it is a fact about the file, and stating it is how a caller says which file they think they are describing. `dtype` is **optional** -- the server read every column's type off the Parquet when the upload finished, so it is checked when given and taken from the file when not. Given, it is a **DuckDB** type name (`BIGINT`, `DOUBLE`, `VARCHAR`), not a pandas one where a float64 is a `double`. A non-null `axisType` makes the column an axis of the table's own space; **the axis-typed columns, in this list's (= the file's) order, ARE the space** -- a table has no byte order, its axes are named columns, and an edge wanting a different order states its own `inputAxes`/`outputAxes`. `identifiedBy` says what the values are, for an axis and a data column alike */
 export type ColumnInput = {
   axisType?: InputMaybe<AxisType>;
+  bounds?: InputMaybe<ColumnBoundsInput>;
   description?: InputMaybe<Scalars['String']['input']>;
   dtype?: InputMaybe<Scalars['String']['input']>;
   identifiedBy?: Array<IdentificationInput>;
@@ -2177,6 +3119,8 @@ export type ColumnOptionJoinStep = {
 export enum ColumnRole {
   /** A measurement or property column — area, an intensity, a marker level. Data only; it does not place the row. */
   Attribute = 'ATTRIBUTE',
+  /** One side of the row's box along one axis of the mask keying the table (`bounds`), in its level-0 voxels: MIN inclusive, MAX exclusive. Paired per axis; together they say where each label lies, so a client crops to it. */
+  Bound = 'BOUND',
   /** A per-row color, or a value a layer colors the rows by. */
   Color = 'COLOR',
   /** A spatial or temporal column whose values are coordinates. The coordinate columns become the axes of the table's own coordinate system, which is what makes the table placeable. */
@@ -2187,9 +3131,103 @@ export enum ColumnRole {
   Id = 'ID',
   /** A per-row text label. */
   Label = 'LABEL',
+  /** The row's parent, named by the table's row key (its one INDEX coordinate column, else its ID column) and of the same type; null for a root. Makes the table a tree (an atlas's structures, a lineage). The server never reads it: callers walk it. */
+  Parent = 'PARENT',
   /** Groups rows into a trajectory. Required to render a table as tracks. */
   TrackId = 'TRACK_ID'
 }
+
+/** What a parquet footer says of one column, read without scanning a row */
+export type ColumnStats = {
+  __typename?: 'ColumnStats';
+  /** The largest value. Null for a column whose statistics are not numbers, or that a row group states none for */
+  max?: Maybe<Scalars['Float']['output']>;
+  /** The smallest value. Null for a column whose statistics are not numbers, or that a row group states none for */
+  min?: Maybe<Scalars['Float']['output']>;
+  /** How many values are null. Null where a row group does not say */
+  nullCount?: Maybe<Scalars['RowCount']['output']>;
+};
+
+/** What a client computed over one column of a table and pinned to an anchor of it: a histogram, the distinct values. The table twin of `ValueHistogram` */
+export type ColumnSummary = {
+  __typename?: 'ColumnSummary';
+  /** The bins (x values): their edges, one more than the counts, or their centres, as many as the counts */
+  bins: Array<Scalars['Float']['output']>;
+  /** The column summarised */
+  column: Column;
+  /** When this summary was last pinned */
+  createdAt: Scalars['DateTime']['output'];
+  /** How many distinct values the column holds. Null when not computed */
+  distinctCount?: Maybe<Scalars['RowCount']['output']>;
+  /** The distinct values as a JSON list, most frequent first, as many as were listed. Null when not computed */
+  distinctValues?: Maybe<Scalars['JSON']['output']>;
+  /** The counts per bin (y values) */
+  histogram: Array<Scalars['Float']['output']>;
+  id: Scalars['ID']['output'];
+};
+
+/** What a client computed over one column of a table, pinned to an anchor of it so every later reader finds it: a histogram, the distinct values. The server never scans a table's rows; whoever holds an access grant computes this once */
+export type ColumnSummaryInput = {
+  /** The bins (x values): their edges, one more than the counts, or their centres, as many */
+  bins?: Array<Scalars['Float']['input']>;
+  /** The name of the column summarised */
+  column: Scalars['String']['input'];
+  /** How many distinct values the column holds */
+  distinctCount?: InputMaybe<Scalars['RowCount']['input']>;
+  /** The distinct values, most frequent first */
+  distinctValues?: InputMaybe<Scalars['Any']['input']>;
+  /** The counts per bin (y values) */
+  histogram?: Array<Scalars['Float']['input']>;
+};
+
+/** A remark on an object; a thread is the comments on one object, replies under what they answer. */
+export type Comment = {
+  __typename?: 'Comment';
+  /** The subject of who wrote it */
+  author?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  /** The body: paragraphs and quotes of text, links and mentions */
+  descendants: Scalars['KursivLike']['output'];
+  editedAt?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['ID']['output'];
+  /** The structure of the object it is on: @mikro/entity */
+  identifier?: Maybe<Scalars['String']['output']>;
+  /** The subjects of whom it mentions */
+  mentions: Array<Scalars['String']['output']>;
+  /** The id of the object it is on */
+  object: Scalars['ID']['output'];
+  /** The comment it answers */
+  parent?: Maybe<Scalars['ID']['output']>;
+  /** The comments answering it, oldest first */
+  replies: Array<Comment>;
+  /** When it was resolved; null while it is open */
+  resolvedAt?: Maybe<Scalars['DateTime']['output']>;
+  /** The subject of who resolved it */
+  resolvedBy?: Maybe<Scalars['String']['output']>;
+  /** The body as plain text */
+  text: Scalars['String']['output'];
+};
+
+/** Which comments a feed keeps */
+export type CommentFilter = {
+  /** Written by this subject */
+  author?: InputMaybe<Scalars['String']['input']>;
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** On objects of these structures: @mikro/entity */
+  identifier?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Mentioning this subject */
+  mentions?: InputMaybe<Scalars['String']['input']>;
+  /** Resolved ones (true) or open ones (false) */
+  resolved?: InputMaybe<Scalars['Boolean']['input']>;
+  /** In its text (case-insensitive) */
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** How a feed of comments is ordered */
+export type CommentOrder = {
+  createdAt?: InputMaybe<Ordering>;
+};
 
 /** A discrete coordinate an annotation is pinned to, e.g. a timepoint or a channel */
 export type Coordinate = {
@@ -2200,27 +3238,40 @@ export type Coordinate = {
   value: Scalars['Int']['output'];
 };
 
-/** The axis-agnostic hub that pins metadata spokes (microscope state, OME metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set */
+/** The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set */
 export type CoordinateAnchor = {
   __typename?: 'CoordinateAnchor';
+  /** What the source format said at this coordinate (a DICOM header, a BIDS sidecar, an ABF header), as it said it */
+  acquisitionMetadata?: Maybe<AcquisitionMetadata>;
   /** When the data at these coordinates was acquired */
   acquisitionWindow?: Maybe<AcquisitionWindow>;
   /** The channel label ingest recorded at this coordinate */
   channelLabel?: Maybe<ChannelLabel>;
+  /** (table) What clients computed over the table's columns at this coordinate: one summary per column summarised */
+  columnSummaries: Array<ColumnSummary>;
   /** The coordinates this anchor is pinned to, e.g. {'c': 0, 't': 5}. For an array dataset these are level-0 pixel indices, i.e. coordinates of its INTRINSIC system; for a table dataset they are values of its coordinate columns, keyed by column name; for a sparse dataset they are positions along its enumerated axes. An anchor that omits an axis is global along it */
   coordinates: Scalars['Any']['output'];
+  /** The CT scanner state recorded at this coordinate */
+  ct?: Maybe<CtState>;
   /** The array dataset this anchor pins into, or null otherwise */
   dataset?: Maybe<ArrayDataset>;
+  /** How the values at this coordinate are drawn unless a layer says otherwise (`setDefaultDisplay`) */
+  defaultDisplay?: Maybe<DefaultDisplay>;
   id: Scalars['ID']['output'];
-  lightGraph?: Maybe<LightPath>;
   /** The microscope state recorded at this coordinate */
   microscope?: Maybe<OptikitState>;
+  /** The MRI scanner state recorded at this coordinate */
+  mr?: Maybe<MrState>;
   /** The OME image metadata recorded at this coordinate */
   omeMetadata?: Maybe<OmeMetadata>;
   phasorCalibrations: Array<PhasorCalibration>;
   phasorHistograms: Array<PhasorHistogram>;
   /** What a person calls the data at this coordinate (`setPositionLabel`): read before `channelLabel` when a lens is named */
   positionLabel?: Maybe<PositionLabel>;
+  /** The electrophysiology rig state recorded at this coordinate */
+  rig?: Maybe<RigState>;
+  /** Whether the values at this coordinate are a segmentation, and which kind */
+  segmentation?: Maybe<Segmentation>;
   /** The sparse dataset this anchor pins into, or null otherwise */
   sparse?: Maybe<SparseDataset>;
   /** The table dataset this anchor pins into, or null otherwise */
@@ -2229,13 +3280,13 @@ export type CoordinateAnchor = {
 };
 
 
-/** The axis-agnostic hub that pins metadata spokes (microscope state, OME metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set */
+/** The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set */
 export type CoordinateAnchorPhasorCalibrationsArgs = {
   pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
 
-/** The axis-agnostic hub that pins metadata spokes (microscope state, OME metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set */
+/** The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set */
 export type CoordinateAnchorPhasorHistogramsArgs = {
   pagination?: InputMaybe<OffsetPaginationInput>;
 };
@@ -2245,26 +3296,38 @@ export type CoordinateAnchorFilter = {
   DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
   NOT?: InputMaybe<CoordinateAnchorFilter>;
   OR?: InputMaybe<CoordinateAnchorFilter>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
   dataset?: InputMaybe<IdFilterLookup>;
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
   requires?: InputMaybe<Array<DescriptorConstraintInput>>;
   sparse?: InputMaybe<IdFilterLookup>;
+  /** Only anchors carrying at least one of these spokes, e.g. those that say how the data was acquired */
+  spokes?: InputMaybe<Array<AnchorSpoke>>;
   table?: InputMaybe<IdFilterLookup>;
 };
 
 /** Input type for a coordinate anchor, which specifies a list of dimension anchors to anchor to */
 export type CoordinateAnchorInput = {
+  acquisitionMetadata?: InputMaybe<AcquisitionMetadataInput>;
   acquisitionWindow?: InputMaybe<AcquisitionWindowInput>;
   axisAnchors: Array<AxisAnchorInput>;
+  columnSummaries?: InputMaybe<Array<ColumnSummaryInput>>;
+  ct?: InputMaybe<CtStateInput>;
+  defaultDisplay?: InputMaybe<DefaultDisplayInput>;
   label?: InputMaybe<LabelInput>;
-  lightGraph?: InputMaybe<LightpathGraphInput>;
   microscope?: InputMaybe<OptikitStateInput>;
+  mr?: InputMaybe<MrStateInput>;
   omeMetadata?: InputMaybe<OmeMetadataInput>;
   phasorCalibration?: InputMaybe<PhasorCalibrationInput>;
   phasorHistogram?: InputMaybe<PhasorHistogramInput>;
+  rig?: InputMaybe<RigStateInput>;
+  segmentation?: InputMaybe<SegmentationInput>;
   valueHistogram?: InputMaybe<ValueHistogramInput>;
 };
 
@@ -2290,16 +3353,24 @@ export type CoordinateSystem = {
   __typename?: 'CoordinateSystem';
   /** The annotations drawn in a space that can reach this one. Reachability, not containment: an annotation belongs to a collection, and outlives every scene composing over this space. A property of the space rather than of any scene over it, which is why it hangs off the system -- ask it of a scene as `worldCoordinateSystem { annotations }` */
   annotations: Array<Annotation>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The system's axes, in the order the data has them: for a system backed by an array, its store's dimension order; for a table, its coordinate columns as declared. No ordering by type is imposed on either. What matters downstream is that the *spatial* axes are in array order, which is what the render axes are derived from */
   axes: Array<Axis>;
   createdAt: Scalars['DateTime']['output'];
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The wall-clock instant this system's time axis has its origin at: `wall_clock = epoch + t * unit`. A property of the space, not of any composition over it. Meaningful only for a unit-carrying system with a TIME axis (a shared world space); null when the clock is unanchored -- the time axis is still a perfectly composable relative coordinate */
   epoch?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['ID']['output'];
   /** Which registered sources are in view of an axis-aligned region asked in *this* system's coordinates, each with its extent here, the path of edges that places it, and its in-view coordinate anchors. The field hangs off the coordinate system because the system IS the frame the region is written in -- there is no ambient world to be wrong about, and no camera: a region is a box, and projecting a frustum into one is the client's job. `region` names a leading prefix of this system's axes and says nothing about the rest, so a 2D box asked of a 4D space constrains only its first two axes. Sources the server cannot bound (a mesh collection's vertices and a table's rows live in Parquet it never opens) come back with an empty `extent` and an `extentState` saying why, rather than being culled -- refusing to bound something is not the same as knowing it is out of view. Nothing is stored: the extent is composed per request from the shapes and the edges, so refining a registration moves everything that looks through it and no cached box can disagree. A source registered per index -- a per-channel or per-timepoint correction -- comes back with `extentState: CONDITIONAL` and no extent unless you pass `at`: it is genuinely in the space, but which box it occupies depends on the coordinate. Individual annotations are out of scope; selecting those needs the region pulled back into their frame, and this server composes forward only */
   inView: Array<SourcePlacement>;
   name: Scalars['String']['output'];
+  /** Whether this is a physical space: every axis carries a unit (a calibration, a stage frame, a world). False for a unitless index space -- a pixel grid, a pyramid level, a lens grid -- and for a space with no axes. `a.u.` counts as a unit. The same rule `CoordinateSystemFilter.physical` filters by */
+  physical: Scalars['Boolean']['output'];
   /** Every space whose data can be composed here: those reaching this one across steps that compose into one affine map, walking the transformation edges. Composed, not merely connected -- a space reaching this one only across a FIELD relates to it by the values of an array and yields no matrix to draw with, so it is not here. The same set the `placeableIn` filters answer from, so a picker and a layer mutation cannot disagree. Distinct from `coordinateGraph`, which walks the undirected *neighbourhood* -- this is directed, and asks who can get in */
   placedSystems: Array<CoordinateSystem>;
   /** Provenance entries for this coordinate system: who created it, and every subsequent change */
@@ -2318,6 +3389,8 @@ export type CoordinateSystem = {
   transformVersion: Scalars['Int']['output'];
   /** Everything laid out over this system as its world, of every kind: its scenes, then its charts. The inverse of `Visualization.worldCoordinateSystem`. Unpaginated -- for a filtered or paged list of one kind, ask `scenes` here or the top-level `charts` */
   visualizations: Array<Visualization>;
+  /** Every physical space this space reaches with the edges, each by its best route and with the size one step along each axis measures there, canonical first -- ranked as `ArrayLens.voxelSizes` ranks them (the weakest validity on the route, then fewest hops), so a calibration several steps away is found. Empty for a space that is itself physical, or that reaches none */
+  voxelSizes: Array<VoxelSize>;
 };
 
 
@@ -2332,6 +3405,7 @@ export type CoordinateSystemAxesArgs = {
 export type CoordinateSystemInViewArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
   region: BoundingBoxInput;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
@@ -2370,14 +3444,22 @@ export type CoordinateSystemFilter = {
   createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
   /** Filter for items created before this datetime */
   createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   /** Filter to the spaces this dataset's data lives in: its own grid, and the grids of its pyramid levels and lenses */
   dataset?: InputMaybe<Scalars['ID']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to the physical spaces -- every axis carries a unit: a calibration, a stage frame, a world -- or, with false, to the unitless index spaces: pixel grids, pyramid levels, lens grids. `a.u.` counts as a unit. A space with no axes is not physical */
+  physical?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter to the space holding this reference, in the scope it resolves to: a URI (`nifti:mni152`) finds the organization's one space for that frame, a plain key (`stage`) finds the calling app's own -- never another app's space under the same key */
   reference?: InputMaybe<Scalars['String']['input']>;
   /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
@@ -2510,6 +3592,7 @@ export type CreateAnnotationInput = {
   description?: InputMaybe<Scalars['String']['input']>;
   fillColor?: InputMaybe<Array<Scalars['Int']['input']>>;
   filled?: InputMaybe<Scalars['Boolean']['input']>;
+  index?: InputMaybe<Scalars['Int']['input']>;
   kind: AnnotationKind;
   name?: InputMaybe<Scalars['String']['input']>;
   scene?: InputMaybe<Scalars['ID']['input']>;
@@ -2521,7 +3604,9 @@ export type CreateAnnotationInput = {
 
 /** Create a layer that renders an annotation collection's drawn shapes in a scene. The collection's own coordinate system is the layer's space, so it must already have a path to the scene's world */
 export type CreateAnnotationLayerInput = {
+  activeColorBy?: InputMaybe<Scalars['Int']['input']>;
   blending?: InputMaybe<Blending>;
+  colorBys?: InputMaybe<Array<LabelColorByInput>>;
   lens: Scalars['ID']['input'];
   opacity?: InputMaybe<Scalars['Float']['input']>;
   order?: InputMaybe<Scalars['Int']['input']>;
@@ -2558,6 +3643,21 @@ export type CreateArrayDatasetInput = {
   sourceFiles?: InputMaybe<Array<SourceFileInput>>;
 };
 
+/** An atlas over a shared frame; its structures are the rows of its structure table. With a `reference`, returns the atlas already holding it */
+export type CreateAtlasInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The shared coordinate system its volumes are registered into */
+  frame: Scalars['ID']['input'];
+  name: Scalars['String']['input'];
+  reference?: InputMaybe<Scalars['String']['input']>;
+  source?: InputMaybe<Scalars['String']['input']>;
+  /** The kind of specimen it maps (Mouse); an entity finds its atlas up its part_of chain */
+  species?: InputMaybe<Scalars['ID']['input']>;
+  /** A table dataset whose one coordinate is an INDEX column: the structure index. A PARENT column makes it a tree. None: a template (MNI152), no structures */
+  structureTable?: InputMaybe<Scalars['ID']['input']>;
+  version?: InputMaybe<Scalars['String']['input']>;
+};
+
 /** Input for drawing a table's rows in a grid: each row a cell at its position along the grid's axes -- the table's frame -- coloured by the value of `valueColumn` */
 export type CreateCellsGridLayerInput = {
   colormap?: InputMaybe<ColorMap>;
@@ -2588,10 +3688,26 @@ export type CreateChartInput = {
   name: Scalars['String']['input'];
 };
 
-/** A new collaboration */
-export type CreateCollaborationInput = {
-  description?: InputMaybe<Scalars['String']['input']>;
-  name: Scalars['String']['input'];
+/** Data showing a kind (LABELS: an anchor) or one of it (CLASSIFIES: a shape or a semantic-mask label) */
+export type CreateClassMentionInput = {
+  /** Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`) */
+  feature?: Scalars['String']['input'];
+  kind?: InputMaybe<Scalars['ID']['input']>;
+  kindKey?: InputMaybe<Scalars['String']['input']>;
+  source: MentionSourceInput;
+  verb: ClassVerb;
+};
+
+/** A comment on an object, or a reply to one on it */
+export type CreateCommentInput = {
+  /** The body: paragraphs and quotes of text, links and mentions */
+  descendants: Scalars['KursivLike']['input'];
+  /** The structure of the object: @mikro/entity */
+  identifier: Scalars['String']['input'];
+  /** The object's id */
+  object: Scalars['ID']['input'];
+  /** The comment it answers, on the same object */
+  parent?: InputMaybe<Scalars['ID']['input']>;
 };
 
 /** Attach metadata spokes to an array, table or sparse dataset after ingest. Exactly one of `dataset`, `table` and `sparse` names the container; `anchor` carries the coordinates and the spokes. Get-or-create on (container, coordinates): a second call at the same coordinates adds its spokes to the one anchor, and a spoke stated twice is replaced */
@@ -2624,6 +3740,33 @@ export type CreateDistributionChartLayerInput = {
   order?: InputMaybe<Scalars['Int']['input']>;
   valueColumn: Scalars['String']['input'];
   visible?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** Save an entity's atlas view as a scene */
+export type CreateEntityAtlasSceneInput = {
+  /** Default: the first atlas of its species */
+  atlas?: InputMaybe<Scalars['ID']['input']>;
+  entity: Scalars['ID']['input'];
+};
+
+/** An entity; with a `reference`, the one already holding it is returned */
+export type CreateEntityInput = {
+  /** Its values of what its kind declares: `{genotype: 'KO'}` */
+  attributes?: InputMaybe<Scalars['JSON']['input']>;
+  /** Its own coordinate system, if it has one */
+  frame?: InputMaybe<Scalars['ID']['input']>;
+  /** Its kind, by id */
+  kind?: InputMaybe<Scalars['ID']['input']>;
+  /** What a kind new by `kindKey` is made as */
+  kindCategory?: InputMaybe<KindCategory>;
+  /** Its kind, by key (a new one made as `kindCategory`) */
+  kindKey?: InputMaybe<Scalars['String']['input']>;
+  /** Its name; none: the kind's next (`Sample 13`). An IDENTIFIABLE kind's are the server's pseudonyms, never given */
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** The one thing it is part of */
+  partOf?: InputMaybe<Scalars['ID']['input']>;
+  /** Get-or-create identity: a URI (`mgi:animal/4411`) is global per organization, a plain key your app's */
+  reference?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Input for registering a fixture: one binary glTF, in a unit-carrying coordinate system of its own */
@@ -2692,6 +3835,20 @@ export type CreateHeatmapGridLayerInput = {
   opacity?: InputMaybe<Scalars['Float']['input']>;
   order?: InputMaybe<Scalars['Int']['input']>;
   visible?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** Acquired data of a SPECIMEN (MEASURES: an anchor or a scalar), or where a thing is (MARKS: a shape or an instance-mask label). The thing is `entity`, or one made with it from `newEntity` */
+export type CreateInstanceMentionInput = {
+  /** The thing; or `newEntity` */
+  entity?: InputMaybe<Scalars['ID']['input']>;
+  /** Which feature: `general` (the whole thing), or one the kind declares (`soma`, `ais.start`) */
+  feature?: Scalars['String']['input'];
+  /** (MEASURES) The measurement that acquired the data (default: its other data's, else a new one over its acquisition window) */
+  measurement?: InputMaybe<Scalars['ID']['input']>;
+  /** A new thing, made with this mention; or `entity` */
+  newEntity?: InputMaybe<NewEntityInput>;
+  source: MentionSourceInput;
+  verb: InstanceVerb;
 };
 
 /** Create a single-channel intensity layer rendered through a colormap (e.g. a fluorescence channel) */
@@ -2781,11 +3938,6 @@ export type CreateMeshLensInput = {
   meshCollection?: InputMaybe<Scalars['ID']['input']>;
   /** Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the mesh collection's whole lens, or the lens cut from */
   windows?: InputMaybe<Array<WindowInput>>;
-};
-
-/** Many metrics in one transaction, at most 5000 */
-export type CreateMetricsInput = {
-  metrics: Array<MetricInput>;
 };
 
 /** Input for registering an immutable network collection. The collection gets a coordinate system of its own, and an edge relates it to the space the network was traced in */
@@ -2884,6 +4036,30 @@ export type CreatePhasorLayerInput = {
   visible?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
+/** Plan an event: when (`start`, or `afterPlan` / `afterEvent` + `offsetDays`), what, on which setup, by whom. `everyDays` + `count` plans a repeat */
+export type CreatePlannedEventInput = {
+  afterEvent?: InputMaybe<Scalars['ID']['input']>;
+  afterPlan?: InputMaybe<Scalars['ID']['input']>;
+  assignee?: InputMaybe<Scalars['ID']['input']>;
+  category?: EventCategory;
+  /** A repeat: how many plans */
+  count?: Scalars['Int']['input'];
+  end?: InputMaybe<Scalars['DateTime']['input']>;
+  /** A repeat: days between its plans */
+  everyDays?: InputMaybe<Scalars['Float']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  note?: InputMaybe<Scalars['String']['input']>;
+  /** Days after what it follows: P60 is 60 after the birth */
+  offsetDays?: InputMaybe<Scalars['Float']['input']>;
+  parameters?: InputMaybe<Scalars['JSON']['input']>;
+  participants?: InputMaybe<Array<PlannedParticipantInput>>;
+  project?: InputMaybe<Scalars['ID']['input']>;
+  /** A procedure's: the recipe it will follow */
+  protocol?: InputMaybe<Scalars['ID']['input']>;
+  setup?: InputMaybe<Scalars['ID']['input']>;
+  start?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
 /** Create a layer that renders a point cloud (e.g. SMLM localisations, centroids) from a table dataset */
 export type CreatePointLayerInput = {
   activeColorBy?: InputMaybe<Scalars['Int']['input']>;
@@ -2913,10 +4089,53 @@ export type CreatePointsChartLayerInput = {
   name?: InputMaybe<Scalars['String']['input']>;
   opacity?: InputMaybe<Scalars['Float']['input']>;
   order?: InputMaybe<Scalars['Int']['input']>;
+  valueMax?: InputMaybe<Scalars['Float']['input']>;
+  valueMin?: InputMaybe<Scalars['Float']['input']>;
   visible?: InputMaybe<Scalars['Boolean']['input']>;
   xColumn: Scalars['String']['input'];
   yColumn: Scalars['String']['input'];
   zColumn?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A project, with the entities it starts with */
+export type CreateProjectInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  entities?: InputMaybe<Array<Scalars['ID']['input']>>;
+  name: Scalars['String']['input'];
+};
+
+/** A procedure; change it later with `updateProtocol` */
+export type CreateProtocolInput = {
+  action?: InputMaybe<Scalars['String']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  document?: InputMaybe<Scalars['KursivLike']['input']>;
+  name: Scalars['String']['input'];
+  parameters?: InputMaybe<Array<ParameterInput>>;
+  roles?: InputMaybe<Array<RoleInput>>;
+  symbol?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Relate one entity to another: its kind must relate by the type, each its own; at a feature of either, if named */
+export type CreateRelationInput = {
+  /** The protocol event that shows it; omitted, it is asserted */
+  event?: InputMaybe<Scalars['ID']['input']>;
+  source: Scalars['ID']['input'];
+  /** The source's feature it starts at (its AIS); omitted, the whole thing */
+  sourceFeature?: InputMaybe<Scalars['String']['input']>;
+  target: Scalars['ID']['input'];
+  /** The target's feature it ends at; omitted, the whole thing */
+  targetFeature?: InputMaybe<Scalars['String']['input']>;
+  type: Scalars['ID']['input'];
+};
+
+/** A curated way one entity relates to another (curators): `Synapses onto`, read back as `Receives synapses from` */
+export type CreateRelationTypeInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** How the target reads it; omitted, it reads the same both ways (`Littermate of`) */
+  inverseLabel?: InputMaybe<Scalars['String']['input']>;
+  label: Scalars['String']['input'];
+  /** The kinds it may point to; none, any */
+  targets?: Array<Scalars['ID']['input']>;
 };
 
 /** Create a layer that composites three single-channel lenses, each a crop of `lens`, as the red, green and blue components of one picture */
@@ -2932,6 +4151,11 @@ export type CreateRgbLayerInput = {
   scene: Scalars['ID']['input'];
   visible?: InputMaybe<Scalars['Boolean']['input']>;
   whiteBalance?: InputMaybe<Array<Scalars['Float']['input']>>;
+};
+
+/** Many scalars in one transaction, at most 1000 */
+export type CreateScalarDatasetsInput = {
+  scalars: Array<ScalarInput>;
 };
 
 /** Bootstrap a renderable scene over an existing coordinate system. Over an ownerless SHARED space the sources already registered into it become layers, up to the policy's nchildren sources -- each source's path to world is the one registration createCoordinateSystem authored. Over an owned system (a dataset's intrinsic pixels, a physical space, a collection's space) the container's own data becomes the layer: it is in its own space by construction, so no edge exists or is authored. A multi-channel image becomes one layer per channel, each with its own hue, order and visibility, so a viewer can control the channels separately; an RGB photograph stays one layer. Rerunning makes another scene over the same space, which outlives them all */
@@ -2964,6 +4188,13 @@ export type CreateSceneInput = {
   reference?: InputMaybe<Scalars['String']['input']>;
 };
 
+/** A reusable experiment timeline: perfuse at P60, section a day later, image two days after */
+export type CreateScheduleTemplateInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+  steps: Array<ScheduleStepInput>;
+};
+
 /** Input for drawing a table as a series in a chart: one numeric column read as the value against the coordinate column the graph lays along the chart's axis. The coordinate column is not named here -- it is whichever of the table's coordinate columns its registration maps onto the chart's axis. The table must already be registered into the chart's world: this writes no edge */
 export type CreateSeriesChartLayerInput = {
   chart: Scalars['ID']['input'];
@@ -2977,7 +4208,17 @@ export type CreateSeriesChartLayerInput = {
   opacity?: InputMaybe<Scalars['Float']['input']>;
   order?: InputMaybe<Scalars['Int']['input']>;
   valueColumn?: InputMaybe<Scalars['String']['input']>;
+  valueMax?: InputMaybe<Scalars['Float']['input']>;
+  valueMin?: InputMaybe<Scalars['Float']['input']>;
   visible?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** Input for a setup: a name, and the instruments that are its revisions */
+export type CreateSetupInput = {
+  category?: InputMaybe<Scalars['String']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  instruments?: Array<Scalars['ID']['input']>;
+  name: Scalars['String']['input'];
 };
 
 /** Create a sparse dataset from one uploaded sparse store, which holds the matrix in one or more layouts. A sparse matrix is a grid of numbers with no row labels and no column labels, so **every axis says what its positions are** through its own `identifiedBy` -- a source whose contents are the ids, or the table whose rows they are. Carried on the axis, identified-exactly-once is a property of this input rather than a rule the server enforces. Nothing about the matrix itself is declared: the spec, shape, each layout's encoding and its chunking were read from the store when its upload was finished, and are checked against these axes rather than taken from them */
@@ -3000,6 +4241,30 @@ export type CreateSparseLensInput = {
   sparseDataset?: InputMaybe<Scalars['ID']['input']>;
   /** Windows, one per axis to restrict, each keeping the positions whose value lies between its min and its max (an omitted side is open). Omit for everything: the sparse dataset's whole lens, or the lens cut from */
   windows?: InputMaybe<Array<WindowInput>>;
+};
+
+/** A new storage: a freezer, a rack, a box. From a `type`, its layout and conditions are copied unless given */
+export type CreateStorageInput = {
+  /** How what is in it is kept; omitted, its type's */
+  conditions?: InputMaybe<StorageConditionsInput>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** Its slots; null, none (even when its type has some); omitted, its type's */
+  layout?: InputMaybe<StorageLayoutInput>;
+  name: Scalars['String']['input'];
+  /** The storage it is in; omitted, a top of the tree */
+  parent?: InputMaybe<Scalars['ID']['input']>;
+  /** Where in its parent, which needs one when it has a layout */
+  parentSlot?: InputMaybe<SlotInput>;
+  type?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** A template for storage: `9×9 cryobox`, `5-shelf rack` */
+export type CreateStorageTypeInput = {
+  conditions?: InputMaybe<StorageConditionsInput>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** Its slots; omitted, a place without (a shelf) */
+  layout?: InputMaybe<StorageLayoutInput>;
+  name: Scalars['String']['input'];
 };
 
 /** Input for creating a table dataset from a Parquet store. A column is declared ONCE, in `columns`: a non-null `axisType` makes it an axis of the coordinate system the table owns, and the axis-typed columns, in list (= file) order, are the space -- there is no separate axes list, because a table's axes are named columns and every consumer addresses them by name. Declare no axis-typed columns for a pure measurement table (its rows enumerate objects, its space is a synthetic `object` axis, and its lineage edge is UNMAPPABLE) */
@@ -3050,6 +4315,8 @@ export type CreateTraceChartLayerInput = {
   name?: InputMaybe<Scalars['String']['input']>;
   opacity?: InputMaybe<Scalars['Float']['input']>;
   order?: InputMaybe<Scalars['Int']['input']>;
+  valueMax?: InputMaybe<Scalars['Float']['input']>;
+  valueMin?: InputMaybe<Scalars['Float']['input']>;
   visible?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
@@ -3071,6 +4338,7 @@ export type CreateTransformationInput = {
   input: Scalars['ID']['input'];
   name?: InputMaybe<Scalars['String']['input']>;
   output: Scalars['ID']['input'];
+  region?: InputMaybe<RegionInput>;
   selector?: InputMaybe<SelectorInput>;
   transform: TransformInput;
   validity?: InputMaybe<PlacementValidity>;
@@ -3110,6 +4378,137 @@ export type CreateVolumeLayerInput = {
   visible?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
+/** An action the organization's tasks ran, and how often */
+export type CreatingAction = {
+  __typename?: 'CreatingAction';
+  /** How many tasks ran it here */
+  count: Scalars['Int']['output'];
+  /** The action's hash, as `LineageStepInput.action` takes it */
+  hash: Scalars['String']['output'];
+  /** Its name when a task last ran it, if the token said */
+  name?: Maybe<Scalars['String']['output']>;
+};
+
+/** An app the organization's data was made with, and how much of it */
+export type CreatingApp = {
+  __typename?: 'CreatingApp';
+  /** How many it made: of what `roots` lists, or of the asked kind */
+  count: Scalars['Int']['output'];
+  /** The app's identifier, as `RootFilter.app` takes it */
+  identifier: Scalars['String']['output'];
+};
+
+/** How the gantry and table moved during the scan, as DICOM `AcquisitionType` (0018,9302) names it */
+export enum CtAcquisitionKind {
+  ConstantAngle = 'CONSTANT_ANGLE',
+  Free = 'FREE',
+  Sequenced = 'SEQUENCED',
+  Spiral = 'SPIRAL',
+  Stationary = 'STATIONARY'
+}
+
+/** The hardware truth: the recorded CT scanner state pinned to a coordinate anchor */
+export type CtState = {
+  __typename?: 'CtState';
+  id: Scalars['ID']['output'];
+  /** The instrument the state names, null when it names none */
+  instrument?: Maybe<Instrument>;
+  /** The recorded scanner state: tube, exposure and reconstruction as quantities, everything else as per-device named settings */
+  state: CtStateGraph;
+};
+
+/** The recorded CT scanner state: the hardware truth at the moment of acquisition */
+export type CtStateGraph = {
+  __typename?: 'CtStateGraph';
+  acquisition?: Maybe<CtAcquisitionKind>;
+  components: Array<DeviceComponentState>;
+  contrastAgent?: Maybe<Scalars['String']['output']>;
+  convolutionKernel?: Maybe<Scalars['String']['output']>;
+  devices: Array<DeviceState>;
+  doseIndex?: Maybe<Scalars['GenericQuantity']['output']>;
+  exposure?: Maybe<Scalars['ElectricCharge']['output']>;
+  exposureTime?: Maybe<Scalars['Duration']['output']>;
+  focalSpot?: Maybe<Scalars['Length']['output']>;
+  gantryTilt?: Maybe<Scalars['Angle']['output']>;
+  instrument?: Maybe<Scalars['String']['output']>;
+  pitch?: Maybe<Scalars['Float']['output']>;
+  projections?: Maybe<Scalars['Int']['output']>;
+  sliceThickness?: Maybe<Scalars['Length']['output']>;
+  sourceToDetector?: Maybe<Scalars['Length']['output']>;
+  sourceToIsocenter?: Maybe<Scalars['Length']['output']>;
+  tubeCurrent?: Maybe<Scalars['ElectricCurrent']['output']>;
+  tubeVoltage?: Maybe<Scalars['ElectricPotential']['output']>;
+};
+
+/** The recorded CT scanner state: the hardware truth at the moment of acquisition. The common facts are first-class and quantity-typed, named after the DICOM CT Image module; everything else (detector, filter, collimation) is per-device named settings. Voxel spacing is a transformation edge: it does not belong here */
+export type CtStateInput = {
+  acquisition?: InputMaybe<CtAcquisitionKind>;
+  components?: Array<DeviceComponentStateInput>;
+  contrastAgent?: InputMaybe<Scalars['String']['input']>;
+  convolutionKernel?: InputMaybe<Scalars['String']['input']>;
+  devices?: Array<DeviceStateInput>;
+  doseIndex?: InputMaybe<Scalars['GenericQuantity']['input']>;
+  exposure?: InputMaybe<Scalars['ElectricCharge']['input']>;
+  exposureTime?: InputMaybe<Scalars['Duration']['input']>;
+  focalSpot?: InputMaybe<Scalars['Length']['input']>;
+  gantryTilt?: InputMaybe<Scalars['Angle']['input']>;
+  instrument?: InputMaybe<Scalars['String']['input']>;
+  instrumentGraph?: InputMaybe<DeviceGraphInput>;
+  pitch?: InputMaybe<Scalars['Float']['input']>;
+  projections?: InputMaybe<Scalars['Int']['input']>;
+  sliceThickness?: InputMaybe<Scalars['Length']['input']>;
+  sourceToDetector?: InputMaybe<Scalars['Length']['input']>;
+  sourceToIsocenter?: InputMaybe<Scalars['Length']['input']>;
+  tubeCurrent?: InputMaybe<Scalars['ElectricCurrent']['input']>;
+  tubeVoltage?: InputMaybe<Scalars['ElectricPotential']['input']>;
+};
+
+/** An element no other kind fits, named by what it is */
+export type CustomElement = OpticalElement & {
+  __typename?: 'CustomElement';
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
+  customKind: Scalars['String']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  /** Element kind */
+  kind: ElementKind;
+  /** Element label */
+  label: Scalars['String']['output'];
+  manufacturer?: Maybe<Scalars['String']['output']>;
+  model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
+  /** List of ports on the element */
+  ports: Array<LightPort>;
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
+  pose?: Maybe<Pose3D>;
+  serialNumber?: Maybe<Scalars['String']['output']>;
+  settings: Array<Setting>;
+  surfaces: Array<OpticalSurface>;
+};
+
+/** The fields a CUSTOM element reads. Published for codegen; the wire type is the flat OpticalElementInput */
+export type CustomElementInput = {
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
+  customKind: Scalars['String']['input'];
+  description?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  kind?: ElementKind;
+  label: Scalars['String']['input'];
+  manufacturer?: InputMaybe<Scalars['String']['input']>;
+  model?: InputMaybe<Scalars['String']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
+  ports?: InputMaybe<Array<LightPortInput>>;
+  pose?: InputMaybe<Pose3DInput>;
+  serialNumber?: InputMaybe<Scalars['String']['input']>;
+  settings?: InputMaybe<Array<SettingInput>>;
+  surfaces?: InputMaybe<Array<OpticalSurfaceInput>>;
+};
+
 /** One level of a dataset's resolution pyramid: a zarr-backed array, with its own voxel-index coordinate system and a stored edge into the dataset's intrinsic space */
 export type DataArray = {
   __typename?: 'DataArray';
@@ -3118,6 +4517,8 @@ export type DataArray = {
   coordinateSystem?: Maybe<CoordinateSystem>;
   id: Scalars['ID']['output'];
   level: Scalars['Int']['output'];
+  /** How many level-0 voxels one voxel of this level spans, per axis of this level, read off `toParent`: 4.0 on y and x for a level downsampled by four, 1.0 on an axis it keeps. Every 1.0 for level 0. Null when the edge does not condense into an affine map, which a stored level edge always does */
+  relativeScale?: Maybe<Array<AxisScaleFactor>>;
   /** How this level's voxels were computed from the level above it. Null for level 0, which was downsampled from nothing, and null for a level whose writer did not say. Over a dataset whose values are object ids only NEAREST and MODE are honest -- see `ArrayDataset.pyramidIsLabelCompliant` */
   scaleMethod?: Maybe<ScaleMethod>;
   shape: Array<Scalars['Int']['output']>;
@@ -3167,6 +4568,39 @@ export type DatasetIdentifiesInput = {
   validity?: InputMaybe<PlacementValidity>;
 };
 
+/** How the values at an anchor's coordinates are drawn unless a layer says otherwise: what a new intensity layer over them takes for what it leaves unset, and what data derived from them inherits (the colour through any but a CATEGORIZED derivation, the window only through IDENTICAL ones) */
+export type DefaultDisplay = {
+  __typename?: 'DefaultDisplay';
+  /** Upper contrast limit */
+  climMax?: Maybe<Scalars['Float']['output']>;
+  /** Lower contrast limit */
+  climMin?: Maybe<Scalars['Float']['output']>;
+  /** A solid RGBA tint, four components 0..255 */
+  color?: Maybe<Array<Scalars['Int']['output']>>;
+  /** The colormap; 'intensity' beside a tint */
+  colormap?: Maybe<ColorMap>;
+  /** Who set it; null when ingest recorded it */
+  creator?: Maybe<User>;
+  /** Gamma correction */
+  gamma?: Maybe<Scalars['Float']['output']>;
+  id: Scalars['ID']['output'];
+  /** (dataset-wide anchor) The channel positions drawn as red, green and blue of one picture */
+  rgb?: Maybe<Array<Scalars['Int']['output']>>;
+  /** (with `rgb`) Per-component gains, red, green, blue */
+  whiteBalance?: Maybe<Array<Scalars['Float']['output']>>;
+};
+
+/** How the values at an anchor's coordinates are drawn unless a layer says otherwise. Every field is optional; what is left out falls through to the data it was derived from, then to the defaults */
+export type DefaultDisplayInput = {
+  climMax?: InputMaybe<Scalars['Float']['input']>;
+  climMin?: InputMaybe<Scalars['Float']['input']>;
+  color?: InputMaybe<Array<Scalars['Int']['input']>>;
+  colormap?: InputMaybe<ColorMap>;
+  gamma?: InputMaybe<Scalars['Float']['input']>;
+  rgb?: InputMaybe<Array<Scalars['Int']['input']>>;
+  whiteBalance?: InputMaybe<Array<Scalars['Float']['input']>>;
+};
+
 /** Input for deleting a camera tour by ID */
 export type DeleteAnimationInput = {
   /** The ID of the tour to delete */
@@ -3193,6 +4627,11 @@ export type DeleteArrayDatasetInput = {
   /** Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what */
   cascade?: Scalars['Boolean']['input'];
   /** The ID of the array dataset to delete */
+  id: Scalars['ID']['input'];
+};
+
+/** Delete an atlas. Its frame, structure table and datasets stay */
+export type DeleteAtlasInput = {
   id: Scalars['ID']['input'];
 };
 
@@ -3250,6 +4689,25 @@ export type DeleteDerivedInput = {
   id: Scalars['ID']['input'];
   /** What it is */
   kind: LineageNodeKind;
+  /** Only what the calling app made from it, and what was made from that; what other apps or people made from it stays */
+  ownOnly?: Scalars['Boolean']['input'];
+};
+
+/** Trash by id; `cascade` takes its parts, mentions, participations and relations into the same trash */
+export type DeleteEntityInput = {
+  cascade?: Scalars['Boolean']['input'];
+  id: Scalars['ID']['input'];
+};
+
+/** Trash a kind; `cascade` takes its things (with their parts) and the class mentions of it into the same trash */
+export type DeleteEntityKindInput = {
+  cascade?: Scalars['Boolean']['input'];
+  id: Scalars['ID']['input'];
+};
+
+/** Delete an event, its participations and the mentions filing data under it; its history keeps it */
+export type DeleteEventInput = {
+  id: Scalars['ID']['input'];
 };
 
 /** Input for deleting a file by ID */
@@ -3286,6 +4744,18 @@ export type DeleteGridLayerInput = {
   id: Scalars['ID']['input'];
 };
 
+/** Delete an archived column of a kind and every value of it; an admin's, deliberately. Their history keeps them */
+export type DeleteKindAttributeInput = {
+  key: Scalars['String']['input'];
+  kind: Scalars['ID']['input'];
+};
+
+/** Delete the relations a kind's entities keep of a type it no longer relates by; an admin's, deliberately */
+export type DeleteKindRelationsInput = {
+  kind: Scalars['ID']['input'];
+  type: Scalars['ID']['input'];
+};
+
 /** Input for deleting a layer by ID */
 export type DeleteLayerInput = {
   /** The ID of the layer to delete */
@@ -3298,6 +4768,11 @@ export type DeleteLensInput = {
   id: Scalars['ID']['input'];
 };
 
+/** Delete a mention by id */
+export type DeleteMentionInput = {
+  id: Scalars['ID']['input'];
+};
+
 /** Input for deleting a mesh collection by ID */
 export type DeleteMeshCollectionInput = {
   /** Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what */
@@ -3306,16 +4781,16 @@ export type DeleteMeshCollectionInput = {
   id: Scalars['ID']['input'];
 };
 
-/** The metric to delete */
-export type DeleteMetricInput = {
-  id: Scalars['ID']['input'];
-};
-
 /** Input for deleting a network collection by ID */
 export type DeleteNetworkCollectionInput = {
   /** Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what */
   cascade?: Scalars['Boolean']['input'];
   /** The ID of the network collection to delete */
+  id: Scalars['ID']['input'];
+};
+
+/** Delete a plan; the plans after it keep their times and follow nothing */
+export type DeletePlannedEventInput = {
   id: Scalars['ID']['input'];
 };
 
@@ -3338,6 +4813,16 @@ export type DeletePreflight = {
   truncated: Scalars['Boolean']['output'];
 };
 
+/** Delete a project; its entities stay */
+export type DeleteProjectInput = {
+  id: Scalars['ID']['input'];
+};
+
+/** Delete a protocol no event cites */
+export type DeleteProtocolInput = {
+  id: Scalars['ID']['input'];
+};
+
 /** Input for un-registering a source from a shared space by naming the source and the space, not the edge. Provide exactly one source -- the same selector registering it took */
 export type DeleteRegistrationInput = {
   annotationCollection?: InputMaybe<Scalars['ID']['input']>;
@@ -3347,6 +4832,22 @@ export type DeleteRegistrationInput = {
   tableDataset?: InputMaybe<Scalars['ID']['input']>;
   /** The shared space the registration goes into */
   world: Scalars['ID']['input'];
+};
+
+/** Delete a relation */
+export type DeleteRelationInput = {
+  id: Scalars['ID']['input'];
+};
+
+/** Delete a relation type no kind and no relation uses (curators) */
+export type DeleteRelationTypeInput = {
+  id: Scalars['ID']['input'];
+};
+
+/** The scalar to delete */
+export type DeleteScalarDatasetInput = {
+  cascade?: Scalars['Boolean']['input'];
+  id: Scalars['ID']['input'];
 };
 
 /** Input for deleting a scene by ID */
@@ -3361,11 +4862,36 @@ export type DeleteSceneSnapshotInput = {
   id: Scalars['ID']['input'];
 };
 
+/** Delete a schedule; plans made from it stay */
+export type DeleteScheduleTemplateInput = {
+  id: Scalars['ID']['input'];
+};
+
+/** Input for deleting a setup. Its instruments stay, ungrouped */
+export type DeleteSetupInput = {
+  id: Scalars['ID']['input'];
+};
+
 /** Input for deleting a sparse dataset by ID */
 export type DeleteSparseDatasetInput = {
   /** Also delete everything made from it -- the closure `preflightDelete<Model>` lists: derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset. Without it, a delete of something anything was made from is refused, naming what */
   cascade?: Scalars['Boolean']['input'];
   /** The ID of the sparse dataset to delete */
+  id: Scalars['ID']['input'];
+};
+
+/** Delete a stock check: the estimate falls back */
+export type DeleteStockCheckInput = {
+  id: Scalars['ID']['input'];
+};
+
+/** Delete a storage; refused while it holds anything, storages included. The history of what it held goes with it */
+export type DeleteStorageInput = {
+  id: Scalars['ID']['input'];
+};
+
+/** Delete a storage type; the storages made from it keep their layout */
+export type DeleteStorageTypeInput = {
   id: Scalars['ID']['input'];
 };
 
@@ -3393,6 +4919,15 @@ export type DerivationConflict = {
   id: Scalars['ID']['output'];
   /** What the anchors say that cannot all be true */
   reason: Scalars['String']['output'];
+};
+
+/** One shape a derivation edge names, and the label value it became */
+export type DerivationShape = {
+  __typename?: 'DerivationShape';
+  /** The shape; null once it is deleted */
+  annotation?: Maybe<Annotation>;
+  /** The value the shape's voxels carry in the derived data; null when the data was only computed along or within it */
+  label?: Maybe<Scalars['Int']['output']>;
 };
 
 /** Which kind of thing a derivation names as the source its data was computed from: the discriminator of `DerivedFromInput`. The edge itself is the same whichever is chosen -- child space in, source space out -- so a table named as TABLE_DATASET and the same table named as COORDINATE_SYSTEM write the identical row; the read side reports what lives at the far end through `CoordinateSystem.residents`, not which member was used to say it */
@@ -3427,6 +4962,8 @@ export type DerivedFromInput = {
   dataset?: InputMaybe<Scalars['ID']['input']>;
   /** Which sort of thing the source is. It fixes which id field below is read; any other is rejected */
   kind: DerivationSourceKind;
+  /** (ANNOTATION_COLLECTION) The shapes of the collection that became label values of this data -- an instance map whose ids are paths or ROIs. One edge for the whole collection, one entry per shape; labels are positive and distinct. Read back as the edge's `shapes`, and found with `ArrayDatasetFilter.labelledBy` */
+  labels?: InputMaybe<Array<ShapeLabelInput>>;
   /** (LENS) The lens this data was computed from, of any kind but a network or sparse lens -- those are derived, never derived from. Every container arm below is this arm on the container's whole lens */
   lens?: InputMaybe<Scalars['ID']['input']>;
   /** (MESH_COLLECTION, MESH_OBJECT) The mesh collection this data was computed from, or whose object it was */
@@ -3437,9 +4974,34 @@ export type DerivedFromInput = {
   tableDataset?: InputMaybe<Scalars['ID']['input']>;
   /** How this data's own space maps back into the source's -- any creatable kind; the rank check holds you to it. **Omit it and the edge is UNMAPPABLE**: naming a source records the lineage and claims no geometry, which is the truth for a table of per-object measurements whose rows are not anywhere. State IDENTITY for an in-place operation, TRANSLATION for a crop, SCALE for a resample or for a localization table's nanometres into a reconstruction's pixels, BY_DIMENSION for a projection that drops an axis. Only a mappable edge carries placement: derived data sits where its source sits exactly when it says how */
   transform?: InputMaybe<TransformInput>;
-  /** What the derivation did to the *values* -- orthogonal to the transform's `kind`, which only says where the data sits: IDENTICAL for a crop or reorder (statistics transfer), TRANSFORMED for a deconvolution, a normalization, or a table of measurements read off an image, CATEGORIZED for a threshold or segmentation (values became labels -- a bootstrapped scene then renders as a label map). Omit when unstated; the algorithm itself belongs to task provenance */
+  /** What the derivation did to the *values* -- orthogonal to the transform's `kind`, which only says where the data sits: IDENTICAL for a crop or reorder (statistics transfer), TRANSFORMED for a deconvolution or a normalization, CATEGORIZED for a threshold or segmentation (values became labels -- a bootstrapped scene then renders as a label map), MEASURED for quantities read off the source (a table of per-object intensities, a length, a count, a trace): `measured` and `measuredFrom` list them under what they were measured from. Omit when unstated; the algorithm itself belongs to task provenance */
   valueRelation?: InputMaybe<ValueRelation>;
 };
+
+/** A source dataset and a dataset made from it along `derivedPairs`' steps: one training pair */
+export type DerivedPair = {
+  __typename?: 'DerivedPair';
+  /** What the last step admitted, made from `source` */
+  derived: ArrayDataset;
+  /** Where `derived`'s voxels land on `sourceLens` (the whole source when null), composed. Computed per pair: ask only when needed */
+  placement?: Maybe<LensPlacement>;
+  /** The dataset `sources` admitted */
+  source: ArrayDataset;
+  /** The lens of `source` the first step was computed from -- a channel, a crop, or the whole dataset. Null when that hop was no derivation edge */
+  sourceLens?: Maybe<ArrayLens>;
+};
+
+/** Which pairs `derivedPairs` keeps when one source has several matches */
+export enum DerivedPick {
+  /** Every match: a source with n matches is n pairs */
+  All = 'ALL',
+  /** The oldest match per source */
+  Earliest = 'EARLIEST',
+  /** The newest match per source */
+  Latest = 'LATEST',
+  /** Exactly one match per source; several refuse the query, naming those sources */
+  Only = 'ONLY'
+}
 
 /** One thing made from a `descendants` root, as a tile names it */
 export type DescendantNode = {
@@ -3456,6 +5018,13 @@ export type DescendantNode = {
   name: Scalars['String']['output'];
   /** The key of what it was made from on its nearest path to the root -- the root's own key one hop down -- so the nodes read as a tree */
   parent: Scalars['ID']['output'];
+};
+
+/** Where a lineage walk down starts: a dataset, or a lens' dataset */
+export type DescendantOfInput = {
+  dataset?: InputMaybe<Scalars['ID']['input']>;
+  depth?: Scalars['Int']['input'];
+  lens?: InputMaybe<Scalars['ID']['input']>;
 };
 
 /** What was made from one root: its descendants, without the edges, lenses or arrays `lineage` carries */
@@ -3501,6 +5070,25 @@ export type DescriptorValue = {
   value: Scalars['JSON']['output'];
 };
 
+/** A project's design: unset fields keep what it has; `id` unset makes a new project */
+export type DesignProjectInput = {
+  /** Lok subs of users to keep blind to its groups */
+  blind?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Attributes blinded users are kept from */
+  blindAttributes?: InputMaybe<Array<BlindAttributesInput>>;
+  /** What blinded users are kept from */
+  blindTo?: InputMaybe<Array<BlindToInput>>;
+  /** Whether blinded users see members by code */
+  codeNames?: InputMaybe<Scalars['Boolean']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** Members to add; each must fit a slot with room */
+  entities?: InputMaybe<Array<Scalars['ID']['input']>>;
+  groups?: InputMaybe<Array<ProjectGroupInput>>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  layout?: InputMaybe<Array<ProjectSlotInput>>;
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
 /** An input for releasing a set of items from another item, e.g. removing images from a dataset */
 export type DesociateInput = {
   /** The ID of the target item */
@@ -3509,11 +5097,20 @@ export type DesociateInput = {
   selfs: Array<Scalars['ID']['input']>;
 };
 
+/** A fluorophore or stain a channel detects, and how that is known */
+export type DetectedFluorophore = {
+  __typename?: 'DetectedFluorophore';
+  kind: EntityKind;
+  source: ChannelEvidence;
+};
+
 /** Detector */
 export type DetectorElement = OpticalElement & {
   __typename?: 'DetectorElement';
-  amplifierGainDb?: Maybe<Scalars['Float']['output']>;
-  gain?: Maybe<Scalars['Float']['output']>;
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
   id: Scalars['ID']['output'];
   /** Element kind */
   kind: ElementKind;
@@ -3522,32 +5119,128 @@ export type DetectorElement = OpticalElement & {
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
   nepdWPerSqrtHz?: Maybe<Scalars['Float']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   serialNumber?: Maybe<Scalars['String']['output']>;
 };
 
 /** The fields a DETECTOR element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type DetectorElementInput = {
-  amplifierGainDb?: InputMaybe<Scalars['Float']['input']>;
-  gain?: InputMaybe<Scalars['Float']['input']>;
-  id?: InputMaybe<Scalars['ID']['input']>;
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
   nepdWPerSqrtHz?: InputMaybe<Scalars['Float']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
   serialNumber?: InputMaybe<Scalars['String']['input']>;
 };
 
+/** One part of an instrument that is not a light path: a scanner, a coil, an amplifier, a headstage */
+export type DeviceComponent = {
+  __typename?: 'DeviceComponent';
+  id: Scalars['ID']['output'];
+  kind: Scalars['String']['output'];
+  label?: Maybe<Scalars['String']['output']>;
+  manufacturer?: Maybe<Scalars['String']['output']>;
+  model?: Maybe<Scalars['String']['output']>;
+  serialNumber?: Maybe<Scalars['String']['output']>;
+  settings: Array<Setting>;
+};
+
+/** Components of which at most one is engaged at a time */
+export type DeviceComponentGroup = {
+  __typename?: 'DeviceComponentGroup';
+  components: Array<Scalars['ID']['output']>;
+  name: Scalars['String']['output'];
+};
+
+/** Components of which at most one is engaged at a time */
+export type DeviceComponentGroupInput = {
+  components: Array<Scalars['ID']['input']>;
+  name: Scalars['String']['input'];
+};
+
+/** One part of an instrument that is not a light path: a scanner, a coil, an amplifier, a headstage. Its identity and nominal specs, never how it was set */
+export type DeviceComponentInput = {
+  id: Scalars['ID']['input'];
+  kind: Scalars['String']['input'];
+  label?: InputMaybe<Scalars['String']['input']>;
+  manufacturer?: InputMaybe<Scalars['String']['input']>;
+  model?: InputMaybe<Scalars['String']['input']>;
+  serialNumber?: InputMaybe<Scalars['String']['input']>;
+  settings?: Array<SettingInput>;
+};
+
+/** How one component of the instrument was set */
+export type DeviceComponentState = {
+  __typename?: 'DeviceComponentState';
+  component: Scalars['ID']['output'];
+  engaged?: Maybe<Scalars['Boolean']['output']>;
+  settings: Array<Setting>;
+};
+
+/** How one component of the instrument was set */
+export type DeviceComponentStateInput = {
+  component: Scalars['ID']['input'];
+  engaged?: InputMaybe<Scalars['Boolean']['input']>;
+  settings?: Array<SettingInput>;
+};
+
+/** A wire between two components */
+export type DeviceConnection = {
+  __typename?: 'DeviceConnection';
+  id: Scalars['ID']['output'];
+  source: Scalars['ID']['output'];
+  sourcePort?: Maybe<Scalars['String']['output']>;
+  target: Scalars['ID']['output'];
+  targetPort?: Maybe<Scalars['String']['output']>;
+};
+
+/** A wire between two components, e.g. headstage to amplifier channel 1 */
+export type DeviceConnectionInput = {
+  id?: InputMaybe<Scalars['ID']['input']>;
+  source: Scalars['ID']['input'];
+  sourcePort?: InputMaybe<Scalars['String']['input']>;
+  target: Scalars['ID']['input'];
+  targetPort?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** An instrument that is not a light path: its components, their wiring and its groups */
+export type DeviceGraph = {
+  __typename?: 'DeviceGraph';
+  components: Array<DeviceComponent>;
+  connections: Array<DeviceConnection>;
+  groups: Array<DeviceComponentGroup>;
+};
+
+/** An instrument that is not a light path: its components, their wiring and its groups. Stored once by its content */
+export type DeviceGraphInput = {
+  components?: Array<DeviceComponentInput>;
+  connections?: Array<DeviceConnectionInput>;
+  groups?: Array<DeviceComponentGroupInput>;
+};
+
+/** An MR, CT or rig instrument: its components, their wiring and its groups. Stored once by its content; an mr, ct or rig state names it and says how it was set */
+export type DeviceInstrumentInput = {
+  components?: Array<DeviceComponentInput>;
+  connections?: Array<DeviceConnectionInput>;
+  groups?: Array<DeviceComponentGroupInput>;
+  modality: InstrumentModality;
+};
+
 /** One hardware device's recorded state */
 export type DeviceState = {
   __typename?: 'DeviceState';
-  /** A free-form device kind, e.g. 'laser', 'filter-wheel' */
+  /** A free-form device kind, e.g. 'laser', 'amplifier', 'coil' */
   kind?: Maybe<Scalars['String']['output']>;
   /** The device's identity in the setup, e.g. 'filter-wheel-1' */
   label: Scalars['String']['output'];
@@ -3556,7 +5249,7 @@ export type DeviceState = {
 
 /** One hardware device's recorded state: its identity in the setup plus its settings at this coordinate */
 export type DeviceStateInput = {
-  /** A free-form device kind, e.g. 'laser', 'filter-wheel' */
+  /** A free-form device kind, e.g. 'laser', 'amplifier', 'coil' */
   kind?: InputMaybe<Scalars['String']['input']>;
   /** The device's identity in the setup, e.g. 'filter-wheel-1' */
   label: Scalars['String']['input'];
@@ -3566,6 +5259,7 @@ export type DeviceStateInput = {
 /** One part of a BY_DIMENSION: its own input axes onto its own output axes, by one kind. Each kind reads only its own field beside the axes -- `scale`, `translation`, `affine` or `field` -- and refuses any other */
 export type DimensionPartInput = {
   affine?: InputMaybe<Array<Array<Scalars['Float']['input']>>>;
+  constant?: InputMaybe<Array<Scalars['Int']['input']>>;
   field?: InputMaybe<FieldInput>;
   inputAxes: Array<Scalars['String']['input']>;
   kind: PartKind;
@@ -3581,11 +5275,19 @@ export type DistributionChartLayer = ChartLayer & {
   alongAxis?: Maybe<Scalars['String']['output']>;
   /** This layer's whole `pathToWorld` composed into one affine map: a single row, because the chart's world has a single axis. The coefficient on `alongAxis` is the scale from a step along the data to a step along the chart's axis, in the axis's unit, and the last entry is the offset. Derived on read. Null when `pathToWorld` is null; an error when a path exists but does not condense */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** How many bins a HISTOGRAM is cut into. Null lets the viewer choose */
   bins?: Maybe<Scalars['Int']['output']>;
   chart: Chart;
   /** The colour the layer is drawn in, as RGBA. Null lets the viewer choose */
   color?: Maybe<Array<Scalars['Float']['output']>>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The column whose values split the rows into one summary each: a text or boolean attribute, a label, a group id, or a long-form CHANNEL coordinate. Null for one summary over every row */
   groupColumn?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
@@ -3611,6 +5313,10 @@ export type DistributionChartLayer = ChartLayer & {
   tableDataset: TableDataset;
   /** The numeric column whose values are summarised: the chart's horizontal axis */
   valueColumn: Scalars['String']['output'];
+  /** The highest value the layer's value scale shows, as last set. Null lets the viewer scale to the data */
+  valueMax?: Maybe<Scalars['Float']['output']>;
+  /** The lowest value the layer's value scale shows, as last set. Null lets the viewer scale to the data */
+  valueMin?: Maybe<Scalars['Float']['output']>;
   /** The unit of `valueColumn`, as the table declares it: the chart's horizontal axis. Null when the column declares none */
   valueUnit?: Maybe<Scalars['Unit']['output']>;
   visible: Scalars['Boolean']['output'];
@@ -3654,6 +5360,30 @@ export type DistributionChartLayerPlacementValidityArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
 };
 
+/** Files holding one set of bytes: the same digest and size. What keeping one of them would free is `redundantBytes` */
+export type DuplicateFileGroup = {
+  __typename?: 'DuplicateFileGroup';
+  /** The bytes' digest (`BigFileStore.digest`) */
+  digest: Scalars['String']['output'];
+  /** The files holding these bytes, oldest first */
+  files: Array<File>;
+  /** The bytes stored more than once: the size times the copies past the first */
+  redundantBytes: Scalars['ByteCount']['output'];
+  /** The size of each copy, in bytes */
+  size: Scalars['ByteCount']['output'];
+};
+
+/** Something each of a kind's entities does differently: the column holding each one's own value; RELATES: each one's relations of a type */
+export type EachOwnInput = {
+  /** The column it marks: PEAKS for FLUORESCES, STAIN for STAINS, KINDS for BINDS and BEARS, DATE for EXPIRES, FLOAT for QUANTIFIED. Omitted: `peaks`, `stain`, `binds`, `bears`, `expires_on` or `amount`, declared if the kind has none. Not for RELATES */
+  attribute?: InputMaybe<Scalars['String']['input']>;
+  /** RELATES: the relation type each of its entities relates by, to entities of their own */
+  relation?: InputMaybe<Scalars['ID']['input']>;
+  type: BehaviourType;
+  /** QUANTIFIED: what it is counted in (µl, mg, count), when its column has no unit yet */
+  unit?: InputMaybe<Scalars['String']['input']>;
+};
+
 /** How a viewer eases the camera along the travel into an animation waypoint. */
 export enum Easing {
   /** Start slow, arrive at full speed. Right for the first leg, pulling away from rest. */
@@ -3666,10 +5396,54 @@ export enum Easing {
   Linear = 'LINEAR'
 }
 
+/** The light on one edge of the instrument */
+export type EdgeBeam = {
+  __typename?: 'EdgeBeam';
+  edge: Scalars['ID']['output'];
+  modeHint?: Maybe<Scalars['String']['output']>;
+  polarization?: Maybe<Scalars['String']['output']>;
+  power?: Maybe<Scalars['Power']['output']>;
+  wavelength?: Maybe<Scalars['Length']['output']>;
+};
+
+/** The light on one edge of the instrument */
+export type EdgeBeamInput = {
+  edge: Scalars['ID']['input'];
+  modeHint?: InputMaybe<Scalars['String']['input']>;
+  polarization?: InputMaybe<Scalars['String']['input']>;
+  power?: InputMaybe<Scalars['Power']['input']>;
+  wavelength?: InputMaybe<Scalars['Length']['input']>;
+};
+
+/** The boundary an edge holds inside */
+export type EdgeRegion = {
+  __typename?: 'EdgeRegion';
+  /** The area annotation bounding the edge */
+  annotation?: Maybe<Scalars['ID']['output']>;
+  /** With `mask`: the label whose pixels the edge holds on */
+  label?: Maybe<Scalars['Int']['output']>;
+  /** The label mask bounding the edge */
+  mask?: Maybe<Scalars['ID']['output']>;
+};
+
+/** Elements of which at most one is engaged at a time: a turret, a filter wheel, a slider */
+export type ElementGroup = {
+  __typename?: 'ElementGroup';
+  elements: Array<Scalars['ID']['output']>;
+  name: Scalars['String']['output'];
+};
+
+/** Elements of which at most one is engaged at a time: a turret, a filter wheel, a slider. */
+export type ElementGroupInput = {
+  elements: Array<Scalars['ID']['input']>;
+  name: Scalars['String']['input'];
+};
+
 export enum ElementKind {
   Aperture = 'APERTURE',
   BeamSplitter = 'BEAM_SPLITTER',
   Ccd = 'CCD',
+  Custom = 'CUSTOM',
   Detector = 'DETECTOR',
   Filter = 'FILTER',
   Lamp = 'LAMP',
@@ -3686,6 +5460,577 @@ export enum ElementKind {
   Waveplate = 'WAVEPLATE'
 }
 
+/** How one element of the instrument was set; only the slots its kind reads are ever filled */
+export type ElementState = {
+  __typename?: 'ElementState';
+  angle?: Maybe<Scalars['Angle']['output']>;
+  band?: Maybe<Spectrum>;
+  binning?: Maybe<Scalars['Int']['output']>;
+  correctionCollar?: Maybe<Scalars['Length']['output']>;
+  diameter?: Maybe<Scalars['Length']['output']>;
+  element: Scalars['ID']['output'];
+  engaged?: Maybe<Scalars['Boolean']['output']>;
+  exposure?: Maybe<Scalars['Duration']['output']>;
+  focalLength?: Maybe<Scalars['Length']['output']>;
+  gain?: Maybe<Scalars['Float']['output']>;
+  intensity?: Maybe<Scalars['Float']['output']>;
+  iris?: Maybe<Scalars['Length']['output']>;
+  kind?: Maybe<ElementKind>;
+  offset?: Maybe<Scalars['Float']['output']>;
+  on?: Maybe<Scalars['Boolean']['output']>;
+  open?: Maybe<Scalars['Boolean']['output']>;
+  pose?: Maybe<Pose3D>;
+  power?: Maybe<Scalars['Power']['output']>;
+  rFraction?: Maybe<Scalars['Float']['output']>;
+  repetitionRate?: Maybe<Scalars['Frequency']['output']>;
+  retardance?: Maybe<Scalars['Float']['output']>;
+  settings: Array<Setting>;
+  tiltX?: Maybe<Scalars['Angle']['output']>;
+  tiltY?: Maybe<Scalars['Angle']['output']>;
+  transmission?: Maybe<Scalars['Float']['output']>;
+  transmittance?: Maybe<Scalars['Float']['output']>;
+  voltage?: Maybe<Scalars['ElectricPotential']['output']>;
+  wavelength?: Maybe<Scalars['Length']['output']>;
+};
+
+/** How one element of the instrument was set. Besides `engaged`, `pose` and `settings`, only the slots its kind reads: LASER on/power/wavelength/repetitionRate; LAMP on/intensity; OTHER_SOURCE on/intensity/power/wavelength; SHUTTER open/transmission; DETECTOR exposure/gain/offset/voltage; CCD exposure/gain/offset/binning; OBJECTIVE correctionCollar/iris; LENS focalLength; FILTER band/transmittance; MIRROR tiltX/tiltY; BEAM_SPLITTER rFraction; PINHOLE and APERTURE diameter; POLARIZER angle; WAVEPLATE angle/retardance */
+export type ElementStateInput = {
+  angle?: InputMaybe<Scalars['Angle']['input']>;
+  band?: InputMaybe<SpectrumInput>;
+  binning?: InputMaybe<Scalars['Int']['input']>;
+  correctionCollar?: InputMaybe<Scalars['Length']['input']>;
+  diameter?: InputMaybe<Scalars['Length']['input']>;
+  element: Scalars['ID']['input'];
+  engaged?: InputMaybe<Scalars['Boolean']['input']>;
+  exposure?: InputMaybe<Scalars['Duration']['input']>;
+  focalLength?: InputMaybe<Scalars['Length']['input']>;
+  gain?: InputMaybe<Scalars['Float']['input']>;
+  intensity?: InputMaybe<Scalars['Float']['input']>;
+  iris?: InputMaybe<Scalars['Length']['input']>;
+  offset?: InputMaybe<Scalars['Float']['input']>;
+  on?: InputMaybe<Scalars['Boolean']['input']>;
+  open?: InputMaybe<Scalars['Boolean']['input']>;
+  pose?: InputMaybe<Pose3DInput>;
+  power?: InputMaybe<Scalars['Power']['input']>;
+  rFraction?: InputMaybe<Scalars['Float']['input']>;
+  repetitionRate?: InputMaybe<Scalars['Frequency']['input']>;
+  retardance?: InputMaybe<Scalars['Float']['input']>;
+  settings?: Array<SettingInput>;
+  tiltX?: InputMaybe<Scalars['Angle']['input']>;
+  tiltY?: InputMaybe<Scalars['Angle']['input']>;
+  transmission?: InputMaybe<Scalars['Float']['input']>;
+  transmittance?: InputMaybe<Scalars['Float']['input']>;
+  voltage?: InputMaybe<Scalars['ElectricPotential']['input']>;
+  wavelength?: InputMaybe<Scalars['Length']['input']>;
+};
+
+/** A kind, made on first ask */
+export type EnsureEntityKindInput = {
+  /** What its entities record (genotype, sex); set if it declares none yet */
+  attributes?: InputMaybe<Array<ParameterInput>>;
+  /** What it does (fluoresces, stains, binds, bears, expires, carries); added to what it does */
+  behaviours?: InputMaybe<Array<BehaviourInput>>;
+  /** What its entities are; an existing kind of another is refused */
+  category: KindCategory;
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); added to what it has */
+  identifiers?: InputMaybe<Array<KindIdentifierInput>>;
+  /** One word, unique per organization: `Cell`, `PyramidalCell`, `MAP2` */
+  key: Scalars['String']['input'];
+  label?: InputMaybe<Scalars['String']['input']>;
+  /** Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N' */
+  smiles?: InputMaybe<Scalars['String']['input']>;
+  /** Words it is filed under (`antibody`); added to what it has */
+  tags?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it */
+export type Entity = {
+  __typename?: 'Entity';
+  /** Each change of its attributes, oldest first: who set what, when */
+  attributeHistory: Array<AttributeChange>;
+  /** Its values of what its kind declares; those you are blind to left out */
+  attributes: Scalars['JSON']['output'];
+  /** Whether you see it by code: you are blind to a project it is in */
+  blinded: Scalars['Boolean']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  createdThrough?: Maybe<Task>;
+  creator?: Maybe<User>;
+  creatorClient?: Maybe<Client>;
+  /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
+  descriptors: Scalars['JSON']['output'];
+  /** When it expires: its own day (the column its kind marks), else its kind's; null when its kind does not expire or you are blind to it */
+  expiresOn?: Maybe<Scalars['Date']['output']>;
+  /** Each feature its kind declares, `general` first, with the places that are it (MARKS) and the data about it (MEASURES) */
+  features: Array<EntityFeature>;
+  /** A specimen's main frame: what its other frames align to */
+  frame?: Maybe<CoordinateSystem>;
+  /** A specimen's frames, one per time it was measured; a structure's or reagent's: none */
+  frames: Array<SpecimenFrame>;
+  /** Its participations in procedures and occurrences, in time order; `inherited` adds those of what it is part of */
+  history: Array<Participant>;
+  id: Scalars['ID']['output'];
+  /** Who it is: an IDENTIFIABLE entity's, where the server stores identities, for a custodian (logged); null otherwise */
+  identity?: Maybe<Identity>;
+  kind: EntityKind;
+  /** When it, or a part of it, was last measured (the measurement's start); null when never */
+  lastMeasured?: Maybe<Scalars['DateTime']['output']>;
+  /** The entities it was made from, one event's hop: a slice's brain, a pup's parents, a slide's sections and medium */
+  madeFrom: Array<Entity>;
+  /** The entities made from it, one event's hop: a brain's slices, a pair's pups, a slide its sections are on */
+  madeInto: Array<Entity>;
+  /** What was measured from the data pointing at it (MEASURED derivation edges), and from what was made from that data. Walked on every read, nothing stored; the first 100 pieces of data count */
+  measured: Array<MeasuredNode>;
+  /** Its measurements in time order, current records only; `inherited` adds those of what it is part of, `parts` those of what it is made of */
+  measurements: Array<Event>;
+  /** The data mentioning it: MEASURES (about it) and MARKS (where it is) */
+  mentions: Array<InstanceMention>;
+  /** Its name; its code (S-07) for a user blind to a project it is in */
+  name: Scalars['String']['output'];
+  /** The one thing this is part of */
+  partOf?: Maybe<Entity>;
+  /** The things directly part of this one */
+  parts: Array<Entity>;
+  /** Where it is now; null when it is not stored anywhere */
+  placement?: Maybe<Placement>;
+  /** Where it has been: its placements, newest first, the current one included */
+  placements: Array<Placement>;
+  /** What is planned for it, still to do, soonest first: the next thing to happen to it */
+  planned: Array<PlannedEvent>;
+  /** The projects it was added to (not those it is in through what it is part of) */
+  projects: Array<Project>;
+  /** Withheld while blind */
+  reference?: Maybe<Scalars['String']['output']>;
+  /** Its relations, either end: those from it read by their label, those to it by their inverse. Archived ones are left out */
+  relations: Array<Relation>;
+  /** The nearest thing it is part of that is a SPECIMEN: the slice a cell lies in; null when none */
+  sample?: Maybe<Entity>;
+  /** Scalars about it: measuring it, or computed one hop from data that measures or marks it */
+  scalars: Array<ScalarDataset>;
+  /** (a QUANTIFIED kind) how much is probably left: its last stock check, else its starting amount, less the uses recorded since; null, it is not counted */
+  stock?: Maybe<Stock>;
+  /** Its stock checks, newest first */
+  stockChecks: Array<StockCheck>;
+  /** The outermost thing it is part of: the animal a slice was cut from; null when none */
+  subject?: Maybe<Entity>;
+  /** The attributes you are blind to: kept from you by a project it is in */
+  withheldAttributes: Array<Scalars['String']['output']>;
+};
+
+
+/** One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it */
+export type EntityHistoryArgs = {
+  inherited?: Scalars['Boolean']['input'];
+};
+
+
+/** One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it */
+export type EntityMeasurementsArgs = {
+  inherited?: Scalars['Boolean']['input'];
+  parts?: Scalars['Boolean']['input'];
+};
+
+
+/** One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it */
+export type EntityMentionsArgs = {
+  feature?: InputMaybe<Scalars['String']['input']>;
+  verb?: InputMaybe<InstanceVerb>;
+};
+
+
+/** One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it */
+export type EntityPartsArgs = {
+  filters?: InputMaybe<EntityFilter>;
+  ordering?: Array<EntityOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+/** One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it */
+export type EntityProjectsArgs = {
+  filters?: InputMaybe<ProjectFilter>;
+  ordering?: Array<ProjectOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+/** One thing in the world: an animal, a slice, a cell, a reagent lot. Data mentions it; protocol events happen to it */
+export type EntityScalarsArgs = {
+  key?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A dataset of an entity's tree, as an atlas sees it */
+export type EntityAtlasData = {
+  __typename?: 'EntityAtlasData';
+  dataset: ArrayDataset;
+  /** The structure indices it claims in this atlas (lit in the scene, with everything below them) */
+  indices: Array<Scalars['Int']['output']>;
+  /** It has an edge into the atlas frame, so it is drawn in place; else only its regions are lit */
+  placed: Scalars['Boolean']['output'];
+};
+
+/** An entity in its atlas: the scene, and what each of its datasets says there */
+export type EntityAtlasView = {
+  __typename?: 'EntityAtlasView';
+  atlas: Atlas;
+  data: Array<EntityAtlasData>;
+  /** Unsaved: the template, the annotation with claimed regions lit, and placed data */
+  scene: Scene;
+};
+
+/** One feature of an entity: the places that are it, and the data about it */
+export type EntityFeature = {
+  __typename?: 'EntityFeature';
+  feature: KindFeature;
+  /** The shapes and mask labels that are it */
+  marks: Array<InstanceMention>;
+  /** The data said to be about it */
+  measures: Array<InstanceMention>;
+};
+
+export type EntityFilter = {
+  AND?: InputMaybe<EntityFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<EntityFilter>;
+  OR?: InputMaybe<EntityFilter>;
+  /** Only entities a role admitting this can take: what recording an event offers for it */
+  admittedBy?: InputMaybe<AdmittedByInput>;
+  /** Only what these entities (their ids) were made from, event after event: a slide's sections, their brains, the mice. Not the entities themselves */
+  ancestorsOf?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only entities bearing this kind (its id), as their kind does or each its own: the mice with a YFP reporter */
+  bears?: InputMaybe<Scalars['ID']['input']>;
+  /** Only entities carrying this kind (its id): of it, or bearing it through any chain of BEARS, as their kind does or each its own -- the lots that put Alexa 488 on a slice. A column you are blind to counts for nothing */
+  carries?: InputMaybe<Scalars['ID']['input']>;
+  /** Only entities whose kind is of these categories */
+  category?: InputMaybe<Array<KindCategory>>;
+  /** Filter for items created after this datetime */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter for items created before this datetime */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
+  /** Only what was made from these entities (their ids), event after event: the slices of a mouse's brain, the slides they went onto, a pair's grandchildren. Not the entities themselves */
+  descendedFrom?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only entities expiring on or before this date (their kind EXPIRES, on one day or each its own): the lots to use up or reorder */
+  expiresBefore?: InputMaybe<Scalars['Date']['input']>;
+  /** Only entities holding each of these attribute values */
+  has?: InputMaybe<Array<HasAttributeInput>>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Only people by who they are (a custodian, where identities are stored; logged) */
+  identity?: InputMaybe<IdentitySearchInput>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only the subjects a project's group sorted in */
+  inGroup?: InputMaybe<InGroupInput>;
+  /** True: only entities part of a SPECIMEN, at any depth; false: only those part of none (with `category: [STRUCTURE]`, the structures nobody said a sample of) */
+  inSample?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Only entities of this kind (its id) */
+  kind?: InputMaybe<Scalars['ID']['input']>;
+  /** Only entities of this kind (its key) */
+  kindKey?: InputMaybe<Scalars['String']['input']>;
+  /** Only entities of one of these kinds (their ids); empty, any */
+  kinds?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only entities marked by a shape of this annotation collection */
+  markedIn?: InputMaybe<Scalars['ID']['input']>;
+  /** True: only entities measured, themselves or a part of them (a mouse whose slice was imaged). False: only those never measured */
+  measured?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Only entities measured (themselves or a part) by a measurement that started at or after this; with `measuredBefore`, inside both */
+  measuredAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only entities measured (themselves or a part) by a measurement that started at or before this */
+  measuredBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only entities measured by data of this array dataset (any of its anchors) */
+  measuredIn?: InputMaybe<Scalars['ID']['input']>;
+  name?: InputMaybe<StrFilterLookup>;
+  /** Filter by the creator's subject ID */
+  owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Only the parts of this entity, transitively (not the entity itself) */
+  partOf?: InputMaybe<PartOfInput>;
+  /** Only the entities of a project */
+  project?: InputMaybe<InProjectInput>;
+  reference?: InputMaybe<StrFilterLookup>;
+  /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
+  requires?: InputMaybe<Array<DescriptorConstraintInput>>;
+  /** Search by name (case-insensitive substring) */
+  search?: InputMaybe<Scalars['String']['input']>;
+  /** True: only entities stored somewhere now. False: only those nobody has put away */
+  stored?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Only entities in this storage now; with `deep`, also those in the storages below it */
+  storedIn?: InputMaybe<StoredInInput>;
+  /** Only entities that underwent a protocol */
+  underwent?: InputMaybe<UnderwentInput>;
+  /** Only these entities (their ids) or their parts, transitively: a mouse and its slices and their cells. Empty, any */
+  withinEntities?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only entities of one of these kinds (their ids), or part of one that is, transitively: a cell of a brain slice counts as the slice's, the slice as its mouse's. Empty, any */
+  withinKinds?: InputMaybe<Array<Scalars['ID']['input']>>;
+};
+
+/** Entities, events and the data about them, around a start: `entityGraph` */
+export type EntityGraph = {
+  __typename?: 'EntityGraph';
+  /** Every edge between two of `nodes`; an unfold's may end at a node it was told to `exclude` */
+  edges: Array<EntityGraphEdge>;
+  nodes: Array<EntityGraphNode>;
+  /** The start's node keys: a project's members, the nodes unfolded */
+  roots: Array<Scalars['ID']['output']>;
+  /** Whether the walk stopped at `limit` */
+  truncated: Scalars['Boolean']['output'];
+};
+
+/** One link in an entity graph */
+export type EntityGraphEdge = {
+  __typename?: 'EntityGraphEdge';
+  /** (PARTICIPATES) How the role takes part */
+  direction?: Maybe<RoleDirection>;
+  /** (CONTINUES) The entity whose life it is */
+  entity?: Maybe<Scalars['ID']['output']>;
+  /** (RELATION) The event that shows it; (MENTIONS) the measurement that acquired it; (MADE_FROM) the event that made it */
+  event?: Maybe<Scalars['ID']['output']>;
+  /** (RELATION) How the target reads it; null when it reads the same both ways */
+  inverseLabel?: Maybe<Scalars['String']['output']>;
+  key: Scalars['ID']['output'];
+  kind: EntityGraphEdgeKind;
+  /** (RELATION) How the source relates */
+  label?: Maybe<Scalars['String']['output']>;
+  /** (RELATION) Its type */
+  relationType?: Maybe<Scalars['ID']['output']>;
+  /** (PARTICIPATES) The role */
+  role?: Maybe<Scalars['String']['output']>;
+  /** A node key: the part, the relation's source, the participant, the entity mentioned, the earlier event */
+  source: Scalars['ID']['output'];
+  /** (RELATION) The source's feature it starts at; (MENTIONS) the feature mentioned */
+  sourceFeature?: Maybe<Scalars['String']['output']>;
+  /** (MADE_FROM) the role of what it was made from; `role` is the made thing's */
+  sourceRole?: Maybe<Scalars['String']['output']>;
+  /** A node key: the whole, the relation's target, the event, the data, the next event */
+  target: Scalars['ID']['output'];
+  /** (RELATION) The target's feature it ends at */
+  targetFeature?: Maybe<Scalars['String']['output']>;
+  /** (MENTIONS) MEASURES or MARKS */
+  verb?: Maybe<InstanceVerb>;
+};
+
+/** What an entity graph edge says: PART_OF (part to whole), RELATION (source to target), PARTICIPATES (entity to event), MENTIONS (entity to the data about it), MADE_FROM (what an event made to what it was made from: a slice to its brain, a pup to its parents), CONTINUES (one event of an entity's life to its next; only when asked for in `include`) */
+export enum EntityGraphEdgeKind {
+  Continues = 'CONTINUES',
+  MadeFrom = 'MADE_FROM',
+  Mentions = 'MENTIONS',
+  Participates = 'PARTICIPATES',
+  PartOf = 'PART_OF',
+  Relation = 'RELATION'
+}
+
+/** Which events a walk goes through: participations, MADE_FROM and mentions of other events are left out */
+export type EntityGraphEventFilter = {
+  categories?: InputMaybe<Array<EventCategory>>;
+  /** Only events from then on (an event without a start, by when it was recorded) */
+  from?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only events before then */
+  to?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
+/** Which way PART_OF and MADE_FROM are followed: DOWN (its parts, what was made from it: its lifetime on), UP (what it is part of and made from), BOTH */
+export enum EntityGraphLineage {
+  Both = 'BOTH',
+  Down = 'DOWN',
+  Up = 'UP'
+}
+
+/** How many neighbours of one edge kind a node has that are not drawn */
+export type EntityGraphMore = {
+  __typename?: 'EntityGraphMore';
+  count: Scalars['Int']['output'];
+  kind: EntityGraphEdgeKind;
+};
+
+/** One entity, event or piece of data in an entity graph */
+export type EntityGraphNode = {
+  __typename?: 'EntityGraphNode';
+  /** (EVENT) What happened */
+  category?: Maybe<EventCategory>;
+  /** (ENTITY) Shown by its code: you are blind to a project it is in */
+  coded: Scalars['Boolean']['output'];
+  /** Hops from the nearest root */
+  depth: Scalars['Int']['output'];
+  /** (EVENT) When it ended */
+  end?: Maybe<Scalars['DateTime']['output']>;
+  /** (ENTITY) Its kind */
+  entityKind?: Maybe<EntityKind>;
+  /** Whether a neighbour of it is left out (by depth, `fanout` or `limit`): unfold it to continue. Never for data: walk on with `lineage` */
+  hasMore: Scalars['Boolean']['output'];
+  id: Scalars['ID']['output'];
+  /** `entity:<id>`, `event:<id>`, or a data node's `lineage` key (`dataset:<id>`): what edges name */
+  key: Scalars['ID']['output'];
+  kind: EntityGraphNodeKind;
+  /** (DATA) Its kind, as `lineage(start:)` takes it */
+  lineageKind?: Maybe<LineageNodeKind>;
+  /** (has more) how many of each edge kind are left out: `+12 PARTICIPATES` */
+  more: Array<EntityGraphMore>;
+  /** Its name; a coded entity's code */
+  name: Scalars['String']['output'];
+  /** (EVENT) The protocol it followed: its name, its symbol */
+  protocol?: Maybe<Protocol>;
+  /** (EVENT) The setup it happened on */
+  setup?: Maybe<Scalars['ID']['output']>;
+  /** (EVENT) Its setup's name: the vibratome, the confocal */
+  setupName?: Maybe<Scalars['String']['output']>;
+  /** (EVENT) When it began */
+  start?: Maybe<Scalars['DateTime']['output']>;
+};
+
+/** What an entity graph node is: a thing, an event, or data (walk on with `lineage`) */
+export enum EntityGraphNodeKind {
+  Data = 'DATA',
+  Entity = 'ENTITY',
+  Event = 'EVENT'
+}
+
+/** Which partners a walk reaches: the participants an event leads to, and the other end of a MADE_FROM. Every set field must hold */
+export type EntityGraphPartnerFilter = {
+  /** Only entities of kinds of these categories */
+  categories?: InputMaybe<Array<KindCategory>>;
+  /** Only so: THROUGH and OUT leave out the reagents put in */
+  directions?: InputMaybe<Array<RoleDirection>>;
+  /** Only entities of these kinds */
+  kinds?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only in these roles: `primary`, `slice` */
+  roles?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** What an entity graph starts from */
+export type EntityGraphRootInput = {
+  /** Its ID; a project starts from its members */
+  id: Scalars['ID']['input'];
+  kind: EntityGraphRootKind;
+};
+
+/** What an entity graph starts from */
+export enum EntityGraphRootKind {
+  Entity = 'ENTITY',
+  Event = 'EVENT',
+  Project = 'PROJECT'
+}
+
+/** A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents */
+export type EntityKind = {
+  __typename?: 'EntityKind';
+  /** Columns taken away: hidden, their values kept on its entities; declared again, restored. An admin deletes one for good */
+  archivedAttributes: Array<Parameter>;
+  /** Relations its entities keep of types it no longer relates by: hidden, kept; related by again, shown. An admin deletes them for good */
+  archivedRelations: Array<ArchivedRelation>;
+  /** What its entities record: genotype, sex */
+  attributes: Array<Parameter>;
+  /** What it bears covalently (its BEARS behaviours): a conjugate's dye, an antibody's IgG */
+  bears: Array<EntityKind>;
+  /** What it does: fluoresces, stains, binds a kind, bears a kind (channel labelling walks these); expires, carries (fields of its entities) */
+  behaviours: Array<KindBehaviour>;
+  /** What it binds by affinity (its BINDS behaviours): an antigen, a species' IgG, DNA */
+  binds: Array<EntityKind>;
+  category: KindCategory;
+  /** The structure kinds its things may hold, as declared (walked through them when offering features) */
+  contains: Array<EntityKind>;
+  /** SUGGESTION: what it contains is offered first. RULE: nothing else may be part of its things */
+  containsMode: RuleMode;
+  createdAt: Scalars['DateTime']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
+  descriptors: Scalars['JSON']['output'];
+  /** How many entities of it there are (trashed ones not counted) */
+  entityCount: Scalars['Int']['output'];
+  /** Its features, `general` (the whole thing) first: the parts a link names, `soma`, `ais.start` */
+  features: Array<KindFeature>;
+  /** Whether it fluoresces: a channel can detect it */
+  fluoresces: Scalars['Boolean']['output'];
+  id: Scalars['ID']['output'];
+  /** Its entries in public databases: PubChem, UniProt, FPbase, Antibody Registry */
+  identifiers: Array<KindIdentifier>;
+  key: Scalars['String']['output'];
+  label: Scalars['String']['output'];
+  /** Whether data may MEASURE its entities: a SPECIMEN. Others are MARKED in their specimen's data */
+  measurable: Scalars['Boolean']['output'];
+  /** Its default measures: what a project's readout of it starts from */
+  measures: Array<ReadoutMeasure>;
+  /** Its class mentions: channels showing it, shapes and mask labels classified as one */
+  mentions: Array<ClassMention>;
+  /** Whether you pinned it to your home */
+  pinned: Scalars['Boolean']['output'];
+  /** Its structure as SMILES, for a small molecule; formula and weight follow from it */
+  smiles?: Maybe<Scalars['String']['output']>;
+  /** Whether it stains: a transmitted-light channel shows it */
+  stains: Scalars['Boolean']['output'];
+  /** What it is drawn as; null: drawn by its name or category */
+  symbol?: Maybe<KindSymbol>;
+  /** The words it is filed under (`antibody`, `virus`): a protocol role can admit every kind carrying one */
+  tags: Array<Scalars['String']['output']>;
+};
+
+
+/** A kind of thing (Animal, Cell, Nucleus, MAP2). Flat: kinds have no parents */
+export type EntityKindMentionsArgs = {
+  feature?: InputMaybe<Scalars['String']['input']>;
+  verb?: InputMaybe<ClassVerb>;
+};
+
+export type EntityKindFilter = {
+  AND?: InputMaybe<EntityKindFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<EntityKindFilter>;
+  OR?: InputMaybe<EntityKindFilter>;
+  /** Only kinds carrying this kind (its id): it, or bearing it through any chain of BEARS -- every conjugate with Alexa 488 on it */
+  carries?: InputMaybe<Scalars['ID']['input']>;
+  /** Only kinds of these categories */
+  category?: InputMaybe<Array<KindCategory>>;
+  /** Filter for items created after this datetime */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter for items created before this datetime */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only kinds that fluoresce (or, false, that do not): what a channel can detect */
+  fluorophore?: InputMaybe<Scalars['Boolean']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Only kinds naming this database entry (PubChem CID, UniProt accession, ...) */
+  identifier?: InputMaybe<KindIdentifierInput>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  key?: InputMaybe<StrFilterLookup>;
+  /** Only kinds that can be ordered (or, false, that cannot): what has a vendor's offer */
+  orderable?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter by the creator's subject ID */
+  owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by whether the current user has pinned the item */
+  pinned?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
+  requires?: InputMaybe<Array<DescriptorConstraintInput>>;
+  /** Search key and label (case-insensitive substring) */
+  search?: InputMaybe<Scalars['String']['input']>;
+  /** Only kinds that stain (or, false, that do not): what transmitted light shows */
+  stain?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Only kinds carrying one of these tags */
+  tags?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+export type EntityKindOrder =
+  { createdAt: Ordering; key?: never; label?: never; }
+  |  { createdAt?: never; key: Ordering; label?: never; }
+  |  { createdAt?: never; key?: never; label: Ordering; };
+
+export type EntityOrder =
+  /** By the value it holds under `key`, as its kind declares it: a number as a number, a DATE as a date, a CHOICE in the order of its choices, other text by collation. Unset, archived or withheld values sort as null */
+  { attribute: AttributeOrder; createdAt?: never; expiresOn?: never; id?: never; lastMeasured?: never; name?: never; partOf?: never; reference?: never; }
+  |  { attribute?: never; createdAt: Ordering; expiresOn?: never; id?: never; lastMeasured?: never; name?: never; partOf?: never; reference?: never; }
+  |  /** When it expires: its own day, else its kind's */
+  { attribute?: never; createdAt?: never; expiresOn: Ordering; id?: never; lastMeasured?: never; name?: never; partOf?: never; reference?: never; }
+  |  { attribute?: never; createdAt?: never; expiresOn?: never; id: Ordering; lastMeasured?: never; name?: never; partOf?: never; reference?: never; }
+  |  /** By when it, or a part of it, was last measured; never measured last either way */
+  { attribute?: never; createdAt?: never; expiresOn?: never; id?: never; lastMeasured: Ordering; name?: never; partOf?: never; reference?: never; }
+  |  { attribute?: never; createdAt?: never; expiresOn?: never; id?: never; lastMeasured?: never; name: Ordering; partOf?: never; reference?: never; }
+  |  /** By the name of what it is part of */
+  { attribute?: never; createdAt?: never; expiresOn?: never; id?: never; lastMeasured?: never; name?: never; partOf: Ordering; reference?: never; }
+  |  { attribute?: never; createdAt?: never; expiresOn?: never; id?: never; lastMeasured?: never; name?: never; partOf?: never; reference: Ordering; };
+
+/** Forget who an entity is; it and its data stay, pseudonymous */
+export type EraseIdentityInput = {
+  entity: Scalars['ID']['input'];
+};
+
 /** Euler angles for 3D orientation */
 export type Euler = {
   __typename?: 'Euler';
@@ -3699,6 +6044,139 @@ export type EulerInput = {
   rx?: InputMaybe<Scalars['Float']['input']>;
   ry?: InputMaybe<Scalars['Float']['input']>;
   rz?: InputMaybe<Scalars['Float']['input']>;
+};
+
+/** One thing that happened: a protocol done (PROCEDURE, with its participants), data acquired (MEASUREMENT, its `measured` data), or something no one did (OCCURRENCE: a birth, a death). Edited in place: `versions` and `participantChanges` keep what it was */
+export type Event = {
+  __typename?: 'Event';
+  category: EventCategory;
+  createdAt: Scalars['DateTime']['output'];
+  createdThrough?: Maybe<Task>;
+  creator?: Maybe<User>;
+  /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
+  descriptors: Scalars['JSON']['output'];
+  end?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['ID']['output'];
+  /** (MEASUREMENT) The data it acquired, of what and where: its MEASURES mentions */
+  measured: Array<InstanceMention>;
+  /** What it was: Head CT, Death; null, its protocol's name */
+  name?: Maybe<Scalars['String']['output']>;
+  note?: Maybe<Scalars['String']['output']>;
+  /** Its parameter values, keyed as the protocol declares them; empty for a user blind to what was used */
+  parameters: Scalars['JSON']['output'];
+  /** Each participant added, changed or taken off, oldest first; withheld roles left out for a user blind to them */
+  participantChanges: Array<ParticipantChange>;
+  /** Who took part, in which role (never in a measurement); IN roles withheld from a user blind to what was used */
+  participants: Array<Participant>;
+  /** The recipe it followed: a procedure always has one, an occurrence never */
+  protocol?: Maybe<Protocol>;
+  /** The version of its protocol it followed, pinned when it was recorded */
+  protocolVersion?: Maybe<ProtocolVersion>;
+  /** One up per edit: send it with an edit, which is refused if it moved */
+  revision: Scalars['Int']['output'];
+  /** The machine it happened on: the vibratome, the confocal */
+  setup?: Maybe<Setup>;
+  /** When it began; null when no one knows */
+  start?: Maybe<Scalars['DateTime']['output']>;
+  /** Every version, oldest first: who saved what, when; parameters empty for a user blind to what was used */
+  versions: Array<EventVersion>;
+  /** Whether you see it without what was used: you are blind to its protocol in a project */
+  withheld: Scalars['Boolean']['output'];
+};
+
+export enum EventCategory {
+  Measurement = 'MEASUREMENT',
+  Occurrence = 'OCCURRENCE',
+  Procedure = 'PROCEDURE'
+}
+
+export type EventFilter = {
+  AND?: InputMaybe<EventFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<EventFilter>;
+  OR?: InputMaybe<EventFilter>;
+  /** Only events that started at or after this */
+  after?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only events that started at or before this */
+  before?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only events of these categories */
+  category?: InputMaybe<Array<EventCategory>>;
+  /** Filter for items created after this datetime */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter for items created before this datetime */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only events this entity took part in, and measurements of it or anything it is made of */
+  entity?: InputMaybe<Scalars['ID']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Filter by the creator's subject ID */
+  owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Only events of a project's entities, their parts, and what its members are part of; and measurements of its entities and their parts */
+  project?: InputMaybe<Scalars['ID']['input']>;
+  /** Only events of this protocol, whichever version they followed */
+  protocol?: InputMaybe<Scalars['ID']['input']>;
+  /** Only events that followed this version (a `ProtocolVersion` id) */
+  protocolVersion?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
+  requires?: InputMaybe<Array<DescriptorConstraintInput>>;
+  /** Search its name and its protocol's (case-insensitive substring) */
+  search?: InputMaybe<Scalars['String']['input']>;
+  /** Only events on a setup of this category: 'vibratome', 'confocal' */
+  setupCategory?: InputMaybe<Scalars['String']['input']>;
+  /** Only events on one of these setups (their ids) */
+  setups?: InputMaybe<Array<Scalars['ID']['input']>>;
+};
+
+export type EventOrder =
+  { createdAt: Ordering; start?: never; }
+  |  { createdAt?: never; start: Ordering; };
+
+/** Whom a rule picks: who took part in a protocol's events (in a role, with a value, alongside a kind or an entity, in a time window), and who holds `has` */
+export type EventRule = {
+  __typename?: 'EventRule';
+  after?: Maybe<Scalars['DateTime']['output']>;
+  before?: Maybe<Scalars['DateTime']['output']>;
+  /** Attributes its entities hold: genotype = KO */
+  has: Array<AttributeCondition>;
+  /** Null: the rule picks by `has` alone */
+  protocol?: Maybe<Scalars['ID']['output']>;
+  role?: Maybe<Scalars['String']['output']>;
+  where: Array<RuleCondition>;
+  /** Another participant of that event is this entity (a lot) */
+  withEntity?: Maybe<Scalars['ID']['output']>;
+  /** Another participant of that event is of this kind (a reagent's) */
+  withKind?: Maybe<EntityKind>;
+};
+
+/** Whom: who took part in a protocol's events (in a role, with values, alongside a kind or an entity, in a time window), and who holds `has`; a protocol, `has`, or both */
+export type EventRuleInput = {
+  after?: InputMaybe<Scalars['DateTime']['input']>;
+  before?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Attributes they hold: genotype = KO */
+  has?: InputMaybe<Array<AttributeConditionInput>>;
+  protocol?: InputMaybe<Scalars['ID']['input']>;
+  role?: InputMaybe<Scalars['String']['input']>;
+  where?: InputMaybe<Array<RuleConditionInput>>;
+  /** Another participant is this entity (a lot) */
+  withEntity?: InputMaybe<Scalars['ID']['input']>;
+  /** Another participant is of this kind (its id): a reagent's */
+  withKind?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** An event or a measurement as it read after one save: who saved what, when */
+export type EventVersion = {
+  __typename?: 'EventVersion';
+  change: ChangeKind;
+  client?: Maybe<Client>;
+  date: Scalars['DateTime']['output'];
+  end?: Maybe<Scalars['DateTime']['output']>;
+  note?: Maybe<Scalars['String']['output']>;
+  parameters: Scalars['JSON']['output'];
+  revision: Scalars['Int']['output'];
+  start?: Maybe<Scalars['DateTime']['output']>;
+  task?: Maybe<Task>;
+  user?: Maybe<User>;
 };
 
 /** The container this file was written from, as a discriminated union: `kind` selects which sort of container is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "ExportOfInput")` say which field each kind reads. Direction is always this file -> the data it was written from */
@@ -3764,9 +6242,15 @@ export type FabriksStore = {
   /** The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this */
   maxBytes?: Maybe<Scalars['ByteCount']['output']>;
   path: Scalars['String']['output'];
+  /** The tier its bytes are in now; differs from `tier` while a move is pending */
+  placedTier: StorageTier;
   /** How many bytes this store actually holds, measured when its upload was finished. Null while unfinished, or for stores written before this was recorded */
   sizeBytes?: Maybe<Scalars['ByteCount']['output']>;
   specVersion?: Maybe<Scalars['String']['output']>;
+  /** Until when a thawed copy of archived bytes is readable */
+  thawedUntil?: Maybe<Scalars['DateTime']['output']>;
+  /** The tier this store should be in */
+  tier: StorageTier;
 };
 
 /** Temporary S3 credentials for uploading a fabriks store. Scoped to the prefix and permitted to read back and delete inside it, because the tree is written incrementally and its manifest lands last. */
@@ -3786,6 +6270,82 @@ export type FabriksUploadGrant = {
   store: Scalars['String']['output'];
   uploadContentType?: Maybe<Scalars['String']['output']>;
   uploadFileName: Scalars['String']['output'];
+};
+
+/** How many places may be one entity's feature: ONE (a start, a soma) or MANY (widths, puncta) */
+export enum FeatureCardinality {
+  Many = 'MANY',
+  One = 'ONE'
+}
+
+/** One condition: the thing underwent the protocol (any version), or is part of one that did, in an event applying one of the kinds */
+export type FeatureCondition = {
+  __typename?: 'FeatureCondition';
+  /** Reagent kinds the event applied, any of them; empty, any */
+  appliedKinds: Array<EntityKind>;
+  /** The protocol; null, any procedure */
+  protocol?: Maybe<Protocol>;
+};
+
+/** One condition: the thing underwent the protocol (any version), or is part of one that did, in an event applying one of the kinds */
+export type FeatureConditionInput = {
+  /** Reagent kinds the event applied, any of them (anti-AnkG, anti-βIV-spectrin); left out, any */
+  appliedKinds?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** The protocol; left out, any procedure */
+  protocol?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** What may be a feature: a structure (`@mikro/annotation`), and what its descriptors must say */
+export type FeatureLinkable = {
+  __typename?: 'FeatureLinkable';
+  identifier: Scalars['String']['output'];
+  requires: Array<FeatureRequirement>;
+};
+
+/** What may be a feature: a structure identifier and, for one of mikro's own, what its descriptors must say */
+export type FeatureLinkableInput = {
+  /** `@mikro/annotation`, `@mikro/masklabel`, `@mikro/arraydataset`, or another service's (`@elektro/trace`) */
+  identifier: Scalars['String']['input'];
+  /** What its descriptors must say, as a port's `requires`: `@mikro/annotation_kind` IN [POINT]. Only mikro's own structures take any */
+  requires?: InputMaybe<Array<DescriptorConstraintInput>>;
+};
+
+/** One feature of one thing a place may link to: `soma` of Neuron 7 */
+export type FeatureOption = {
+  __typename?: 'FeatureOption';
+  /** Its kind, why it is offered first (linked here, linked lately, made around the acquisition), and what the feature is */
+  description?: Maybe<Scalars['String']['output']>;
+  entity: Scalars['ID']['output'];
+  feature: Scalars['String']['output'];
+  /** Its kind's label */
+  group: Scalars['String']['output'];
+  /** `soma of Neuron 7`; the thing's name for the whole of it */
+  label: Scalars['String']['output'];
+  /** `<entity id>:<feature key>`, as `values` takes it back */
+  value: Scalars['String']['output'];
+};
+
+/** One constraint a linkable's descriptors meet, as a rekuest port states its `requires` */
+export type FeatureRequirement = {
+  __typename?: 'FeatureRequirement';
+  key: Scalars['String']['output'];
+  operator: DescriptorOperator;
+  value?: Maybe<Scalars['JSON']['output']>;
+};
+
+/** When a feature is offered: its conditions, OR'd */
+export type FeatureWhen = {
+  __typename?: 'FeatureWhen';
+  conditions: Array<FeatureCondition>;
+  /** SUGGESTION: offered first where it holds. RULE: only there, and refused elsewhere */
+  mode: RuleMode;
+};
+
+/** When a feature is offered: its conditions, OR'd, as a suggestion or a rule */
+export type FeatureWhenInput = {
+  conditions: Array<FeatureConditionInput>;
+  /** SUGGESTION: offered first where it holds. RULE: offered only there, and marking it elsewhere is refused */
+  mode?: RuleMode;
 };
 
 /** The array a FIELD part reads: a times array, a warp field, a label mask whose pixels are the ids of a table's rows. The array is read at a fractional position by linear interpolation of its sample centres, so a pyramid level's fractional index is still a position */
@@ -3818,18 +6378,28 @@ export type FieldPart = {
 /** A file in its original format (e.g. a microscopy vendor file), stored in a BigFileStore. Files are the raw bytes that array datasets, table datasets and mesh collections are converted from. */
 export type File = {
   __typename?: 'File';
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The content type of the file */
   contentType?: Maybe<Scalars['String']['output']>;
+  /** When this file was registered */
+  createdAt: Scalars['DateTime']['output'];
   /** The task this file was created through, if any */
   createdThrough?: Maybe<Task>;
   /** The assigner of the creating task, if any */
   createdThroughBy?: Maybe<User>;
   /** The user who created this file */
   creator: User;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The containers converted out of this file: the datasets a converter wrote from it, one per series. **Not a derivation** -- a file has no coordinate system, so these links claim no geometry and place nothing; they say only that this file's bytes and that data are the same thing */
   derivedContainers: Array<FileLink>;
+  /** How many containers `derivedContainers` lists, optionally of one kind: a count for a tile, without loading the links */
+  derivedContainersCount: Scalars['Int']['output'];
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
   descriptors: Scalars['JSON']['output'];
+  /** The other files of this organization holding the same bytes: the same store, or one whose `digest` and size are this file's. Empty while this file's digest is owed (`store.digest` is null), and read only -- nothing is merged; both files stand until someone deletes one */
+  duplicates: Array<File>;
   /** The containers this file was written from: the dataset exported to OME-TIFF, the mesh collection written to STL. The mirror of `derivedContainers` */
   exportedFrom: Array<FileLink>;
   /** The folder this file is filed in, or null once its folder was deleted (deleting a folder unfiles what is in it and destroys nothing). Organisational only: it says where a user keeps the file, nothing about its contents */
@@ -3849,6 +6419,13 @@ export type File = {
 /** A file in its original format (e.g. a microscopy vendor file), stored in a BigFileStore. Files are the raw bytes that array datasets, table datasets and mesh collections are converted from. */
 export type FileDerivedContainersArgs = {
   filters?: InputMaybe<FileLinkFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+/** A file in its original format (e.g. a microscopy vendor file), stored in a BigFileStore. Files are the raw bytes that array datasets, table datasets and mesh collections are converted from. */
+export type FileDerivedContainersCountArgs = {
+  kind?: InputMaybe<FileLinkContainerKind>;
 };
 
 
@@ -3894,6 +6471,12 @@ export type FileFilter = {
   createdThroughBy?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the rekuest task id the item was created through */
   createdThroughTask?: InputMaybe<Scalars['String']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
+  /** Filter for files that share their bytes (`store.digest` and size) with another file of the organization (`true`), or with none (`false`). A file whose digest is still owed shares with none */
+  duplicated?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter to the files written out of this container -- the OME-TIFF a dataset was exported to. The opposite direction from `sourceOf` */
   exportedFrom?: InputMaybe<FileLinkContainerRef>;
   /** Filter by file extension, case-insensitively and with the leading dot optional: `czi`, `.czi` and `CZI` are the same request, and `ome.tiff` matches only the double extension. A normalizing convenience over `name: {iEndsWith: ".czi"}`, which is still there if you want the raw lookup */
@@ -3909,6 +6492,8 @@ export type FileFilter = {
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to the files linked to this container in *either* direction: read into it or written out of it. Use `sourceOf` or `exportedFrom` when the direction matters */
   linkedTo?: InputMaybe<FileLinkContainerRef>;
   /** Filter to the files holding one sort of thing. Derived from the extension at query time and stored nowhere -- see `FileMimeGroup`, which explains why this reads the name rather than `contentType`. A curated list, so treat it as a picker convenience and filter on `name` or `contentType` when you need an exact answer */
@@ -3936,6 +6521,8 @@ export type FileFilter = {
 /** A file and a container holding the same data, and which of the two was made from the other. **Not a derivation**: `derivedFrom` states how one space maps into another, and a file has no space, so this claims no geometry and no placement -- only that these bytes and this data are the same thing */
 export type FileLink = {
   __typename?: 'FileLink';
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The data side of the link. Exactly one container is set on a link, and this is it */
   container: FileLinkContainer;
   createdAt: Scalars['DateTime']['output'];
@@ -3945,6 +6532,8 @@ export type FileLink = {
   createdThroughBy?: Maybe<User>;
   /** The user who recorded this link */
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** Which side was made from the other: SOURCE when the container was produced from the file (an ingest), RENDITION when the file was written from the container (an export) */
   direction: FileLinkDirection;
   /** The file side of the link */
@@ -4004,6 +6593,8 @@ export type FileLinkFilter = {
   OR?: InputMaybe<FileLinkFilter>;
   /** Filter by the sub of the user that assigned the creating task */
   assignedBy?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the sort of container the link names: only the array datasets, only the tables, and so on */
+  containerKind?: InputMaybe<FileLinkContainerKind>;
   /** Filter for items created after this datetime */
   createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
   /** Filter for items created before this datetime */
@@ -4014,12 +6605,18 @@ export type FileLinkFilter = {
   createdThroughBy?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the rekuest task id the item was created through */
   createdThroughTask?: InputMaybe<Scalars['String']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   direction?: InputMaybe<FileLinkDirection>;
   /** Filter by the file side of the link */
   file?: InputMaybe<Scalars['ID']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
@@ -4132,6 +6729,12 @@ export type FilterByOption = {
 /** A filter */
 export type FilterElement = OpticalElement & {
   __typename?: 'FilterElement';
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
+  description?: Maybe<Scalars['String']['output']>;
+  filterKind?: Maybe<FilterKind>;
   id: Scalars['ID']['output'];
   /** Element kind */
   kind: ElementKind;
@@ -4139,25 +6742,33 @@ export type FilterElement = OpticalElement & {
   label: Scalars['String']['output'];
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   serialNumber?: Maybe<Scalars['String']['output']>;
+  surfaces: Array<OpticalSurface>;
+  transmittance?: Maybe<Scalars['Float']['output']>;
 };
 
 /** The fields a FILTER element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type FilterElementInput = {
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
   description?: InputMaybe<Scalars['String']['input']>;
   filterKind?: InputMaybe<FilterKind>;
-  id?: InputMaybe<Scalars['ID']['input']>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
   serialNumber?: InputMaybe<Scalars['String']['input']>;
+  surfaces?: InputMaybe<Array<OpticalSurfaceInput>>;
   transmittance?: InputMaybe<Scalars['Float']['input']>;
 };
 
@@ -4223,12 +6834,20 @@ export type FitsConstraintInput = {
 /** A piece of hardware around the sample -- a coverslip, a dish, a holder -- stored as one binary glTF. Ask its `store` for an `accessGrant` and load the file whole; its space's axes carry the units its vertices are in */
 export type Fixture = {
   __typename?: 'Fixture';
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The model's axis-aligned bounding box in its own space, as `{min: [x, y, z], max: [x, y, z]}` in the axes' order and unit, read from the file's accessor bounds at registration. Null when the file declares none */
   bounds?: Maybe<Scalars['Any']['output']>;
   /** The unit-carrying coordinate system the model's vertices are expressed in. Its axes carry the unit the exporter wrote, so an IDENTITY registration into a micrometre world converts by the units */
   coordinateSystem: CoordinateSystem;
   /** When the model was registered */
   createdAt: Scalars['DateTime']['output'];
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** Every edge from this model's space back into data it was made from, in declared order. Usually empty: a model of hardware derives from nothing and is placed by a registration instead */
   derivedFrom: Array<Transformation>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
@@ -4264,11 +6883,17 @@ export type FixtureFilter = {
   createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
   /** Filter for items created before this datetime */
   createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   /** Filter by the folder this fixture is filed in */
   folder?: InputMaybe<Scalars['ID']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
@@ -4283,9 +6908,17 @@ export type FixtureLayer = Layer & {
   __typename?: 'FixtureLayer';
   /** This layer's whole `pathToWorld` composed into one affine map -- the same path, same edges, same order, with the flagged steps inverted. Derived on read and stored nowhere, exactly as the path itself is, so refining one registration moves it. **Null when `pathToWorld` is null** and for the same two reasons; `placement` is what tells them apart. A field map on the path (a times array, a warp) gives its axes as the values of an array: they are in `fields`, not in the matrix, and the rest stays affine. It errors rather than returning null when a path exists but does not compose: a key from pixels to a table's rows places nothing, and a singular step cannot be walked backwards -- the error names the transformation that stopped it. `outputAxes` names only the destination axes the path constrains, so pass `strict: true` to be refused a partial map instead of handed one */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   blending: Blending;
   /** The lens' windows as a clip box in the collection's own space: geometry outside it is not drawn. The selection the layer draws, derived from the lens; empty for a whole lens */
   clip: Array<Window>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The fixture this layer renders: the container of the lens. Its geometry is the glTF file in the model's `store`, fetched whole rather than through this API */
   fixture?: Maybe<Fixture>;
   id: Scalars['ID']['output'];
@@ -4303,8 +6936,12 @@ export type FixtureLayer = Layer & {
   placement: PlacementState;
   /** Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has */
   placementInvariance: TransformInvariance;
+  /** Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up */
+  placementRelation?: Maybe<FrameRelation>;
   /** How much this layer's placement is actually known: the weakest edge on its path to world. UNKNOWN while the path rests on an edge a client marked as guessed, and when there is no path at all; MANUAL once someone authored the registration; VALIDATED once it was checked, and by construction when the path is empty -- data in its own space is placed exactly. A layer placed per index reports one of its scoped routes rather than UNKNOWN; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `validity`: this is the minimum over the whole path */
   placementValidity: PlacementValidity;
+  /** (CONDITIONAL layers) The regions this layer is placed through, one per region-bounded edge, each with the map that holds inside it. A slide whose sections each have their own plane is drawn once per region, clipped to it. Empty for a layer with one placement */
+  regionPlacements: Array<RegionPlacement>;
   scene: Scene;
   visible: Scalars['Boolean']['output'];
   /** Whether the model is drawn as a wireframe instead of solid surfaces */
@@ -4316,30 +6953,35 @@ export type FixtureLayer = Layer & {
 export type FixtureLayerAsAffineArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
   strict?: Scalars['Boolean']['input'];
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a fixture -- a coverslip, a dish, a holder -- placed in a scene. The model's own materials are drawn unless `materialColor` overrides them. */
 export type FixtureLayerPathToWorldArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a fixture -- a coverslip, a dish, a holder -- placed in a scene. The model's own materials are drawn unless `materialColor` overrides them. */
 export type FixtureLayerPlacementArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a fixture -- a coverslip, a dish, a holder -- placed in a scene. The model's own materials are drawn unless `materialColor` overrides them. */
 export type FixtureLayerPlacementInvarianceArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a fixture -- a coverslip, a dish, a holder -- placed in a scene. The model's own materials are drawn unless `materialColor` overrides them. */
 export type FixtureLayerPlacementValidityArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 /** A selection over a fixture by windows in its own space: a clip box, or the whole model */
@@ -4347,6 +6989,8 @@ export type FixtureLens = Lens & {
   __typename?: 'FixtureLens';
   /** The coordinate anchors inside this selection: an anchor global along an axis, or pinned inside the lens' range on it. Empty for a container kind that carries no anchors (meshes, networks, annotation collections) */
   activeAnchors: Array<CoordinateAnchor>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The coordinate system the lens' selection is expressed in. A sliced array lens owns one (the space its slices cut out, with the derived edge recording the shift); every other lens selects within its container's own space and resolves to it */
   coordinateSystem: CoordinateSystem;
   /** When this selection was first asked for; a whole lens, when its container was made */
@@ -4357,6 +7001,8 @@ export type FixtureLens = Lens & {
   createdThroughBy?: Maybe<User>;
   /** Who made this selection: the first to ask for it. The container's creator for a whole lens, which exists from the container's creation. Asking for a selection that exists hands back the row and changes nothing */
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The scene to open for this lens: its own nomination (`setLensDefaultScene`, or `createSceneFromLens`), falling back to its container's whole lens' while it has none. A container's nomination is its whole lens', so a whole lens answers for the container. A nomination, not a derivation */
   defaultScene?: Maybe<Scene>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
@@ -4384,13 +7030,32 @@ export type FixtureLens = Lens & {
   windows: Array<Window>;
 };
 
+
+/** A selection over a fixture by windows in its own space: a clip box, or the whole model */
+export type FixtureLensActiveAnchorsArgs = {
+  pagination?: InputMaybe<OffsetPaginationInput>;
+  within?: InputMaybe<Array<WindowInput>>;
+};
+
+/** Its peaks: a channel whose wavelengths agree detects it */
+export type FluorescesInput = {
+  /** Its emission peak, e.g. '519 nm' */
+  emission: Scalars['Length']['input'];
+  /** Its excitation peak, e.g. '495 nm' */
+  excitation?: InputMaybe<Scalars['Length']['input']>;
+};
+
 /** A folder is a collection of the things mikro stores. It mimics a folder in a file system and is the top-level container for organising data. */
 export type Folder = {
   __typename?: 'Folder';
+  /** The folders this one sits in, outermost first and its own parent last: the path a file browser shows above it. Empty for a root folder */
+  ancestors: Array<Folder>;
   /** The annotation collections filed in this folder */
   annotationCollections: Array<AnnotationCollection>;
   /** The array datasets filed in this folder */
   arrayDatasets: Array<ArrayDataset>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   children: Array<Folder>;
   createdAt: Scalars['DateTime']['output'];
   /** The task this folder was created through, if any */
@@ -4398,6 +7063,8 @@ export type Folder = {
   /** The assigner of the creating task, if any */
   createdThroughBy?: Maybe<User>;
   creator: User;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   description?: Maybe<Scalars['String']['output']>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
   descriptors: Scalars['JSON']['output'];
@@ -4480,10 +7147,41 @@ export type FolderTableDatasetsArgs = {
   pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
-/** Anything filed in a folder: a sub-folder, a file, or one of the four containers */
-export type FolderChild = AnnotationCollection | ArrayDataset | File | Fixture | Folder | MeshCollection | TableDataset;
+/** Anything filed in a folder: a sub-folder, a file, or one of the containers */
+export type FolderChild = AnnotationCollection | ArrayDataset | File | Fixture | Folder | MeshCollection | NetworkCollection | SparseDataset | TableDataset;
+
+/** How much a folder holds, under the same filter as `children`: the total, and per kind */
+export type FolderChildCounts = {
+  __typename?: 'FolderChildCounts';
+  /** One entry per kind the filter admits, zeros included, in the order KIND sorts them */
+  kinds: Array<FolderChildKindCount>;
+  /** Everything `children` would page through with this filter */
+  total: Scalars['Int']['output'];
+};
+
+/** What sort of thing a folder holds: a sub-folder, a file, or one of the containers. The order here is the order a KIND sort lists them in */
+export enum FolderChildKind {
+  AnnotationCollection = 'ANNOTATION_COLLECTION',
+  ArrayDataset = 'ARRAY_DATASET',
+  File = 'FILE',
+  Fixture = 'FIXTURE',
+  Folder = 'FOLDER',
+  MeshCollection = 'MESH_COLLECTION',
+  NetworkCollection = 'NETWORK_COLLECTION',
+  SparseDataset = 'SPARSE_DATASET',
+  TableDataset = 'TABLE_DATASET'
+}
+
+/** How many of one kind of thing a folder holds, under the same filter as `children` */
+export type FolderChildKindCount = {
+  __typename?: 'FolderChildKindCount';
+  count: Scalars['Int']['output'];
+  kind: FolderChildKind;
+};
 
 export type FolderChildrenFilter = {
+  /** Only these kinds of thing. Filtered before paging, so a page of tables is a page of tables however many folders and files sit beside them */
+  kinds?: InputMaybe<Array<FolderChildKind>>;
   search?: InputMaybe<Scalars['String']['input']>;
   showChildren?: InputMaybe<Scalars['Boolean']['input']>;
   /** Also list the containers that were converted from a file (those with a SOURCE file link). Hidden unless this is true, because the file they were made from is listed already. Any SOURCE link hides a container, wherever its file is kept; a RENDITION link (an export) never does */
@@ -4512,10 +7210,16 @@ export type FolderFilter = {
   createdThroughBy?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the rekuest task id the item was created through */
   createdThroughTask?: InputMaybe<Scalars['String']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   description?: InputMaybe<StrFilterLookup>;
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   isDefault?: InputMaybe<Scalars['Boolean']['input']>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter by the creator's subject ID */
@@ -4526,7 +7230,7 @@ export type FolderFilter = {
   parentless?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by whether the current user has pinned the item */
   pinned?: InputMaybe<Scalars['Boolean']['input']>;
-  /** Search by name (full-text) or by the meaning of the query against name and description. Textual matches rank first, then by similarity; an explicit `ordering` replaces that ranking */
+  /** Search by name (full-text) or by the meaning of the query against name and description. Ranked: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning; an explicit `ordering` replaces that ranking */
   search?: InputMaybe<Scalars['String']['input']>;
   /** Filter by tag names */
   tags?: InputMaybe<Array<Scalars['String']['input']>>;
@@ -4590,6 +7294,22 @@ export type FolderStatsSumArgs = {
 /** Datetime fields of Folder for bucketing */
 export enum FolderTimestampField {
   CreatedAt = 'CREATED_AT'
+}
+
+/** Who is in the frames an edge joins, by their owners: a specimen at a time, a setup, an atlas. Stored on the edge, set from its two ends' owners when either changes. Orthogonal to `invariance`: a rigid edge can join two patients, an affine one stay within one */
+export enum FrameRelation {
+  /** Two specimens directly, neither part of the other: no atlas between them */
+  Across = 'ACROSS',
+  /** Two frames that hold no one in particular: atlas to atlas, setup to setup */
+  Crosswalk = 'CROSSWALK',
+  /** A specimen and a setup's frame: where it sat on the instrument */
+  Mounting = 'MOUNTING',
+  /** Anything into an atlas: comparable across specimens, no longer its own measurement */
+  Normalizing = 'NORMALIZING',
+  /** A registration with a frame no one owns yet (data converted without its specimen): binding the frame settles it */
+  Unknown = 'UNKNOWN',
+  /** The same owner on both sides: one specimen (its sessions, its parts, data derived from it), one setup, one atlas. A derivation always is */
+  Within = 'WITHIN'
 }
 
 /** Input for creating a file record from an uploaded big-file store */
@@ -4715,6 +7435,16 @@ export type GraphColorByInput = {
   target?: GraphTarget;
 };
 
+/** Which way a walk over the coordinate graph follows an edge */
+export enum GraphDirection {
+  /** Either way: the whole connected component, which reaches everything else registered into a shared world. */
+  Both = 'BOTH',
+  /** From an edge's output to its input only: what maps into this space -- the grids, levels and lenses registered into it, and theirs. */
+  Incoming = 'INCOMING',
+  /** From an edge's input to its output only: where this space maps to -- its physical spaces, the worlds it is registered into, and onward. */
+  Outgoing = 'OUTGOING'
+}
+
 /** Which of a network's two row sets a GRAPH colouring or rule addresses. A network is the one layer kind with two -- every other source has exactly one set of objects -- and an edge has no durable identity of its own (simplification re-links edges between levels), so an edge's value is *derived*: it takes its start node's value, the same convention the renderer already uses for an edge's object ordinal */
 export enum GraphTarget {
   /** Segments only, each taking its start node's value; node glyphs keep the layer's base colour. The honest per-edge statement, since an edge owns no value of its own. */
@@ -4726,10 +7456,16 @@ export enum GraphTarget {
 /** A composition that shows **which**: its rows and columns are the members of its world's one or two enumerating axes (INDEX, CHANNEL, CATEGORY), in order and with no distance between them, and a value is drawn as a cell's colour. Beside a scene, which shows *where* (screen axes a place), and a chart, which shows *how much* (values as position): row 3 of a grid comes after row 2, it is not one unit from it. Examples: a sparse matrix of genes against cells as a heatmap; a long-form table's mean per cell and channel; a plate's wells. It adopts its world -- the space whose members it lays out -- names data through lenses and owns none of it */
 export type Grid = Visualization & {
   __typename?: 'Grid';
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The axis whose members are the columns: the world's second axis. Null for a grid of one axis, a single column of rows */
   columnAxis?: Maybe<Axis>;
   createdAt: Scalars['DateTime']['output'];
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   description?: Maybe<Scalars['String']['output']>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
   descriptors: Scalars['JSON']['output'];
@@ -4767,9 +7503,15 @@ export type GridFilter = {
   createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
   /** Filter for items created before this datetime */
   createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
   requires?: InputMaybe<Array<DescriptorConstraintInput>>;
@@ -4781,8 +7523,16 @@ export type GridFilter = {
 export type GridLayer = {
   /** This layer's placement composed into one affine map from its lens' space onto the grid's world: which of its positions is which row and column. Derived on read. Null when the layer is no longer placed */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** How a value becomes a colour */
   colormap: ColorMap;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   grid: Grid;
   id: Scalars['ID']['output'];
   kind: GridLayerKind;
@@ -4815,6 +7565,8 @@ export type GridLayerFilter = {
   DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
   NOT?: InputMaybe<GridLayerFilter>;
   OR?: InputMaybe<GridLayerFilter>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   /** Filter by the grid this layer is drawn in */
   grid?: InputMaybe<Scalars['ID']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
@@ -4903,13 +7655,43 @@ export enum GridTimestampField {
   CreatedAt = 'CREATED_AT'
 }
 
+/** One subject of the groups and the groups it fell in */
+export type GroupAllocation = {
+  __typename?: 'GroupAllocation';
+  entity: Entity;
+  groups: Array<Scalars['String']['output']>;
+  status: AllocationStatus;
+};
+
+/** A group as the recorded events would fill it */
+export type GroupPreview = {
+  __typename?: 'GroupPreview';
+  count: Scalars['Int']['output'];
+  key: Scalars['String']['output'];
+  label?: Maybe<Scalars['String']['output']>;
+};
+
+/** Entities holding this attribute value */
+export type HasAttributeInput = {
+  attribute: Scalars['String']['input'];
+  equals: Scalars['JSON']['input'];
+};
+
 /** A layer that draws an array or a sparse matrix as a heatmap: its lens leaves free exactly the grid's axes, and each position is a cell coloured by the value there. Example: a sparse matrix of genes against cells, read through its whole lens */
 export type HeatmapGridLayer = GridLayer & {
   __typename?: 'HeatmapGridLayer';
   /** This layer's placement composed into one affine map from its lens' space onto the grid's world: which of its positions is which row and column. Derived on read. Null when the layer is no longer placed */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** How a value becomes a colour */
   colormap: ColorMap;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   grid: Grid;
   id: Scalars['ID']['output'];
   kind: GridLayerKind;
@@ -4941,8 +7723,12 @@ export type HeatmapGridLayerPlacementArgs = {
 
 /** The type of change that was made. */
 export enum HistoryKind {
+  Archive = 'ARCHIVE',
   Create = 'CREATE',
   Delete = 'DELETE',
+  Restore = 'RESTORE',
+  Trash = 'TRASH',
+  Unarchive = 'UNARCHIVE',
   Update = 'UPDATE'
 }
 
@@ -5015,8 +7801,16 @@ export type IdFilterLookup = {
   startsWith?: InputMaybe<Scalars['ID']['input']>;
 };
 
-/** What a column's values or an axis' positions **are**, as a discriminated union: `kind` selects which sort of thing is being named, and only that member's id field is read -- any other is rejected. Carried by a sparse dataset's axes and by a table's columns alike -- the one spelling of every 'values here identify things there' claim. `DATASET`, `MESH_COLLECTION` and `NETWORK_COLLECTION` author a FIELD edge from the source into this data, which is also what makes it reachable from a layer over that source (INDEX axes only -- the edge produces an axis); `TABLE` authors no edge and states a foreign key instead, on an INDEX axis or a plain data column; `NETWORK_COLLECTION_NODES` likewise authors none, on an INDEX axis scoped by a sibling object axis */
+/** How the server names a person: its pseudonym template */
+export type IdentifiableInput = {
+  /** `sub-{n:03}` (a counter that never repeats), `{codename}` (`quiet heron`) or `{reference}` (its code without the scheme: `epigliom:EPI-017` → `EPI-017`), around any text; default `<kind key>-{n:04}` */
+  template?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** What a column's values or an axis' positions **are**, as a discriminated union: `kind` selects which sort of thing is being named, and only that member's id field is read -- any other is rejected. Carried by a sparse dataset's axes and by a table's columns alike -- the one spelling of every 'values here identify things there' claim. `DATASET`, `MESH_COLLECTION`, `NETWORK_COLLECTION` and `ANNOTATION_COLLECTION` author a FIELD edge from the source into this data, which is also what makes it reachable from a layer over that source (INDEX axes only -- the edge produces an axis); `TABLE` authors no edge and states a foreign key instead, on an INDEX axis or a plain data column; `NETWORK_COLLECTION_NODES` likewise authors none, on an INDEX axis scoped by a sibling object axis */
 export type IdentificationInput = {
+  /** (ANNOTATION_COLLECTION) The annotation collection whose shapes carry the positions: a point inside a shape with an area yields that shape's `index`. Its drawing space is both the edge's input and its field */
+  annotationCollection?: InputMaybe<Scalars['ID']['input']>;
   /** (DATASET) The label dataset whose pixel values are the positions along this axis. Its own pixel grid is both the edge's input and its field, which is what a label mask is */
   dataset?: InputMaybe<Scalars['ID']['input']>;
   /** Which sort of thing identifies this column or axis. It fixes which id field below is read; any other is rejected */
@@ -5035,6 +7829,8 @@ export type IdentificationInput = {
 
 /** How one axis is identified -- the discriminator of `IdentificationInput`, and the same question whether the axis belongs to a sparse matrix or to a table. An axis of positions means nothing until something says what those positions *are*, and there are exactly these five ways to answer. Three of them author a FIELD edge, which is also what makes the data reachable from a layer over that source; `TABLE` and `NETWORK_COLLECTION_NODES` author none -- a table states a foreign key, and a node axis states which collection's nodes it enumerates, scoped by the sibling axis that collection's objects key */
 export enum IdentificationKind {
+  /** An annotation collection, through its drawing space: a position is the `index` of the shape containing it. Only shapes with an area (polygons, boxes, circles, ...) contain anything. Authors a FIELD edge, exactly as MESH_COLLECTION does. */
+  AnnotationCollection = 'ANNOTATION_COLLECTION',
   /** A label mask, through its intrinsic pixel grid: its pixel values are the positions along this axis. Authors a FIELD edge, so it is also what makes the data reachable from a layer over that mask. */
   Dataset = 'DATASET',
   /** A mesh collection, through its vertex coordinate system: the ids ride on the geometry rows, so a client that picked a surface is already holding one. Authors a FIELD edge, exactly as DATASET does. */
@@ -5047,6 +7843,32 @@ export enum IdentificationKind {
   Table = 'TABLE'
 }
 
+/** Who an IDENTIFIABLE entity is: only where the server stores identities, only for a custodian, every look logged */
+export type Identity = {
+  __typename?: 'Identity';
+  address?: Maybe<Scalars['PersonalAddress']['output']>;
+  birthDate?: Maybe<Scalars['BirthDate']['output']>;
+  identifiers: Array<PersonIdentifier>;
+  name?: Maybe<Scalars['PersonalName']['output']>;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+/** Find people by who they are: a custodian's search, logged */
+export type IdentitySearchInput = {
+  identifier?: InputMaybe<PersonIdentifierInput>;
+  /** Every word must be a whole word of the stored name */
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Whether this server stores identities, and whether you may see them */
+export type IdentitySupport = {
+  __typename?: 'IdentitySupport';
+  /** Identities may be stored here; off, the server is pseudonymised */
+  enabled: Scalars['Boolean']['output'];
+  /** You are a custodian, through an app granted `mikro_identities` */
+  mayReveal: Scalars['Boolean']['output'];
+};
+
 /** The fields an IDENTITY member of TransformInput reads -- only the discriminator, the map having no parameters. Published for codegen; the wire type is the flat TransformInput */
 export type IdentityTransformInput = {
   kind?: CreatableTransformKind;
@@ -5055,10 +7877,16 @@ export type IdentityTransformInput = {
 /** The identity map: input and output coordinates are the same */
 export type IdentityTransformation = Transformation & {
   __typename?: 'IdentityTransformation';
-  /** (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection */
-  annotation?: Maybe<Annotation>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   createdAt: Scalars['DateTime']['output'];
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
+  /** Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes */
+  frameRelation?: Maybe<FrameRelation>;
   id: Scalars['ID']['output'];
   /** The system this edge maps from */
   input: CoordinateSystem;
@@ -5074,8 +7902,12 @@ export type IdentityTransformation = Transformation & {
   outputAxes: Array<Scalars['String']['output']>;
   /** Provenance entries for this edge: who authored it, and every refinement since. A refinement rewrites the edge in place, so this audit trail is where the placement's earlier states live -- and counting these rows along a chain is what `CoordinateSystem.transformVersion` reports */
   provenanceEntries: Array<ProvenanceEntry>;
+  /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
+  region?: Maybe<EdgeRegion>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
+  /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
+  shapes: Array<DerivationShape>;
   /** How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world */
   validity: PlacementValidity;
   /** (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces */
@@ -5095,7 +7927,15 @@ export type ImageLayer = Layer & {
   __typename?: 'ImageLayer';
   /** This layer's whole `pathToWorld` composed into one affine map -- the same path, same edges, same order, with the flagged steps inverted. Derived on read and stored nowhere, exactly as the path itself is, so refining one registration moves it. **Null when `pathToWorld` is null** and for the same two reasons; `placement` is what tells them apart. A field map on the path (a times array, a warp) gives its axes as the values of an array: they are in `fields`, not in the matrix, and the rest stays affine. It errors rather than returning null when a path exists but does not compose: a key from pixels to a table's rows places nothing, and a singular step cannot be walked backwards -- the error names the transformation that stopped it. `outputAxes` names only the destination axes the path constrains, so pass `strict: true` to be refused a partial map instead of handed one */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   blending: Blending;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   id: Scalars['ID']['output'];
   kind: LayerKind;
   /** The array lens this layer draws through: the selection, and the space the data is placed from. Read through the layer's own prefetch rather than the optimizer's, which cannot follow a polymorphic foreign key to the kind */
@@ -5111,8 +7951,12 @@ export type ImageLayer = Layer & {
   placement: PlacementState;
   /** Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has */
   placementInvariance: TransformInvariance;
+  /** Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up */
+  placementRelation?: Maybe<FrameRelation>;
   /** How much this layer's placement is actually known: the weakest edge on its path to world. UNKNOWN while the path rests on an edge a client marked as guessed, and when there is no path at all; MANUAL once someone authored the registration; VALIDATED once it was checked, and by construction when the path is empty -- data in its own space is placed exactly. A layer placed per index reports one of its scoped routes rather than UNKNOWN; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `validity`: this is the minimum over the whole path */
   placementValidity: PlacementValidity;
+  /** (CONDITIONAL layers) The regions this layer is placed through, one per region-bounded edge, each with the map that holds inside it. A slide whose sections each have their own plane is drawn once per region, clipped to it. Empty for a layer with one placement */
+  regionPlacements: Array<RegionPlacement>;
   /** The composable in-layer render graph, if this layer defines one */
   renderGraph?: Maybe<LayerRenderGraph>;
   scene: Scene;
@@ -5124,34 +7968,196 @@ export type ImageLayer = Layer & {
 export type ImageLayerAsAffineArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
   strict?: Scalars['Boolean']['input'];
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** The general image layer: array (lens) data rendered through a composable render graph. The kind for a layer that actually **composites** -- several channels blended together, a hand-authored transfer curve, a solid tint, per-channel opacity. When the recipe's shape is fixed instead, one of IntensityLayer, RgbLayer or PhasorLayer says so directly and carries its settings as fields, which is why those are not this type with a flag. Its rendering is described entirely by the render graph; its placement, entirely by the coordinate graph. */
 export type ImageLayerPathToWorldArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** The general image layer: array (lens) data rendered through a composable render graph. The kind for a layer that actually **composites** -- several channels blended together, a hand-authored transfer curve, a solid tint, per-channel opacity. When the recipe's shape is fixed instead, one of IntensityLayer, RgbLayer or PhasorLayer says so directly and carries its settings as fields, which is why those are not this type with a flag. Its rendering is described entirely by the render graph; its placement, entirely by the coordinate graph. */
 export type ImageLayerPlacementArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** The general image layer: array (lens) data rendered through a composable render graph. The kind for a layer that actually **composites** -- several channels blended together, a hand-authored transfer curve, a solid tint, per-channel opacity. When the recipe's shape is fixed instead, one of IntensityLayer, RgbLayer or PhasorLayer says so directly and carries its settings as fields, which is why those are not this type with a flag. Its rendering is described entirely by the render graph; its placement, entirely by the coordinate graph. */
 export type ImageLayerPlacementInvarianceArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** The general image layer: array (lens) data rendered through a composable render graph. The kind for a layer that actually **composites** -- several channels blended together, a hand-authored transfer curve, a solid tint, per-channel opacity. When the recipe's shape is fixed instead, one of IntensityLayer, RgbLayer or PhasorLayer says so directly and carries its settings as fields, which is why those are not this type with a flag. Its rendering is described entirely by the render graph; its placement, entirely by the coordinate graph. */
 export type ImageLayerPlacementValidityArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
+};
+
+/** The subjects one group of a project sorted in */
+export type InGroupInput = {
+  group: Scalars['String']['input'];
+  project: Scalars['ID']['input'];
+};
+
+/** The entities of a project */
+export type InProjectInput = {
+  /** Count what its members are made of: a mouse's slices and cells */
+  inherited?: Scalars['Boolean']['input'];
+  project: Scalars['ID']['input'];
 };
 
 /** A container registered into a coordinate system: the data that can be in view of a region asked in it. Deliberately narrower than `residents` -- a pyramid level and a lens are systems *of* a dataset rather than separate things in the space, and including them would return the same data several times */
 export type InViewSource = AnnotationCollection | ArrayDataset | MeshCollection | TableDataset;
+
+/** Data pointing at one thing: MEASURES (an anchor or a scalar is about it) or MARKS (a shape or an instance-mask label shows where it is) */
+export type InstanceMention = {
+  __typename?: 'InstanceMention';
+  /** When the measured data was taken: its measurement, else the anchor's acquisition window, else its dataset's start */
+  acquiredAt?: Maybe<Scalars['DateTime']['output']>;
+  anchor?: Maybe<CoordinateAnchor>;
+  annotation?: Maybe<Annotation>;
+  createdAt: Scalars['DateTime']['output'];
+  entity: Entity;
+  /** Which feature of the entity: `general` (the whole thing), `soma`, `ais.start` */
+  feature: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  label?: Maybe<Scalars['Int']['output']>;
+  /** (MEASURES) The measurement that acquired the data; null when never recorded */
+  measurement?: Maybe<Event>;
+  scalar?: Maybe<ScalarDataset>;
+  /** The anchor carrying the mask; `label` is the value */
+  segmentation?: Maybe<CoordinateAnchor>;
+  verb: InstanceVerb;
+};
+
+export type InstanceMentionFilter = {
+  AND?: InputMaybe<InstanceMentionFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<InstanceMentionFilter>;
+  OR?: InputMaybe<InstanceMentionFilter>;
+  /** Only mentions from this anchor */
+  anchor?: InputMaybe<Scalars['ID']['input']>;
+  /** Only mentions from this shape */
+  annotation?: InputMaybe<Scalars['ID']['input']>;
+  /** Only mentions from shapes of this annotation collection */
+  annotationCollection?: InputMaybe<Scalars['ID']['input']>;
+  /** Only mentions from this array dataset: its anchors and its mask labels */
+  dataset?: InputMaybe<Scalars['ID']['input']>;
+  /** Only mentions of this entity */
+  entity?: InputMaybe<Scalars['ID']['input']>;
+  /** Only links to this feature (`general`, `soma`, `ais.start`) */
+  feature?: InputMaybe<Scalars['String']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only mentions of entities of this kind (its key) */
+  kindKey?: InputMaybe<Scalars['String']['input']>;
+  /** Only data acquired by this measurement */
+  measurement?: InputMaybe<Scalars['ID']['input']>;
+  /** Only mentions of a project's entities and their parts */
+  project?: InputMaybe<Scalars['ID']['input']>;
+  /** Only mentions from this scalar */
+  scalar?: InputMaybe<Scalars['ID']['input']>;
+  /** Only mentions from anchors of this sparse dataset */
+  sparseDataset?: InputMaybe<Scalars['ID']['input']>;
+  /** Only mentions from anchors of this table dataset */
+  tableDataset?: InputMaybe<Scalars['ID']['input']>;
+  /** Only mentions of entities that underwent a protocol */
+  underwent?: InputMaybe<UnderwentInput>;
+  /** Only mentions saying this */
+  verb?: InputMaybe<InstanceVerb>;
+  /** Only mentions of this entity or anything it is made of: all data of Mouse 7, its slices and cells */
+  within?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** What an instance mention says about its entity: MEASURES (acquired data of a SPECIMEN, in a measurement), MARKS (where a thing is) */
+export enum InstanceVerb {
+  Marks = 'MARKS',
+  Measures = 'MEASURES'
+}
+
+/** An instrument, stored once by content. OPTICAL: a microscope's light path, every element (alternatives included), the edges light can take and the groups of which one is engaged (`graph`). MR, CT, RIG: a scanner's or rig's components, their wiring and groups (`deviceGraph`). The content is immutable, the name is a label; a state of its modality names it by `ref` and says how it was set */
+export type Instrument = {
+  __typename?: 'Instrument';
+  /** The uploaded models the elements name as `asset`, one per ref. A ref nothing matches yet is absent */
+  assets: Array<KulisseStore>;
+  /** When it was first stored */
+  createdAt: Scalars['DateTime']['output'];
+  /** How many datasets `datasets` lists */
+  datasetCount: Scalars['Int']['output'];
+  /** The array datasets acquired on it: a state of its modality at one of their anchors names it. Newest first */
+  datasets: Array<ArrayDataset>;
+  /** Its components, connections and groups. Null when OPTICAL */
+  deviceGraph?: Maybe<DeviceGraph>;
+  /** When its datasets were first acquired: where it starts as a revision. Null when none says */
+  firstUsed?: Maybe<Scalars['DateTime']['output']>;
+  /** Its light path: elements, edges and groups. Empty unless OPTICAL */
+  graph: LightpathGraph;
+  id: Scalars['ID']['output'];
+  /** When its datasets were last acquired. Null when none says */
+  lastUsed?: Maybe<Scalars['DateTime']['output']>;
+  /** OPTICAL (a light path, `graph`), or MR, CT, RIG (components, `deviceGraph`) */
+  modality: InstrumentModality;
+  /** What the facility calls it (`updateInstrument`). Not part of its content */
+  name?: Maybe<Scalars['String']['output']>;
+  /** The parts its elements are keyed as (`partKey`), as stored: a merged one is still itself here, `standsFor` says what it joined */
+  parts: Array<Part>;
+  /** `sha256:` of its canonical JSON: the same hardware always gets the same ref */
+  ref: Scalars['String']['output'];
+  /** The setup it is a revision of, if grouped. Not part of its content */
+  setup?: Maybe<Setup>;
+};
+
+
+/** An instrument, stored once by content. OPTICAL: a microscope's light path, every element (alternatives included), the edges light can take and the groups of which one is engaged (`graph`). MR, CT, RIG: a scanner's or rig's components, their wiring and groups (`deviceGraph`). The content is immutable, the name is a label; a state of its modality names it by `ref` and says how it was set */
+export type InstrumentDatasetsArgs = {
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+export type InstrumentFilter = {
+  AND?: InputMaybe<InstrumentFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<InstrumentFilter>;
+  OR?: InputMaybe<InstrumentFilter>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only instruments of these modalities */
+  modality?: InputMaybe<Array<InstrumentModality>>;
+  /** Only instruments with this part, or a part merged into it */
+  part?: InputMaybe<Scalars['ID']['input']>;
+  /** Search by name or ref (case-insensitive substring) */
+  search?: InputMaybe<Scalars['String']['input']>;
+  /** Only the revisions of this setup */
+  setup?: InputMaybe<Scalars['ID']['input']>;
+  /** True: only instruments in no setup; false: only grouped ones */
+  ungrouped?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** An instrument: every element it has, the edges light can take between their ports, and the groups of which one is engaged at a time. Stored once by its content; an optikit state names it and says how it was set. */
+export type InstrumentInput = {
+  edges: Array<LightEdgeInput>;
+  elements: Array<OpticalElementInput>;
+  groups?: Array<ElementGroupInput>;
+};
+
+/** What an instrument images or records with: OPTICAL is a light path (optikit states name it), MR, CT and RIG are component graphs (mr, ct and rig states name them) */
+export enum InstrumentModality {
+  Ct = 'CT',
+  Mr = 'MR',
+  Optical = 'OPTICAL',
+  Rig = 'RIG'
+}
+
+export type InstrumentOrder =
+  { createdAt: Ordering; id?: never; name?: never; }
+  |  { createdAt?: never; id: Ordering; name?: never; }
+  |  { createdAt?: never; id?: never; name: Ordering; };
 
 export type IntFilterLookup = {
   contains?: InputMaybe<Scalars['Int']['input']>;
@@ -5173,16 +8179,33 @@ export type IntFilterLookup = {
   startsWith?: InputMaybe<Scalars['Int']['input']>;
 };
 
+/** A range of whole numbers: every bound given holds */
+export type IntRangeInput = {
+  exact?: InputMaybe<Scalars['Int']['input']>;
+  gt?: InputMaybe<Scalars['Int']['input']>;
+  gte?: InputMaybe<Scalars['Int']['input']>;
+  lt?: InputMaybe<Scalars['Int']['input']>;
+  lte?: InputMaybe<Scalars['Int']['input']>;
+};
+
 /** A single-channel lens through one colormap -- or one solid tint -- with contrast limits and gamma, optionally projected over z. Which channel is drawn is the lens' selection, not a field here. The fluorescence workhorse, and the layer a renderer can take straight to a single-channel texture and a LUT without walking a tree. Its settings are fields rather than a render graph because there is nothing here to composite: the graph form of this was a blend node with a single child, and additively blending one thing is that thing. Anything that *would* need the tree -- a second channel, an authored transfer curve, per-channel opacity -- is an ImageLayer. A tint is not among them: it names the hue one ramp ends at, which is what `colormap` does, so it is a field here rather than a reason to author a graph. */
 export type IntensityLayer = Layer & {
   __typename?: 'IntensityLayer';
   /** This layer's whole `pathToWorld` composed into one affine map -- the same path, same edges, same order, with the flagged steps inverted. Derived on read and stored nowhere, exactly as the path itself is, so refining one registration moves it. **Null when `pathToWorld` is null** and for the same two reasons; `placement` is what tells them apart. A field map on the path (a times array, a warp) gives its axes as the values of an array: they are in `fields`, not in the matrix, and the rest stays affine. It errors rather than returning null when a path exists but does not compose: a key from pixels to a table's rows places nothing, and a singular step cannot be walked backwards -- the error names the transformation that stopped it. `outputAxes` names only the destination axes the path constrains, so pass `strict: true` to be refused a partial map instead of handed one */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   blending: Blending;
   climMax?: Maybe<Scalars['Float']['output']>;
   climMin?: Maybe<Scalars['Float']['output']>;
   color?: Maybe<Array<Scalars['Int']['output']>>;
   colormap: ColorMap;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   gamma?: Maybe<Scalars['Float']['output']>;
   id: Scalars['ID']['output'];
   kind: LayerKind;
@@ -5199,9 +8222,13 @@ export type IntensityLayer = Layer & {
   placement: PlacementState;
   /** Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has */
   placementInvariance: TransformInvariance;
+  /** Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up */
+  placementRelation?: Maybe<FrameRelation>;
   /** How much this layer's placement is actually known: the weakest edge on its path to world. UNKNOWN while the path rests on an edge a client marked as guessed, and when there is no path at all; MANUAL once someone authored the registration; VALIDATED once it was checked, and by construction when the path is empty -- data in its own space is placed exactly. A layer placed per index reports one of its scoped routes rather than UNKNOWN; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `validity`: this is the minimum over the whole path */
   placementValidity: PlacementValidity;
   projectionMode?: Maybe<ProjectionMode>;
+  /** (CONDITIONAL layers) The regions this layer is placed through, one per region-bounded edge, each with the map that holds inside it. A slide whose sections each have their own plane is drawn once per region, clipped to it. Empty for a layer with one placement */
+  regionPlacements: Array<RegionPlacement>;
   scene: Scene;
   visible: Scalars['Boolean']['output'];
 };
@@ -5211,30 +8238,35 @@ export type IntensityLayer = Layer & {
 export type IntensityLayerAsAffineArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
   strict?: Scalars['Boolean']['input'];
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A single-channel lens through one colormap -- or one solid tint -- with contrast limits and gamma, optionally projected over z. Which channel is drawn is the lens' selection, not a field here. The fluorescence workhorse, and the layer a renderer can take straight to a single-channel texture and a LUT without walking a tree. Its settings are fields rather than a render graph because there is nothing here to composite: the graph form of this was a blend node with a single child, and additively blending one thing is that thing. Anything that *would* need the tree -- a second channel, an authored transfer curve, per-channel opacity -- is an ImageLayer. A tint is not among them: it names the hue one ramp ends at, which is what `colormap` does, so it is a field here rather than a reason to author a graph. */
 export type IntensityLayerPathToWorldArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A single-channel lens through one colormap -- or one solid tint -- with contrast limits and gamma, optionally projected over z. Which channel is drawn is the lens' selection, not a field here. The fluorescence workhorse, and the layer a renderer can take straight to a single-channel texture and a LUT without walking a tree. Its settings are fields rather than a render graph because there is nothing here to composite: the graph form of this was a blend node with a single child, and additively blending one thing is that thing. Anything that *would* need the tree -- a second channel, an authored transfer curve, per-channel opacity -- is an ImageLayer. A tint is not among them: it names the hue one ramp ends at, which is what `colormap` does, so it is a field here rather than a reason to author a graph. */
 export type IntensityLayerPlacementArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A single-channel lens through one colormap -- or one solid tint -- with contrast limits and gamma, optionally projected over z. Which channel is drawn is the lens' selection, not a field here. The fluorescence workhorse, and the layer a renderer can take straight to a single-channel texture and a LUT without walking a tree. Its settings are fields rather than a render graph because there is nothing here to composite: the graph form of this was a blend node with a single child, and additively blending one thing is that thing. Anything that *would* need the tree -- a second channel, an authored transfer curve, per-channel opacity -- is an ImageLayer. A tint is not among them: it names the hue one ramp ends at, which is what `colormap` does, so it is a field here rather than a reason to author a graph. */
 export type IntensityLayerPlacementInvarianceArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A single-channel lens through one colormap -- or one solid tint -- with contrast limits and gamma, optionally projected over z. Which channel is drawn is the lens' selection, not a field here. The fluorescence workhorse, and the layer a renderer can take straight to a single-channel texture and a LUT without walking a tree. Its settings are fields rather than a render graph because there is nothing here to composite: the graph form of this was a blend node with a single child, and additively blending one thing is that thing. Anything that *would* need the tree -- a second channel, an authored transfer curve, per-channel opacity -- is an ImageLayer. A tint is not among them: it names the hue one ramp ends at, which is what `colormap` does, so it is a field here rather than a reason to author a graph. */
 export type IntensityLayerPlacementValidityArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 /** One hop of a join path: the column whose values identify rows of the next table. The target is not named here -- the next step names it, and which of its columns holds row identity is already declared on it */
@@ -5257,6 +8289,181 @@ export type KeyMap = {
   offset: Scalars['Float']['output'];
   /** What the held id is multiplied by */
   scale: Scalars['Float']['output'];
+};
+
+/** One thing a kind does: FLUORESCES (its peaks), STAINS (its absorbance, stain vector), BINDS or BEARS a `target` kind, EXPIRES (on a day), STORABLE (how kept), ORDERABLE (an `offer`); the same for every one of its entities, or different for each, when `attribute` names the column holding each one's own */
+export type KindBehaviour = {
+  __typename?: 'KindBehaviour';
+  /** STAINS: its absorbance peak */
+  absorbance?: Maybe<Scalars['Length']['output']>;
+  /** Different for each entity: the column holding each one's own (its peaks, its stain, the kinds it binds or bears, its expiry day) */
+  attribute?: Maybe<Scalars['String']['output']>;
+  /** FLUORESCES: its emission peak */
+  emission?: Maybe<Scalars['Length']['output']>;
+  /** FLUORESCES: its excitation peak */
+  excitation?: Maybe<Scalars['Length']['output']>;
+  /** EXPIRES, the same for every one: the day they expire */
+  expiresOn?: Maybe<Scalars['Date']['output']>;
+  id: Scalars['ID']['output'];
+  /** ORDERABLE: the vendor's offer */
+  offer?: Maybe<Offer>;
+  /** Whether it is different for each of the kind's entities: `attribute` names the column, or (RELATES) each one has relations of its own */
+  perEntity: Scalars['Boolean']['output'];
+  /** IDENTIFIABLE: how the server names its entities (`sub-{n:03}`, `{codename}`) */
+  pseudonymTemplate?: Maybe<Scalars['String']['output']>;
+  /** RELATES: the relation type; with a `target` every one relates to that kind */
+  relation?: Maybe<RelationType>;
+  /** STAINS: its reference RGB optical density, unit length */
+  stainVector?: Maybe<Array<Scalars['Float']['output']>>;
+  /** STORABLE: how every one is kept; where each one is, is its `placement` */
+  storageConditions?: Maybe<StorageConditions>;
+  /** BINDS, BEARS: the kind it binds or bears */
+  target?: Maybe<EntityKind>;
+  type: BehaviourType;
+};
+
+/** An entry found in a public database: what a kind could be named by, and the facts it brings */
+export type KindCandidate = {
+  __typename?: 'KindCandidate';
+  accession: Scalars['String']['output'];
+  /** Antibody Registry: what it is conjugated to */
+  conjugate?: Maybe<Scalars['String']['output']>;
+  description?: Maybe<Scalars['String']['output']>;
+  /** FPbase: its emission peak */
+  emissionPeak?: Maybe<Scalars['Length']['output']>;
+  /** FPbase: its excitation peak */
+  excitationPeak?: Maybe<Scalars['Length']['output']>;
+  /** PubChem: its molecular formula */
+  formula?: Maybe<Scalars['String']['output']>;
+  /** Antibody Registry: the species it was raised in */
+  host?: Maybe<Scalars['String']['output']>;
+  label: Scalars['String']['output'];
+  /** PubChem: its molecular weight (g/mol) */
+  molecularWeight?: Maybe<Scalars['Float']['output']>;
+  /** UniProt: the organism */
+  organism?: Maybe<Scalars['String']['output']>;
+  /** PubChem: its structure */
+  smiles?: Maybe<Scalars['String']['output']>;
+  source: KindSource;
+  /** Antibody Registry: its target */
+  target?: Maybe<Scalars['String']['output']>;
+  url: Scalars['String']['output'];
+};
+
+/** What a kind's entities are: SPECIMEN (measured), STRUCTURE (found in a specimen), REAGENT (applied to one) */
+export enum KindCategory {
+  Reagent = 'REAGENT',
+  Specimen = 'SPECIMEN',
+  Structure = 'STRUCTURE'
+}
+
+/** A named part of a kind a link points at: `general` (the whole thing), `soma`, `ais.start` */
+export type KindFeature = {
+  __typename?: 'KindFeature';
+  /** How many places may be one entity's feature */
+  cardinality: FeatureCardinality;
+  /** What it is, for whoever links something to it: its definition */
+  description?: Maybe<Scalars['String']['output']>;
+  /** Whether it is the implicit whole thing */
+  general: Scalars['Boolean']['output'];
+  /** Dotted under its parent: `ais.start` */
+  key: Scalars['String']['output'];
+  /** The kind declaring it */
+  kind?: Maybe<EntityKind>;
+  label?: Maybe<Scalars['String']['output']>;
+  /** What may be it; empty takes anything. Data about the feature needs none of these */
+  linkables: Array<FeatureLinkable>;
+  /** The feature it is part of, by key */
+  parent?: Maybe<Scalars['String']['output']>;
+  /** In `kindFeatures(markableIn:)`: its `when` holds for the sample there */
+  suggested: Scalars['Boolean']['output'];
+  /** What it is drawn as; null: drawn by its name */
+  symbol?: Maybe<KindSymbol>;
+  /** Where it is offered: its conditions, as a suggestion or a rule; null, everywhere */
+  when?: Maybe<FeatureWhen>;
+};
+
+/** Which kinds' features to list */
+export type KindFeatureFilter = {
+  /** Only features declared for this shape (a feature taking anything is not) */
+  annotationKind?: InputMaybe<AnnotationKind>;
+  /** Only features of these kinds */
+  kinds?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only features of the kinds of the structures inside the specimen there */
+  markableIn?: InputMaybe<MarkableInInput>;
+  /** Every word in the feature's key or label, or its kind's */
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** One feature a kind declares */
+export type KindFeatureInput = {
+  /** ONE: at most one place is it per entity */
+  cardinality?: FeatureCardinality;
+  /** What it is, shown to whoever links something to it: its definition */
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** A lowercase word, or dotted under a feature declared before it: `soma`, `ais.start`. `general` narrows the whole thing */
+  key: Scalars['String']['input'];
+  label?: InputMaybe<Scalars['String']['input']>;
+  /** What may be it; none takes anything */
+  linkables?: InputMaybe<Array<FeatureLinkableInput>>;
+  /** What it is drawn as: a logo blok in BSX (`<Blok context="logo">`), as a kind's symbol. Left out, it has none */
+  symbol?: InputMaybe<Scalars['String']['input']>;
+  /** Where it is offered (the AIS: on things immunostained for AnkG); left out, everywhere */
+  when?: InputMaybe<FeatureWhenInput>;
+};
+
+/** A kind's entry in a public database */
+export type KindIdentifier = {
+  __typename?: 'KindIdentifier';
+  /** The entry: a PubChem CID, a UniProt accession, an FPbase slug, an RRID number */
+  accession: Scalars['String']['output'];
+  source: KindSource;
+  /** The entry's page */
+  url: Scalars['String']['output'];
+};
+
+/** A kind's entry in a public database */
+export type KindIdentifierInput = {
+  /** The entry: a PubChem CID, a UniProt accession, an FPbase slug, an RRID number */
+  accession: Scalars['String']['input'];
+  source: KindSource;
+};
+
+/** A kind a place may be one of, best first */
+export type KindOption = {
+  __typename?: 'KindOption';
+  /** Why it is offered first: linked here, linked lately, things made around the acquisition */
+  description?: Maybe<Scalars['String']['output']>;
+  label: Scalars['String']['output'];
+  /** The kind's id */
+  value: Scalars['ID']['output'];
+};
+
+/** A public database a kind can name its entry in: PUBCHEM (compounds), UNIPROT (proteins), FPBASE (fluorescent proteins, dyes), ANTIBODY_REGISTRY (antibodies, RRIDs) */
+export enum KindSource {
+  AntibodyRegistry = 'ANTIBODY_REGISTRY',
+  Fpbase = 'FPBASE',
+  Pubchem = 'PUBCHEM',
+  Uniprot = 'UNIPROT'
+}
+
+/** What a kind or a protocol is drawn as: a LOGO blok */
+export type KindSymbol = {
+  __typename?: 'KindSymbol';
+  /** The blok parsed: a list of roots, as `Blok.componentTree` */
+  componentTree: Scalars['JSON']['output'];
+  /** `sha256:` of what it draws: keep a drawing under it */
+  hash: Scalars['String']['output'];
+  /** The blok in BSX */
+  source: Scalars['String']['output'];
+};
+
+/** A word kinds are filed under, and how many carry it */
+export type KindTag = {
+  __typename?: 'KindTag';
+  /** How many kinds carry it */
+  kinds: Scalars['Int']['output'];
+  tag: Scalars['String']['output'];
 };
 
 /** Temporary S3 credentials for reading a konnektion store. Covers the whole prefix, so one grant reads the manifest, both catalogs and every level. */
@@ -5292,9 +8499,15 @@ export type KonnektionStore = {
   /** The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this */
   maxBytes?: Maybe<Scalars['ByteCount']['output']>;
   path: Scalars['String']['output'];
+  /** The tier its bytes are in now; differs from `tier` while a move is pending */
+  placedTier: StorageTier;
   /** How many bytes this store actually holds, measured when its upload was finished. Null while unfinished, or for stores written before this was recorded */
   sizeBytes?: Maybe<Scalars['ByteCount']['output']>;
   specVersion?: Maybe<Scalars['String']['output']>;
+  /** Until when a thawed copy of archived bytes is readable */
+  thawedUntil?: Maybe<Scalars['DateTime']['output']>;
+  /** The tier this store should be in */
+  tier: StorageTier;
 };
 
 /** Temporary S3 credentials for uploading a konnektion store. Scoped to the prefix and permitted to read back and delete inside it, because the tree is written incrementally and its manifest lands last. */
@@ -5362,6 +8575,8 @@ export type KulisseStore = {
   nodes?: Maybe<Array<Scalars['String']['output']>>;
   originalFileName?: Maybe<Scalars['String']['output']>;
   path: Scalars['String']['output'];
+  /** The tier its bytes are in now; differs from `tier` while a move is pending */
+  placedTier: StorageTier;
   /** `sha256:` and the hex digest of the model's exact bytes: what a blok decorating it names as `forModel` */
   ref?: Maybe<Scalars['String']['output']>;
   /** How many bytes the model holds, measured when its upload was finished. Null while unfinished */
@@ -5370,6 +8585,10 @@ export type KulisseStore = {
   specVersion?: Maybe<Scalars['String']['output']>;
   /** What the model contains, counted from its JSON. */
   stats?: Maybe<KulisseStats>;
+  /** Until when a thawed copy of archived bytes is readable */
+  thawedUntil?: Maybe<Scalars['DateTime']['output']>;
+  /** The tier this store should be in */
+  tier: StorageTier;
   /** What the reader noticed but did not refuse */
   warnings?: Maybe<Array<Scalars['String']['output']>>;
 };
@@ -5391,6 +8610,12 @@ export type KulisseUploadGrant = {
   store: Scalars['String']['output'];
   uploadContentType?: Maybe<Scalars['String']['output']>;
   uploadFileName: Scalars['String']['output'];
+};
+
+/** One mask value and the kind it classifies */
+export type LabelClassInput = {
+  kindKey: Scalars['String']['input'];
+  label: Scalars['Int']['input'];
 };
 
 /** One entry of a label layer's colour picker: colour the mask's objects by a column of the table its FIELD edge keys into, instead of by hashing their id. The table is named, never the join: which of its columns holds row identity is already declared there, and the edge that makes the lookup possible is already in the coordinate graph */
@@ -5456,12 +8681,26 @@ export type LabelInput = {
   label: Scalars['String']['input'];
 };
 
+/** One mask value and the entity it marks */
+export type LabelInstanceInput = {
+  entity: Scalars['ID']['input'];
+  label: Scalars['Int']['input'];
+};
+
 /** A layer that renders array (lens) data whose values are discrete object ids -- a segmentation or an instance map. It shares the image layer's source and the same coordinate-graph placement, and none of its render settings: contrast limits, gamma, colormaps and intensity projections are all meaningless over ids. */
 export type LabelLayer = Layer & {
   __typename?: 'LabelLayer';
   /** This layer's whole `pathToWorld` composed into one affine map -- the same path, same edges, same order, with the flagged steps inverted. Derived on read and stored nowhere, exactly as the path itself is, so refining one registration moves it. **Null when `pathToWorld` is null** and for the same two reasons; `placement` is what tells them apart. A field map on the path (a times array, a warp) gives its axes as the values of an array: they are in `fields`, not in the matrix, and the rest stays affine. It errors rather than returning null when a path exists but does not compose: a key from pixels to a table's rows places nothing, and a singular step cannot be walked backwards -- the error names the transformation that stopped it. `outputAxes` names only the destination axes the path constrains, so pass `strict: true` to be refused a partial map instead of handed one */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   blending: Blending;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   id: Scalars['ID']['output'];
   kind: LayerKind;
   /** How this layer's object ids become color: the hashing, the transparent background id, contour-or-fill, the selection, and any `colorBy` */
@@ -5479,8 +8718,12 @@ export type LabelLayer = Layer & {
   placement: PlacementState;
   /** Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has */
   placementInvariance: TransformInvariance;
+  /** Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up */
+  placementRelation?: Maybe<FrameRelation>;
   /** How much this layer's placement is actually known: the weakest edge on its path to world. UNKNOWN while the path rests on an edge a client marked as guessed, and when there is no path at all; MANUAL once someone authored the registration; VALIDATED once it was checked, and by construction when the path is empty -- data in its own space is placed exactly. A layer placed per index reports one of its scoped routes rather than UNKNOWN; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `validity`: this is the minimum over the whole path */
   placementValidity: PlacementValidity;
+  /** (CONDITIONAL layers) The regions this layer is placed through, one per region-bounded edge, each with the map that holds inside it. A slide whose sections each have their own plane is drawn once per region, clipped to it. Empty for a layer with one placement */
+  regionPlacements: Array<RegionPlacement>;
   scene: Scene;
   visible: Scalars['Boolean']['output'];
 };
@@ -5490,30 +8733,42 @@ export type LabelLayer = Layer & {
 export type LabelLayerAsAffineArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
   strict?: Scalars['Boolean']['input'];
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders array (lens) data whose values are discrete object ids -- a segmentation or an instance map. It shares the image layer's source and the same coordinate-graph placement, and none of its render settings: contrast limits, gamma, colormaps and intensity projections are all meaningless over ids. */
 export type LabelLayerPathToWorldArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders array (lens) data whose values are discrete object ids -- a segmentation or an instance map. It shares the image layer's source and the same coordinate-graph placement, and none of its render settings: contrast limits, gamma, colormaps and intensity projections are all meaningless over ids. */
 export type LabelLayerPlacementArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders array (lens) data whose values are discrete object ids -- a segmentation or an instance map. It shares the image layer's source and the same coordinate-graph placement, and none of its render settings: contrast limits, gamma, colormaps and intensity projections are all meaningless over ids. */
 export type LabelLayerPlacementInvarianceArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders array (lens) data whose values are discrete object ids -- a segmentation or an instance map. It shares the image layer's source and the same coordinate-graph placement, and none of its render settings: contrast limits, gamma, colormaps and intensity projections are all meaningless over ids. */
 export type LabelLayerPlacementValidityArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
+};
+
+/** The mentions a mask's labels made */
+export type LabelMentions = {
+  __typename?: 'LabelMentions';
+  classes: Array<ClassMention>;
+  instances: Array<InstanceMention>;
 };
 
 /** How a label layer's discrete object ids become color. Not a transfer function and not a node graph: a label map has one source, no compositing tree, and none of an intensity image's vocabulary -- contrast limits, gamma and colormaps are all meaningless over ids */
@@ -5533,6 +8788,7 @@ export type LabelRender = {
   filterBys: Array<LabelFilterBy>;
   opacity?: Maybe<Scalars['Float']['output']>;
   seed: Scalars['Int']['output'];
+  selectDescendants: Scalars['Boolean']['output'];
   selected: Array<Scalars['Int']['output']>;
   selectionColor?: Maybe<Array<Scalars['Int']['output']>>;
   showUnselected: Scalars['Boolean']['output'];
@@ -5558,6 +8814,8 @@ export type LabelRenderInput = {
   opacity?: InputMaybe<Scalars['Float']['input']>;
   /** The seed of the hash mapping an id to its color. Changing it repaints every object, which is how two touching objects that happened to hash alike are separated (default 0) */
   seed?: InputMaybe<Scalars['Int']['input']>;
+  /** Whether each selected id also selects everything below it in the keyed table's PARENT column (default false) */
+  selectDescendants?: InputMaybe<Scalars['Boolean']['input']>;
   /** The ids singled out for emphasis. An empty list means nothing is selected, which is not the same as everything */
   selected?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** The RGBA the selected ids take, overriding their hashed color: four components, each 0..255. Pass `null` to go back to the hashed colour; omit to leave it alone */
@@ -5569,6 +8827,10 @@ export type LabelRenderInput = {
 /** Light source */
 export type LampElement = OpticalElement & {
   __typename?: 'LampElement';
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
   channel?: Maybe<ChannelKind>;
   id: Scalars['ID']['output'];
   /** Element kind */
@@ -5578,22 +8840,27 @@ export type LampElement = OpticalElement & {
   lampType?: Maybe<Scalars['String']['output']>;
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   serialNumber?: Maybe<Scalars['String']['output']>;
 };
 
 /** The fields a LAMP element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type LampElementInput = {
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
   channel?: InputMaybe<ChannelKind>;
-  id?: InputMaybe<Scalars['ID']['input']>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   lampType?: InputMaybe<Scalars['String']['input']>;
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
   serialNumber?: InputMaybe<Scalars['String']['input']>;
@@ -5602,6 +8869,10 @@ export type LampElementInput = {
 /** Light source */
 export type LaserElement = OpticalElement & {
   __typename?: 'LaserElement';
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
   channel?: Maybe<ChannelKind>;
   hasPockelsCell?: Maybe<Scalars['Boolean']['output']>;
   hasQSwitch?: Maybe<Scalars['Boolean']['output']>;
@@ -5614,11 +8885,12 @@ export type LaserElement = OpticalElement & {
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
   nominalWavelength?: Maybe<Scalars['Length']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
-  power?: Maybe<Scalars['Power']['output']>;
   pulseKind?: Maybe<PulseKind>;
   repetitionRate?: Maybe<Scalars['Frequency']['output']>;
   serialNumber?: Maybe<Scalars['String']['output']>;
@@ -5626,19 +8898,21 @@ export type LaserElement = OpticalElement & {
 
 /** The fields a LASER element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type LaserElementInput = {
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
   channel?: InputMaybe<ChannelKind>;
   hasPockelsCell?: InputMaybe<Scalars['Boolean']['input']>;
   hasQSwitch?: InputMaybe<Scalars['Boolean']['input']>;
-  id?: InputMaybe<Scalars['ID']['input']>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   laserMedium?: InputMaybe<Scalars['String']['input']>;
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
   nominalWavelength: Scalars['Length']['input'];
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
-  power?: InputMaybe<Scalars['Power']['input']>;
   pulseKind?: InputMaybe<PulseKind>;
   repetitionRate?: InputMaybe<Scalars['Frequency']['input']>;
   serialNumber?: InputMaybe<Scalars['String']['input']>;
@@ -5648,7 +8922,15 @@ export type LaserElementInput = {
 export type Layer = {
   /** This layer's whole `pathToWorld` composed into one affine map -- the same path, same edges, same order, with the flagged steps inverted. Derived on read and stored nowhere, exactly as the path itself is, so refining one registration moves it. **Null when `pathToWorld` is null** and for the same two reasons; `placement` is what tells them apart. A field map on the path (a times array, a warp) gives its axes as the values of an array: they are in `fields`, not in the matrix, and the rest stays affine. It errors rather than returning null when a path exists but does not compose: a key from pixels to a table's rows places nothing, and a singular step cannot be walked backwards -- the error names the transformation that stopped it. `outputAxes` names only the destination axes the path constrains, so pass `strict: true` to be refused a partial map instead of handed one */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   blending: Blending;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   id: Scalars['ID']['output'];
   kind: LayerKind;
   name?: Maybe<Scalars['String']['output']>;
@@ -5660,8 +8942,12 @@ export type Layer = {
   placement: PlacementState;
   /** Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has */
   placementInvariance: TransformInvariance;
+  /** Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up */
+  placementRelation?: Maybe<FrameRelation>;
   /** How much this layer's placement is actually known: the weakest edge on its path to world. UNKNOWN while the path rests on an edge a client marked as guessed, and when there is no path at all; MANUAL once someone authored the registration; VALIDATED once it was checked, and by construction when the path is empty -- data in its own space is placed exactly. A layer placed per index reports one of its scoped routes rather than UNKNOWN; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `validity`: this is the minimum over the whole path */
   placementValidity: PlacementValidity;
+  /** (CONDITIONAL layers) The regions this layer is placed through, one per region-bounded edge, each with the map that holds inside it. A slide whose sections each have their own plane is drawn once per region, clipped to it. Empty for a layer with one placement */
+  regionPlacements: Array<RegionPlacement>;
   scene: Scene;
   visible: Scalars['Boolean']['output'];
 };
@@ -5671,30 +8957,35 @@ export type Layer = {
 export type LayerAsAffineArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
   strict?: Scalars['Boolean']['input'];
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer placed in a scene and alpha-blended over the layers below it. It carries view state only: a spatial fact is a coordinate system or a transformation edge, never a field here, and every spatial question a layer answers -- `pathToWorld`, `placement`, `placementValidity`, `placementInvariance` -- is derived from the graph on read and stored nowhere, so refining one edge updates every layer that looks through it. Which columns hold a point layer's coordinates is likewise the table dataset's declaration, not a per-layer copy. The concrete kind carries its own data source and render settings: IntensityLayer, RgbLayer, PhasorLayer and LabelLayer each state a recipe of fixed shape as fields, ImageLayer carries a composable render graph for the layers that genuinely composite, and AnnotationLayer, PointLayer, TrackLayer, MeshLayer and NetworkLayer draw through a lens over a collection or a table -- every layer, of every kind, draws through a lens of its source's kind. */
 export type LayerPathToWorldArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer placed in a scene and alpha-blended over the layers below it. It carries view state only: a spatial fact is a coordinate system or a transformation edge, never a field here, and every spatial question a layer answers -- `pathToWorld`, `placement`, `placementValidity`, `placementInvariance` -- is derived from the graph on read and stored nowhere, so refining one edge updates every layer that looks through it. Which columns hold a point layer's coordinates is likewise the table dataset's declaration, not a per-layer copy. The concrete kind carries its own data source and render settings: IntensityLayer, RgbLayer, PhasorLayer and LabelLayer each state a recipe of fixed shape as fields, ImageLayer carries a composable render graph for the layers that genuinely composite, and AnnotationLayer, PointLayer, TrackLayer, MeshLayer and NetworkLayer draw through a lens over a collection or a table -- every layer, of every kind, draws through a lens of its source's kind. */
 export type LayerPlacementArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer placed in a scene and alpha-blended over the layers below it. It carries view state only: a spatial fact is a coordinate system or a transformation edge, never a field here, and every spatial question a layer answers -- `pathToWorld`, `placement`, `placementValidity`, `placementInvariance` -- is derived from the graph on read and stored nowhere, so refining one edge updates every layer that looks through it. Which columns hold a point layer's coordinates is likewise the table dataset's declaration, not a per-layer copy. The concrete kind carries its own data source and render settings: IntensityLayer, RgbLayer, PhasorLayer and LabelLayer each state a recipe of fixed shape as fields, ImageLayer carries a composable render graph for the layers that genuinely composite, and AnnotationLayer, PointLayer, TrackLayer, MeshLayer and NetworkLayer draw through a lens over a collection or a table -- every layer, of every kind, draws through a lens of its source's kind. */
 export type LayerPlacementInvarianceArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer placed in a scene and alpha-blended over the layers below it. It carries view state only: a spatial fact is a coordinate system or a transformation edge, never a field here, and every spatial question a layer answers -- `pathToWorld`, `placement`, `placementValidity`, `placementInvariance` -- is derived from the graph on read and stored nowhere, so refining one edge updates every layer that looks through it. Which columns hold a point layer's coordinates is likewise the table dataset's declaration, not a per-layer copy. The concrete kind carries its own data source and render settings: IntensityLayer, RgbLayer, PhasorLayer and LabelLayer each state a recipe of fixed shape as fields, ImageLayer carries a composable render graph for the layers that genuinely composite, and AnnotationLayer, PointLayer, TrackLayer, MeshLayer and NetworkLayer draw through a lens over a collection or a table -- every layer, of every kind, draws through a lens of its source's kind. */
 export type LayerPlacementValidityArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 /** One change to a scene's layers. Exactly one field is set per event */
@@ -5714,9 +9005,15 @@ export type LayerFilter = {
   NOT?: InputMaybe<LayerFilter>;
   OR?: InputMaybe<LayerFilter>;
   blending?: InputMaybe<BlendingChoices>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   kind?: InputMaybe<LayerKindChoices>;
   /** Filter image layers by the lens they render */
   lens?: InputMaybe<Scalars['ID']['input']>;
@@ -5808,6 +9105,8 @@ export type LayerRenderNode = {
 export type Lens = {
   /** The coordinate anchors inside this selection: an anchor global along an axis, or pinned inside the lens' range on it. Empty for a container kind that carries no anchors (meshes, networks, annotation collections) */
   activeAnchors: Array<CoordinateAnchor>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The coordinate system the lens' selection is expressed in. A sliced array lens owns one (the space its slices cut out, with the derived edge recording the shift); every other lens selects within its container's own space and resolves to it */
   coordinateSystem: CoordinateSystem;
   /** When this selection was first asked for; a whole lens, when its container was made */
@@ -5818,6 +9117,8 @@ export type Lens = {
   createdThroughBy?: Maybe<User>;
   /** Who made this selection: the first to ask for it. The container's creator for a whole lens, which exists from the container's creation. Asking for a selection that exists hands back the row and changes nothing */
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The scene to open for this lens: its own nomination (`setLensDefaultScene`, or `createSceneFromLens`), falling back to its container's whole lens' while it has none. A container's nomination is its whole lens', so a whole lens answers for the container. A nomination, not a derivation */
   defaultScene?: Maybe<Scene>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
@@ -5841,6 +9142,13 @@ export type Lens = {
   title: Scalars['String']['output'];
 };
 
+
+/** A selection over a container that lives in a coordinate system: one row per (container, selection), so the same selection asked for twice is the same id. An ArrayLens selects over an array dataset by index slices and, when sliced, owns the crop's space and the edge back into the dataset's grid; every other kind selects over its container by value windows in the container's own axes and lives in the container's space. Every container has its whole lens from creation. */
+export type LensActiveAnchorsArgs = {
+  pagination?: InputMaybe<OffsetPaginationInput>;
+  within?: InputMaybe<Array<WindowInput>>;
+};
+
 /** A box in any coordinate system an array dataset reaches -- micrometres in a physical space, a sibling dataset's grid through a shared world -- as the selection of a lens: the voxels whose cells the box meets, once the box is composed into the dataset's pixel grid */
 export type LensBoxInput = {
   /** The coordinate system the windows are stated in. The dataset's pixel grid must reach it affinely, walking the transformation edges either way */
@@ -5857,10 +9165,14 @@ export type LensDerivedFromInput = {
   valueRelation?: InputMaybe<ValueRelation>;
 };
 
-/** Thin lens */
+/** A lens */
 export type LensElement = OpticalElement & {
   __typename?: 'LensElement';
-  focalLength: Scalars['Length']['output'];
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
+  focalLength?: Maybe<Scalars['Length']['output']>;
   id: Scalars['ID']['output'];
   /** Element kind */
   kind: ElementKind;
@@ -5868,24 +9180,31 @@ export type LensElement = OpticalElement & {
   label: Scalars['String']['output'];
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   serialNumber?: Maybe<Scalars['String']['output']>;
+  surfaces: Array<OpticalSurface>;
 };
 
 /** The fields a LENS element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type LensElementInput = {
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
   focalLength?: InputMaybe<Scalars['Length']['input']>;
-  id?: InputMaybe<Scalars['ID']['input']>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
   serialNumber?: InputMaybe<Scalars['String']['input']>;
+  surfaces?: InputMaybe<Array<OpticalSurfaceInput>>;
 };
 
 /** One change to the lenses being followed. Exactly one field is set per event */
@@ -5895,6 +9214,8 @@ export type LensEvent = {
   create?: Maybe<Lens>;
   /** The ID of a lens that was deleted, on its own or with its container */
   delete?: Maybe<Scalars['ID']['output']>;
+  /** The kind of the lens `delete` names, so a client evicts it under the one typename it cached it as. Set exactly when `delete` is */
+  deleteKind?: Maybe<LensKind>;
   /** A lens that was renamed or nominated a scene, in its new state */
   update?: Maybe<Lens>;
 };
@@ -5925,6 +9246,12 @@ export type LensFilter = {
   createdThroughBy?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the rekuest task id the item was created through */
   createdThroughTask?: InputMaybe<Scalars['String']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
+  /** Filter by whether the lens is a crop: false keeps the lenses over the whole field (a channel, a frame, the whole dataset) and drops those narrowing a SPACE axis; true keeps only the crops. Every lens that is not an array lens counts as uncropped */
+  cropped?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter to the array lenses over this dataset */
   dataset?: InputMaybe<Scalars['ID']['input']>;
   /** Only objects at least one of these implementations can handle: their `Fits` as `Implementation.fits.compiledPath`, with their agent's hardware. */
@@ -5934,6 +9261,8 @@ export type LensFilter = {
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the kind of container the lens selects over */
   kind?: InputMaybe<LensKind>;
   /** Filter to the lenses over this mesh collection */
@@ -5942,14 +9271,22 @@ export type LensFilter = {
   networkCollection?: InputMaybe<Scalars['ID']['input']>;
   /** Filter array lenses by whether their dataset was acquired rather than computed: true keeps the lenses over the roots, false those over a derived dataset -- the same line `ArrayDatasetFilter.notDerived` draws. Only array lenses are judged: a lens over a table, sparse dataset, mesh, network or annotation collection passes true and fails false */
   notDerived?: InputMaybe<Scalars['Boolean']['input']>;
-  /** Filter to lenses whose extent overlaps this annotation, wherever the two are co-registered: lenses over the dataset it was drawn on, and lenses over any other dataset registered into a space its collection reaches. Both extents are composed per request from the shapes and the edges and compared in the nearest space they share, so this costs one coordinate-graph walk per such space rather than an index lookup. A lens the server cannot bound there -- placed only per index, or across a warp -- is not returned */
+  /**
+   * Filter to the lenses whose extent overlaps this annotation
+   * @deprecated Use `relatedTo: {annotation, relation: OVERLAPS}`. Kept because widget queries registered with mikro < 16 still send it.
+   */
   overlapsAnnotation?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to lenses placeable into a coordinate system: those whose space reaches it across steps that compose into one affine map, walking the transformation edges. Takes a *space*, not a scene -- pass `scene.worldCoordinateSystem.id` to ask it of a scene. `derivedOnly` and `asLayer` narrow the answer for a particular picker; with neither, this is the whole set layer creation would accept */
   placeableIn?: InputMaybe<LensPlaceableFilter>;
-  /** Filter to the lenses co-registered with this annotation: lenses over the dataset it was drawn on, and lenses over any other dataset registered into a space its collection reaches, walking the transformation edges. The candidates `overlapsAnnotation` compares the shape against, without the comparison -- so a crop the shape lies outside of is still returned. What a picker offers once an annotation is chosen. The lenses over the annotation's own collection are always among them; an annotation whose collection has no edge out of its drawing space reaches no other */
+  /**
+   * Filter to the lenses co-registered with this annotation, without comparing geometry
+   * @deprecated Use `relatedTo: {annotation, relation: REACHABLE}`. Kept because widget queries registered with mikro < 16 still send it.
+   */
   reachableFrom?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to the lenses related to an annotation by `relation`. The mirror of `AnnotationFilter.relatedTo` */
+  relatedTo?: InputMaybe<LensRelationInput>;
   /** Filter to the lenses satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every lens, restored when what they count changes (a derivation edge, a shape drawn). A key only some kinds declare holds of no lens of another kind. A key no lens declares is refused rather than ignored */
   requires?: InputMaybe<Array<DescriptorConstraintInput>>;
   /** Search by the lens' own name or, since most lenses have none and are known by their container's, by its container's label: the name of a dataset, table, sparse dataset or annotation collection, the name or store key of a mesh or network collection (case-insensitive substring) */
@@ -5964,6 +9301,8 @@ export type LensFilter = {
   tableDataset?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to the table lenses whose selection satisfies every one of these specs, e.g. [POINTS_2D, TRACKED]. The spec is the selection's: a coordinate column a window pins to one value (min == max) does not count, so one frame of a tracking table does not match [TIMED] */
   tableSpec?: InputMaybe<Array<TableDatasetSpec>>;
+  /** Filter to the lens this annotation was traced on, as the drawing client recorded it. A stored fact, not geometry; `relatedTo` asks where the shape lies */
+  traced?: InputMaybe<Scalars['ID']['input']>;
 };
 
 /** What a lens selects over: an array (by index slices, re-indexing into a space of its own), or a table, a sparse dataset, a mesh collection, a network collection, an annotation collection or a fixture (by value windows, in the container's own space). */
@@ -5990,6 +9329,27 @@ export type LensPlaceableFilter = {
   derivedOnly?: InputMaybe<Scalars['Boolean']['input']>;
   /** The space to be placed into. A *space*, not a scene: every scene over one world offers the same candidates, so a scene-shaped argument would ask for more than the answer depends on. Pass `scene.worldCoordinateSystem.id` to ask it of a scene */
   space: Scalars['ID']['input'];
+};
+
+/** Where points of a source land on a lens -- an annotation's vertices, a dataset's voxels: the route from the source's space to the lens' space, and that route composed */
+export type LensPlacement = {
+  __typename?: 'LensPlacement';
+  /** The path composed: columns in the source space's axis order, rows in the lens'. Null exactly when `problem` says why */
+  affine?: Maybe<AffinePlacement>;
+  /** The source axes a point carries, in order: an annotation's vertex components (its `coordinates` give the pinned rest), or every axis of a dataset */
+  columns: Array<Scalars['String']['output']>;
+  /** Forward into the nearest space both reach, then back out to the lens. Empty when the source lives in the lens' own space */
+  path: Array<PlacementStep>;
+  /** Why the path does not compose (a singular step walked backwards, a key), naming the edge */
+  problem?: Maybe<Scalars['String']['output']>;
+  /** The weakest validity on the path */
+  validity: PlacementValidity;
+};
+
+/** The lenses related to an annotation */
+export type LensRelationInput = {
+  annotation?: InputMaybe<Scalars['ID']['input']>;
+  relation?: AnnotationLensRelation;
 };
 
 export type LensStats = {
@@ -6059,7 +9419,6 @@ export type LevelPlacement = {
 /** Directed edge connecting two ports */
 export type LightEdge = {
   __typename?: 'LightEdge';
-  beam?: Maybe<BeamState>;
   id: Scalars['ID']['output'];
   lossDb?: Maybe<Scalars['Float']['output']>;
   medium?: Maybe<Scalars['String']['output']>;
@@ -6072,8 +9431,7 @@ export type LightEdge = {
 
 /** Input for connecting two optical ports. */
 export type LightEdgeInput = {
-  beam?: InputMaybe<BeamStateInput>;
-  id: Scalars['String']['input'];
+  id?: InputMaybe<Scalars['String']['input']>;
   lossDb?: InputMaybe<Scalars['Float']['input']>;
   medium?: InputMaybe<Scalars['String']['input']>;
   pathLength?: InputMaybe<Scalars['Length']['input']>;
@@ -6081,13 +9439,6 @@ export type LightEdgeInput = {
   sourcePortId: Scalars['ID']['input'];
   targetElementId: Scalars['ID']['input'];
   targetPortId: Scalars['ID']['input'];
-};
-
-/** The light path truth: the optical light path graph pinned to a coordinate anchor */
-export type LightPath = {
-  __typename?: 'LightPath';
-  graph: LightpathGraph;
-  id: Scalars['ID']['output'];
 };
 
 /** Optical port on an element */
@@ -6104,23 +9455,18 @@ export type LightPort = {
 /** Input definition for an optical port on an element. */
 export type LightPortInput = {
   channel?: ChannelKind;
-  id: Scalars['ID']['input'];
+  id?: InputMaybe<Scalars['ID']['input']>;
   name: Scalars['String']['input'];
   role: PortRole;
   spectrum?: InputMaybe<SpectrumInput>;
 };
 
-/** Graph of optical elements and edges */
+/** Optical elements and the edges between their ports: a whole instrument, or the part of it a state engaged */
 export type LightpathGraph = {
   __typename?: 'LightpathGraph';
   edges: Array<LightEdge>;
   elements: Array<OpticalElement>;
-};
-
-/** Bulk input for a full lightpath graph, including elements and edges. */
-export type LightpathGraphInput = {
-  edges: Array<LightEdgeInput>;
-  elements: Array<OpticalElementInput>;
+  groups: Array<ElementGroup>;
 };
 
 /** The directed lineage around one container or file: `up` hops of what it was made from and `down` hops of what was made from it, files included. Unlike `lineageGraph`, which returns the whole undirected derivation component, this never turns sideways -- a node's siblings appear once its parent is walked from */
@@ -6134,6 +9480,28 @@ export type Lineage = {
   root: Scalars['ID']['output'];
   /** Whether the walk stopped at `limit` before reaching its depth */
   truncated: Scalars['Boolean']['output'];
+};
+
+/** The action a lineage step's task ran, as rekuest named it in the task's provenance token */
+export type LineageAction = {
+  __typename?: 'LineageAction';
+  /** The action's hash: the same function on any rekuest instance. Group by this */
+  hash: Scalars['String']['output'];
+  /** The action's id on the rekuest that issued the token: what `@rekuest/action` takes */
+  id?: Maybe<Scalars['ID']['output']>;
+  /** The action's name when the task was assigned */
+  name?: Maybe<Scalars['String']['output']>;
+};
+
+/** The app a lineage node was made with: the client its creation was recorded under, and that client's app */
+export type LineageApp = {
+  __typename?: 'LineageApp';
+  /** The OAuth client id it wrote through: one installation of the app */
+  clientId: Scalars['ID']['output'];
+  /** The app's identifier (e.g. 'openuc'). Null when the client was registered without a release */
+  identifier?: Maybe<Scalars['String']['output']>;
+  /** The app release's version */
+  version?: Maybe<Scalars['String']['output']>;
 };
 
 /** One axis of an array dataset in a lineage, at its full resolution */
@@ -6152,6 +9520,8 @@ export type LineageAxis = {
 /** That one node was made from another. Always parent to child, the way provenance reads */
 export type LineageEdge = {
   __typename?: 'LineageEdge';
+  /** The action (function) its task ran. Null without a task, or for a task recorded before rekuest named actions in its tokens */
+  action?: Maybe<LineageAction>;
   /** (DERIVATION) The shape the child was computed along or within, if the derivation named one. Root a walk at it (`kind: ANNOTATION`) for the shape's own lineage */
   annotationId?: Maybe<Scalars['ID']['output']>;
   /** (SHAPE_DERIVATION) How the child shape was made from the parent shape */
@@ -6160,6 +9530,8 @@ export type LineageEdge = {
   key: Scalars['ID']['output'];
   /** A derivation between containers or out of a shape, an ingest from a file, an export to one, or a shape made from a shape */
   kind: LineageEdgeKind;
+  /** (DERIVATION from a shape) The label value the shape became in the child, when the child is a label map of shapes */
+  label?: Maybe<Scalars['Int']['output']>;
   /** (DERIVATION) Whether this is the child's primary parent: the first edge its creator declared, the one that places it */
   primary: Scalars['Boolean']['output'];
   /** The parent's node key */
@@ -6213,10 +9585,14 @@ export type LineageLens = {
 /** One container or file in a lineage */
 export type LineageNode = {
   __typename?: 'LineageNode';
+  /** The app it was made with, from its creation's provenance record -- through a task or not (an upload names the app it came from). Null where that record or its client is gone */
+  app?: Maybe<LineageApp>;
   /** (array dataset) Its axes in array order, with sizes and chunks at level 0. Empty for every other kind */
   axes: Array<LineageAxis>;
   /** When it was created */
   createdAt?: Maybe<Scalars['DateTime']['output']>;
+  /** The sub of the user it was made for, from the same record: the assigner of the task it was made through, else the user who wrote it */
+  creator?: Maybe<Scalars['ID']['output']>;
   /** Hops from the root along the walk: positive downstream (made from the root), negative upstream (the root was made from it), 0 for the root. The nearest, when several paths reach it */
   depth: Scalars['Int']['output'];
   /** (array dataset) The level-0 array's dtype, where the store reports one */
@@ -6239,22 +9615,40 @@ export type LineageNode = {
   levels: Scalars['Int']['output'];
   /** Its name; a mesh or network collection without one is named by its store's key */
   name: Scalars['String']['output'];
+  /** (`derivedLineage`) The steps of the path it matched, counted from 1: empty for a node a path only passes through, and for every node of `lineage` */
+  steps: Array<Scalars['Int']['output']>;
   /** The task it was created through, if any: a rekuest task ID. Null for a mesh or network collection, which do not record one */
   taskId?: Maybe<Scalars['ID']['output']>;
 };
 
-/** What a lineage node is: one of the containers, a file, or a shape. A shape is reached only by walking from one -- rooted at it, or from a shape made from it -- never fanned out to from its collection */
+/** What a lineage node is: one of the containers, a file, or a shape (a thing or a kind only in a delete's preflight). A shape is reached only by walking from one -- rooted at it, or from a shape made from it -- never fanned out to from its collection */
 export enum LineageNodeKind {
   Annotation = 'ANNOTATION',
   AnnotationCollection = 'ANNOTATION_COLLECTION',
   Dataset = 'DATASET',
+  Entity = 'ENTITY',
+  EntityKind = 'ENTITY_KIND',
   File = 'FILE',
   Fixture = 'FIXTURE',
   MeshCollection = 'MESH_COLLECTION',
   NetworkCollection = 'NETWORK_COLLECTION',
+  ScalarDataset = 'SCALAR_DATASET',
   SparseDataset = 'SPARSE_DATASET',
   TableDataset = 'TABLE_DATASET'
 }
+
+/** A lineage node, named */
+export type LineageRef = {
+  __typename?: 'LineageRef';
+  /** Its ID, as its own query takes it */
+  id: Scalars['ID']['output'];
+  /** `<kind>:<id>`, the key `lineage` gives it */
+  key: Scalars['ID']['output'];
+  /** What it is */
+  kind: LineageNodeKind;
+  /** Its name */
+  name: Scalars['String']['output'];
+};
 
 /** The node a lineage walk starts from */
 export type LineageRootInput = {
@@ -6275,6 +9669,27 @@ export type LineageSlice = {
   step: Scalars['Int']['output'];
   /** The first index past the last it keeps */
   stop: Scalars['Int']['output'];
+};
+
+/** One step of a path down the lineage: what a node further down must be. Every field set must hold; none set matches anything */
+export type LineageStepInput = {
+  /** Made under a task running this action, by its hash: what `lineage` names on the edge into it (`action.hash`). A node made without a task, or under a token from before rekuest named actions, never matches */
+  action?: InputMaybe<Scalars['String']['input']>;
+  /** Made with this app (its identifier, e.g. 'openuc'): the app `lineage` names on a node, from its creation's provenance record */
+  app?: InputMaybe<Scalars['String']['input']>;
+  /** The very next hop below the node the previous step matched (the root, for the first) rather than any number of hops below it, past nodes that match nothing */
+  direct?: Scalars['Boolean']['input'];
+  /** Of one of these kinds */
+  kinds?: InputMaybe<Array<LineageNodeKind>>;
+};
+
+/** What a step of a lineage path can ask anywhere in the organization */
+export type LineageStepOptions = {
+  __typename?: 'LineageStepOptions';
+  /** The actions its tasks ran, most first */
+  actions: Array<CreatingAction>;
+  /** The apps any of its data was made with, most first */
+  apps: Array<CreatingApp>;
 };
 
 /** Record a link between a file and the data it encodes, after both already exist. Two shapes, one per direction: name a `file` plus `sourceOf` to record what that file was written from, or name one container plus `sourceFiles` to record which files it was produced from */
@@ -6341,10 +9756,16 @@ export type MapAxisTransformInput = {
 /** A permutation of axes, mapping each input axis to an output axis by name */
 export type MapAxisTransformation = Transformation & {
   __typename?: 'MapAxisTransformation';
-  /** (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection */
-  annotation?: Maybe<Annotation>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   createdAt: Scalars['DateTime']['output'];
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
+  /** Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes */
+  frameRelation?: Maybe<FrameRelation>;
   id: Scalars['ID']['output'];
   /** The system this edge maps from */
   input: CoordinateSystem;
@@ -6360,8 +9781,12 @@ export type MapAxisTransformation = Transformation & {
   outputAxes: Array<Scalars['String']['output']>;
   /** Provenance entries for this edge: who authored it, and every refinement since. A refinement rewrites the edge in place, so this audit trail is where the placement's earlier states live -- and counting these rows along a chain is what `CoordinateSystem.transformVersion` reports */
   provenanceEntries: Array<ProvenanceEntry>;
+  /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
+  region?: Maybe<EdgeRegion>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
+  /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
+  shapes: Array<DerivationShape>;
   /** How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world */
   validity: PlacementValidity;
   /** (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces */
@@ -6374,6 +9799,192 @@ export type MapAxisTransformation = Transformation & {
 /** A permutation of axes, mapping each input axis to an output axis by name */
 export type MapAxisTransformationProvenanceEntriesArgs = {
   pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+/** Where shapes are drawn: a collection whose shapes overlap images, or the image itself (`dataset`, for a collection with no shapes yet). The specimen there is found, or named with `specimen` */
+export type MarkableInInput = {
+  collection?: InputMaybe<Scalars['ID']['input']>;
+  dataset?: InputMaybe<Scalars['ID']['input']>;
+  /** The specimen, when the images there measure several */
+  specimen?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** One feature of one structure a shape about to be drawn may mark: `soma` of Neuron 7 */
+export type MarkingOption = {
+  __typename?: 'MarkingOption';
+  /** Its kind, why it is offered first (marked here, marked lately), and what the feature is */
+  description?: Maybe<Scalars['String']['output']>;
+  entity: Scalars['ID']['output'];
+  feature: Scalars['String']['output'];
+  /** Its kind's label */
+  group: Scalars['String']['output'];
+  /** `soma of Neuron 7`; the thing's name for the whole of it */
+  label: Scalars['String']['output'];
+  /** How many shapes and mask labels mark this feature of it */
+  marks: Scalars['Int']['output'];
+  /** The feature's `when` holds for the thing: offered first */
+  suggested: Scalars['Boolean']['output'];
+  /** The feature is ONE and already marked: another mark is refused until that one is unlinked */
+  taken: Scalars['Boolean']['output'];
+  /** `<entity id>:<feature key>`, as `featureOptions(values:)` takes it back */
+  value: Scalars['String']['output'];
+};
+
+export type MeasuredArrayDatasetFilter = {
+  AND?: InputMaybe<MeasuredArrayDatasetFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<MeasuredArrayDatasetFilter>;
+  OR?: InputMaybe<MeasuredArrayDatasetFilter>;
+  /** Only datasets measuring (a MEASURES mention on any of their anchors) an entity matching this: what it was the image of */
+  about?: InputMaybe<EntityFilter>;
+  /** Filter to datasets acquired, at least in part, after this moment: their `acquisitionEnd` is at or after it. With `acquiredBefore`, the datasets whose acquisition overlaps the window. A dataset with no stated acquisition time never matches */
+  acquiredAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter to datasets acquired, at least in part, before this moment: their `acquisitionStart` is at or before it. With `acquiredAfter`, the datasets whose acquisition overlaps the window. A dataset with no stated acquisition time never matches */
+  acquiredBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter by the sub of the user that assigned the creating task */
+  assignedBy?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to datasets whose axes match every one of these: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}] for at least two spatial axes of 512 or more pixels, [{type: TIME, count: {exact: 0}}] for none in time. Read off the intrinsic system and the full-resolution shape */
+  axes?: InputMaybe<Array<AxisConstraintInput>>;
+  /** Only datasets with a channel known to show `shows` and/or to detect `fluorophore` (both on one channel), with one of `evidence` if given. Read from the stored labelling; a fact resting on a column you are blind to is not shown */
+  channel?: InputMaybe<ChannelInput>;
+  /** Filter for items created after this datetime */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter for items created before this datetime */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter by the database ID of the task the item was created through (the `createdThrough { id }` field) */
+  createdThrough?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the database ID of the user that assigned the creating task (the `createdThroughBy { id }` field) */
+  createdThroughBy?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the rekuest task id the item was created through */
+  createdThroughTask?: InputMaybe<Scalars['String']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
+  /** Filter to the datasets computed from this one -- the deconvolutions, segmentations and projections that named a space of it as their parent. Every child, not just the ones it places: a fusion that named it second is listed, and so is a child whose derivation is UNMAPPABLE, since it still came from here */
+  derivedFrom?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to the datasets computed from a dataset (or a lens' dataset), transitively: its children, theirs, down to `depth`. `derivedFrom` is the one-hop case */
+  descendantOf?: InputMaybe<DescendantOfInput>;
+  description?: InputMaybe<StrFilterLookup>;
+  /** Only objects at least one of these implementations can handle: their `Fits` as `Implementation.fits.compiledPath`, with their agent's hardware. */
+  fits?: InputMaybe<Array<FitsConstraintInput>>;
+  /** Filter by the folder this dataset is filed in */
+  folder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by a list of folder IDs */
+  folders?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Filter to datasets whose intrinsic coordinate system carries every one of these axis types, e.g. [TIME, CHANNEL]. The raw form of `spec`: it asks whether an axis is declared at all, where a spec counts it only when it has more than one position */
+  hasAxisTypes?: InputMaybe<Array<AxisType>>;
+  /** Filter by whether the dataset nominates a scene to open (through its whole lens). False finds the ones with no thumbnail */
+  hasDefaultScene?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter by whether the dataset's anchors contradict each other: true finds the nonsensical metadata (`derivationConflicts`), false the consistent */
+  hasDerivationConflicts?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter by whether the dataset has an edge into a space with real units. False finds the data that is still only pixels, with no pixel size or stage pose recorded. Unrelated to a phasor histogram's `calibrated`, which is about reference correction */
+  hasPhysicalSpace?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter by whether the dataset was converted out of a file: true for the series a converter read from an upload, false for data written straight in (by an app, an agent, a script). Pair `false` with `notDerived` for the acquired data that came without a file */
+  hasSourceFile?: InputMaybe<Scalars['Boolean']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
+  /** Only the datasets acquired on this instrument: a state of its modality at one of their anchors names it */
+  instrument?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to the label maps whose values are shapes of this kind: a derivation edge of theirs names shapes with the label each became (`DerivedFromInput.labels`), e.g. PATH for an instance map with one id per traced path */
+  labelledBy?: InputMaybe<AnnotationKind>;
+  /** Filter by whether the dataset carries a resolution pyramid: true for the multiscale ones, false for those with a single level */
+  multiscale?: InputMaybe<Scalars['Boolean']['input']>;
+  name?: InputMaybe<StrFilterLookup>;
+  /** Filter for datasets that were acquired rather than computed: true for the roots, those with no derivation edge into another dataset's space */
+  notDerived?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter by the creator's subject ID */
+  owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Only the datasets acquired on an instrument with this part (or a part merged into it): it was in the instrument, whether or not a channel used it */
+  part?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to datasets placeable into this coordinate system: those with a lens whose space reaches it across steps that compose into one affine map, walking the transformation edges. A route crossing a FIELD is not one -- it relates the two spaces by the values of an array, which no renderer can draw with, so such a dataset is not offered and `createLayer` would refuse it. Takes a *space*, not a scene, because that is all the answer depends on -- every scene over one world offers the same candidates. Pass `scene.worldCoordinateSystem.id` to ask it of a scene. What could be staged there -- for what already is, use `scene` */
+  placeableIn?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to the datasets satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every dataset (`@mikro/value_kind` restored whenever a derivation edge leaving it is drawn). A key datasets do not declare is refused rather than ignored */
+  requires?: InputMaybe<Array<DescriptorConstraintInput>>;
+  /** Filter to datasets rendered in this scene, through their lenses' layers. What is actually staged there -- for what merely could be, use `placeableIn` */
+  scene?: InputMaybe<Scalars['ID']['input']>;
+  /** Search by name (case-insensitive substring) or by the meaning of the query against name and description. Ranked: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning; an explicit `ordering` replaces that ranking */
+  search?: InputMaybe<Scalars['String']['input']>;
+  /** Filter to the datasets with an anchor recording a segmentation of this kind: the instance or semantic label maps */
+  segmentation?: InputMaybe<SegmentationKind>;
+  /** Only the datasets acquired on any revision of this setup */
+  setup?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to the datasets converted from this file -- every series of it, unless `sourceSeriesIdentifier` narrows that. A file link, not a derivation: this asks which bytes the arrays were read out of, where `derivedFrom` asks which data they were computed from. A dataset can honestly answer both */
+  sourceFile?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to the datasets converted from one series of a file. Pair it with `sourceFile`; alone it matches that series identifier in any file */
+  sourceSeriesIdentifier?: InputMaybe<Scalars['String']['input']>;
+  /** Filter to datasets satisfying every one of these specs, e.g. [VOLUME, TIMESERIES] for 3D timelapses. Materialized at creation from the axes of the intrinsic coordinate system and the level-0 shape; an axis counts only when it has more than one position, so a stack of one plane is an IMAGE and a single frame is not a TIMESERIES (use `hasAxisTypes` to ask whether an axis is declared at all). A dataset carries one spatial spec (by how many such SPACE axes it has) plus a modifier per non-spatial axis type it has more than one position along (TIMESERIES, MULTICHANNEL, SPECTRAL, FLIM, DISPLACEMENT_FIELD, COORDINATE_FIELD, INDEXED), and TRACE when it is a curve along one measured axis -- `[TRACE]` finds what a chart can draw whole. Two spatial specs together match nothing */
+  spec?: InputMaybe<Array<ArrayDatasetSpec>>;
+};
+
+/** Data, and whether what was made from it counts too */
+export type MeasuredFromInput = {
+  /** Its ID */
+  id: Scalars['ID']['input'];
+  /** What it is */
+  kind: LineageNodeKind;
+  /** Also what was measured from anything made from it: a deconvolution, a crop, a mask */
+  viaDerived?: Scalars['Boolean']['input'];
+};
+
+/** One piece of acquired data, and of what */
+export type MeasuredInput = {
+  /** What it was taken of: a SPECIMEN */
+  entity: Scalars['ID']['input'];
+  /** Which feature of it the data is about: `general` (the whole thing), `soma` */
+  feature?: Scalars['String']['input'];
+  /** The data: an anchor (a dataset, or a channel of it) or a scalar; acquired, never computed */
+  source: MentionSourceInput;
+};
+
+/** A value measured from data: the child of a MEASURED derivation edge -- a table of per-object intensities, a length, a count, a trace */
+export type MeasuredNode = {
+  __typename?: 'MeasuredNode';
+  /** Its ID, as its own query takes it */
+  id: Scalars['ID']['output'];
+  /** `<kind>:<id>`, the key `lineage` gives it */
+  key: Scalars['ID']['output'];
+  /** What it is */
+  kind: LineageNodeKind;
+  /** Its name */
+  name: Scalars['String']['output'];
+  /** The key of the start it is listed under */
+  root: Scalars['ID']['output'];
+  /** What it was measured from: the start itself, or (`viaDerived`) something made from it */
+  source: LineageRef;
+};
+
+/** What narrows `measuredRoots`: `roots`' filter, and what the data is about. A field left out does not narrow */
+export type MeasuredRootFilter = {
+  /** Only data measuring an entity matching this, as `measuredArrayDatasets`' `about` reads it. A file is judged by the series converted out of it, and matches only when one series meets this with `spec` and the acquisition window; kinds that are not array data drop out */
+  about?: InputMaybe<EntityFilter>;
+  /** Only what was acquired, at least in part, at or after this moment -- the same overlap as `ArrayDatasetFilter.acquiredAfter`. A file is judged by the series converted out of it; kinds with no acquisition time drop out */
+  acquiredAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only what was acquired, at least in part, at or before this moment -- the same overlap as `ArrayDatasetFilter.acquiredBefore`. A file is judged by the series converted out of it; kinds with no acquisition time drop out */
+  acquiredBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only what was made with this app (its identifier, e.g. 'openuc'): through one of its clients, by a task or not, as the creation's provenance record names it -- the app `lineage` names on a node */
+  app?: InputMaybe<Scalars['String']['input']>;
+  /** Only array data whose axes match every one of these, as `ArrayDatasetFilter.axes` reads them: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}]. A file is judged by the series converted out of it, as for `spec`; kinds that are not array data drop out */
+  axes?: InputMaybe<Array<AxisConstraintInput>>;
+  /** Only data with a channel known to show `shows` and/or detect `fluorophore`, as `measuredArrayDatasets`' `channel` reads it. A file is judged by the series converted out of it, like `about` */
+  channel?: InputMaybe<ChannelInput>;
+  /** Only what is in this collaboration, by its key: put in, or part of what was -- what `inCollaboration` lists. A file counts when it, or a series converted out of it, is in it */
+  collaboration?: InputMaybe<Scalars['ID']['input']>;
+  /** Only what was created at or after this moment */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only what was created at or before this moment */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only roots something was made from along these steps, in order: what `derivedLineage` would find from the root, walked 8 hops deep. Each root is walked until its first match, so a selective path over many roots costs a walk per root */
+  derived?: InputMaybe<Array<LineageStepInput>>;
+  /** Only what this user created, by their subject ID. Kinds that record no creator drop out */
+  owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Only what is named with this text, anywhere in the name, ignoring case, or (array and table datasets) whose name and description mean something close to it. A file also matches by the name of a series converted out of it. An unnamed mesh or network collection never matches. Ranked instead of newest first: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning */
+  search?: InputMaybe<Scalars['String']['input']>;
+  /** Only data satisfying every one of these specs, as `ArrayDatasetFilter.spec` reads them, e.g. [VOLUME, TIMESERIES]. A file is judged by the series converted out of it, and matches only when one series meets both this and the acquisition window; kinds that are not array data drop out */
+  spec?: InputMaybe<Array<ArrayDatasetSpec>>;
 };
 
 /** Temporary S3 credentials for reading a media object. */
@@ -6403,8 +10014,14 @@ export type MediaStore = {
   maxBytes?: Maybe<Scalars['ByteCount']['output']>;
   originalFileName?: Maybe<Scalars['String']['output']>;
   path: Scalars['String']['output'];
+  /** The tier its bytes are in now; differs from `tier` while a move is pending */
+  placedTier: StorageTier;
   /** How many bytes this store actually holds, measured when its upload was finished. Null while unfinished, or for stores written before this was recorded */
   sizeBytes?: Maybe<Scalars['ByteCount']['output']>;
+  /** Until when a thawed copy of archived bytes is readable */
+  thawedUntil?: Maybe<Scalars['DateTime']['output']>;
+  /** The tier this store should be in */
+  tier: StorageTier;
 };
 
 /** Temporary S3 credentials for uploading a media object. */
@@ -6445,13 +10062,57 @@ export type MembershipFoldersArgs = {
   pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
+/** A whole mask's labels in one call */
+export type MentionLabelsInput = {
+  classes?: InputMaybe<Array<LabelClassInput>>;
+  /** The feature every label is (`general`, `soma`): stated once for the whole mask */
+  feature?: Scalars['String']['input'];
+  instances?: InputMaybe<Array<LabelInstanceInput>>;
+  /** The anchor carrying the mask's Segmentation spoke */
+  segmentation: Scalars['ID']['input'];
+};
+
+/** What a mention points from: exactly one (`label` goes with `segmentation`) */
+export type MentionSourceInput = {
+  /** A coordinate anchor: a dataset, or a position in it */
+  anchor?: InputMaybe<Scalars['ID']['input']>;
+  /** A shape */
+  annotation?: InputMaybe<Scalars['ID']['input']>;
+  /** The mask value (positive) */
+  label?: InputMaybe<Scalars['Int']['input']>;
+  /** A scalar dataset */
+  scalar?: InputMaybe<Scalars['ID']['input']>;
+  /** The anchor carrying a mask's Segmentation spoke */
+  segmentation?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** Input for merging parts found to be one piece of hardware */
+export type MergePartsInput = {
+  into: Scalars['ID']['input'];
+  parts: Array<Scalars['ID']['input']>;
+};
+
+/** Input for merging setups: their revisions move into one, the others go */
+export type MergeSetupsInput = {
+  into: Scalars['ID']['input'];
+  setups: Array<Scalars['ID']['input']>;
+};
+
 /** An immutable collection of meshes, stored as one fabriks prefix. Ask its `store` for an access grant and query the Parquet directly (e.g. with DuckDB) rather than paginating meshes through GraphQL */
 export type MeshCollection = {
   __typename?: 'MeshCollection';
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** Every column this collection's objects can be coloured or filtered by, with the control each one's role admits -- the same set `createMeshLayer(colorBys:)` and `filterBys` accept. The nested form of the `colorByOptions` root query, which is where the search, narrowing and paging live; this one hands back the whole list. It walks the coordinate graph once per collection, so read it on a collection, not across a page of them */
   colorByOptions: Array<ColorByOption>;
   /** The coordinate system the collection's vertices are expressed in. The collection owns it; `derivedFrom` relates it to the data the meshes were extracted from */
   coordinateSystem: CoordinateSystem;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** Every edge from this collection's space back into data the meshes were extracted from, in declared order -- the first is the primary parent, the one that places it. An identity when the meshes are in that grid as-is, a scale when they came off a downsampled one, UNMAPPABLE where the lineage is recorded but no geometry is claimed. Empty for a mesh derived from no data at all. The same relation a derived dataset's `derivedFrom` records */
   derivedFrom: Array<Transformation>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
@@ -6531,6 +10192,10 @@ export type MeshCollectionFilter = {
   createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
   /** Filter for items created before this datetime */
   createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   /** Filter by the dataset the meshes were extracted from, following the derivation edge */
   dataset?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the folder this mesh collection is filed in */
@@ -6540,6 +10205,8 @@ export type MeshCollectionFilter = {
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
@@ -6622,6 +10289,8 @@ export type MeshLayer = Layer & {
   activeFilterBys: Array<Scalars['Int']['output']>;
   /** This layer's whole `pathToWorld` composed into one affine map -- the same path, same edges, same order, with the flagged steps inverted. Derived on read and stored nowhere, exactly as the path itself is, so refining one registration moves it. **Null when `pathToWorld` is null** and for the same two reasons; `placement` is what tells them apart. A field map on the path (a times array, a warp) gives its axes as the values of an array: they are in `fields`, not in the matrix, and the rest stays affine. It errors rather than returning null when a path exists but does not compose: a key from pixels to a table's rows places nothing, and a singular step cannot be walked backwards -- the error names the transformation that stopped it. `outputAxes` names only the destination axes the path constrains, so pass `strict: true` to be refused a partial map instead of handed one */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   blending: Blending;
   /** The lens' windows as a clip box in the collection's own space: geometry outside it is not drawn. The selection the layer draws, derived from the lens; empty for a whole lens */
   clip: Array<Window>;
@@ -6634,6 +10303,12 @@ export type MeshLayer = Layer & {
   colorBy?: Maybe<MeshColorBy>;
   /** The colourings this layer offers, in the order a picker should show them. Each is a column of a table this collection's FIELD edge keys into, already checked to be reachable and to exist. Empty means there is nothing to pick and the material color is the rendering */
   colorBys: Array<MeshColorBy>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The filters this layer offers, in the order a picker should show them. Each keeps or drops objects by a column of a table this collection's FIELD edge keys into, already checked to be reachable and to exist. Empty means nothing is offered and every object draws */
   filterBys: Array<MeshFilterBy>;
   id: Scalars['ID']['output'];
@@ -6651,8 +10326,12 @@ export type MeshLayer = Layer & {
   placement: PlacementState;
   /** Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has */
   placementInvariance: TransformInvariance;
+  /** Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up */
+  placementRelation?: Maybe<FrameRelation>;
   /** How much this layer's placement is actually known: the weakest edge on its path to world. UNKNOWN while the path rests on an edge a client marked as guessed, and when there is no path at all; MANUAL once someone authored the registration; VALIDATED once it was checked, and by construction when the path is empty -- data in its own space is placed exactly. A layer placed per index reports one of its scoped routes rather than UNKNOWN; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `validity`: this is the minimum over the whole path */
   placementValidity: PlacementValidity;
+  /** (CONDITIONAL layers) The regions this layer is placed through, one per region-bounded edge, each with the map that holds inside it. A slide whose sections each have their own plane is drawn once per region, clipped to it. Empty for a layer with one placement */
+  regionPlacements: Array<RegionPlacement>;
   scene: Scene;
   shading: MeshShading;
   visible: Scalars['Boolean']['output'];
@@ -6664,30 +10343,35 @@ export type MeshLayer = Layer & {
 export type MeshLayerAsAffineArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
   strict?: Scalars['Boolean']['input'];
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a 3D mesh (surface reconstruction / isosurface) placed and styled in a scene. */
 export type MeshLayerPathToWorldArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a 3D mesh (surface reconstruction / isosurface) placed and styled in a scene. */
 export type MeshLayerPlacementArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a 3D mesh (surface reconstruction / isosurface) placed and styled in a scene. */
 export type MeshLayerPlacementInvarianceArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a 3D mesh (surface reconstruction / isosurface) placed and styled in a scene. */
 export type MeshLayerPlacementValidityArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 /** A selection over a mesh collection by windows in its own space */
@@ -6695,6 +10379,8 @@ export type MeshLens = Lens & {
   __typename?: 'MeshLens';
   /** The coordinate anchors inside this selection: an anchor global along an axis, or pinned inside the lens' range on it. Empty for a container kind that carries no anchors (meshes, networks, annotation collections) */
   activeAnchors: Array<CoordinateAnchor>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The coordinate system the lens' selection is expressed in. A sliced array lens owns one (the space its slices cut out, with the derived edge recording the shift); every other lens selects within its container's own space and resolves to it */
   coordinateSystem: CoordinateSystem;
   /** When this selection was first asked for; a whole lens, when its container was made */
@@ -6705,6 +10391,8 @@ export type MeshLens = Lens & {
   createdThroughBy?: Maybe<User>;
   /** Who made this selection: the first to ask for it. The container's creator for a whole lens, which exists from the container's creation. Asking for a selection that exists hands back the row and changes nothing */
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The scene to open for this lens: its own nomination (`setLensDefaultScene`, or `createSceneFromLens`), falling back to its container's whole lens' while it has none. A container's nomination is its whole lens', so a whole lens answers for the container. A nomination, not a derivation */
   defaultScene?: Maybe<Scene>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
@@ -6731,6 +10419,13 @@ export type MeshLens = Lens & {
   windows: Array<Window>;
 };
 
+
+/** A selection over a mesh collection by windows in its own space */
+export type MeshLensActiveAnchorsArgs = {
+  pagination?: InputMaybe<OffsetPaginationInput>;
+  within?: InputMaybe<Array<WindowInput>>;
+};
+
 /** One object of a mesh collection: a row of its object catalog, not a row here -- the meshes live in the collection's Parquet store. What the data computed from that one surface hangs off (a MESH_OBJECT derivation). Asked for with `meshObject(collection:, object:)` */
 export type MeshObject = {
   __typename?: 'MeshObject';
@@ -6738,6 +10433,8 @@ export type MeshObject = {
   collection: MeshCollection;
   /** Everything computed from this one object: the data whose `derivedFrom` named it as a MESH_OBJECT source. The object-level twin of `Annotation.derivedResidents`, kind-blind like it. These are listed on the collection's own lineage too: an object is part of its collection */
   derivedResidents: Array<Resident>;
+  /** How many containers `derivedResidents` lists: a count for a card, without loading what they are */
+  derivedResidentsCount: Scalars['Int']['output'];
   /** `<collection>:<object>`: a stable handle, unique across collections */
   id: Scalars['ID']['output'];
   /** The object's id in the collection's object catalog: what a picked mesh reports */
@@ -6785,104 +10482,27 @@ export enum MeshShading {
 /** Schema for unstructured metadata attached to a file. */
 export type MetaSchema = {
   __typename?: 'MetaSchema';
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   id: Scalars['ID']['output'];
   name: Scalars['String']['output'];
   schema: Scalars['Any']['output'];
-};
-
-/** One value recorded about an annotation or a dataset, by an app or a person: a quantity (`magnitude` in `unit`) or a `code` a process emitted. Immutable: a correction is a new metric that `supersedes` it. What a metric means is not said here: kraph, reading every metric from mikro's change feed, says it */
-export type Metric = {
-  __typename?: 'Metric';
-  /** (code) The category a process emitted */
-  code?: Maybe<Scalars['String']['output']>;
-  createdAt: Scalars['DateTime']['output'];
-  /** The user it was recorded as */
-  creator?: Maybe<User>;
-  /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
-  descriptors: Scalars['JSON']['output'];
-  id: Scalars['ID']['output'];
-  /** What was measured, namespaced by who measured it: `ais_suite.measure_profile/threshold_distance`, `user:<sub>/spine_count` */
-  key: Scalars['String']['output'];
-  /** (quantity) The number, in `unit` */
-  magnitude?: Maybe<Scalars['Float']['output']>;
-  /** The identifier of the app that recorded it; null when recorded by hand */
-  producerApp?: Maybe<Scalars['String']['output']>;
-  /** The release of that app */
-  producerVersion?: Maybe<Scalars['String']['output']>;
-  /** The metric this one corrects, if any */
-  supersedes?: Maybe<Metric>;
-  /** The object this value is about */
-  target: MetricTarget;
-  /** (quantity) The unit of `magnitude` */
-  unit?: Maybe<Scalars['String']['output']>;
-  /** What a reader of the change feed keys this metric on */
-  uuid: Scalars['String']['output'];
-};
-
-export type MetricFilter = {
-  AND?: InputMaybe<MetricFilter>;
-  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
-  NOT?: InputMaybe<MetricFilter>;
-  OR?: InputMaybe<MetricFilter>;
-  id?: InputMaybe<Scalars['ID']['input']>;
-  /** Filter by list of IDs */
-  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
-  /** Filter to the metrics correcting nothing, or only to corrections */
-  isCorrection?: InputMaybe<Scalars['Boolean']['input']>;
-  key?: InputMaybe<StrFilterLookup>;
-  /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
-  requires?: InputMaybe<Array<DescriptorConstraintInput>>;
-  /** Filter to the metrics about one object */
-  target?: InputMaybe<MetricTargetFilter>;
-  /** Filter to the metrics about objects of this structure: @mikro/annotation, @mikro/arraydataset, @mikro/tabledataset or @mikro/sparsedataset */
-  targetIdentifier?: InputMaybe<Scalars['String']['input']>;
-};
-
-/** One value about one object: a quantity (magnitude and unit) or a code, exactly one */
-export type MetricInput = {
-  code?: InputMaybe<Scalars['String']['input']>;
-  key: Scalars['String']['input'];
-  magnitude?: InputMaybe<Scalars['Float']['input']>;
-  supersedes?: InputMaybe<Scalars['ID']['input']>;
-  target: MetricTargetInput;
-  unit?: InputMaybe<Scalars['String']['input']>;
-};
-
-export type MetricOrder =
-  { createdAt: Ordering; id?: never; key?: never; }
-  |  { createdAt?: never; id: Ordering; key?: never; }
-  |  { createdAt?: never; id?: never; key: Ordering; };
-
-/** An object metrics are recorded about: its structure and id, as rekuest's signals and STRUCTURE ports spell them, and a uuid of its own */
-export type MetricTarget = {
-  __typename?: 'MetricTarget';
-  id: Scalars['ID']['output'];
-  /** The structure of the object: @mikro/annotation, @mikro/arraydataset, @mikro/tabledataset or @mikro/sparsedataset */
-  identifier: Scalars['String']['output'];
-  /** The id of the object within its structure */
-  object: Scalars['ID']['output'];
-  /** The object's uuid as a metric target: what a reader of the change feed keys it on */
-  uuid: Scalars['String']['output'];
-};
-
-/** An object metrics are about: its structure and id, as a signal spells them */
-export type MetricTargetFilter = {
-  /** @mikro/annotation, @mikro/arraydataset, @mikro/tabledataset or @mikro/sparsedataset */
-  identifier: Scalars['String']['input'];
-  /** The id of the object within its structure */
-  object: Scalars['ID']['input'];
-};
-
-/** The object a metric is about: its structure and id, as rekuest's signals and STRUCTURE ports spell them */
-export type MetricTargetInput = {
-  identifier: Scalars['String']['input'];
-  object: Scalars['ID']['input'];
 };
 
 /** Mirror */
 export type MirrorElement = OpticalElement & {
   __typename?: 'MirrorElement';
   angleDeg?: Maybe<Scalars['Float']['output']>;
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
   band?: Maybe<Spectrum>;
   id: Scalars['ID']['output'];
   /** Element kind */
@@ -6891,26 +10511,33 @@ export type MirrorElement = OpticalElement & {
   label: Scalars['String']['output'];
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   serialNumber?: Maybe<Scalars['String']['output']>;
+  surfaces: Array<OpticalSurface>;
 };
 
 /** The fields a MIRROR element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type MirrorElementInput = {
   angleDeg?: InputMaybe<Scalars['Float']['input']>;
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
   bandMax?: InputMaybe<Scalars['Length']['input']>;
   bandMin?: InputMaybe<Scalars['Length']['input']>;
-  id?: InputMaybe<Scalars['ID']['input']>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
   serialNumber?: InputMaybe<Scalars['String']['input']>;
+  surfaces?: InputMaybe<Array<OpticalSurfaceInput>>;
 };
 
 /** A change made to a model. */
@@ -6928,16 +10555,160 @@ export type ModelChange = {
   oldValueJson?: Maybe<Scalars['JSON']['output']>;
 };
 
+/** Re-point a class mention: its id and who made it stay */
+export type MoveClassMentionInput = {
+  /** The feature of it; left out, the same */
+  feature?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  /** The kind it now shows; left out, the same */
+  kind?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** Re-point an instance mention: its id and who made it stay */
+export type MoveInstanceMentionInput = {
+  /** The thing it now is or is about; left out, the same */
+  entity?: InputMaybe<Scalars['ID']['input']>;
+  /** The feature of it; left out, the same */
+  feature?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+};
+
+/** Move a storage into another (a box to another rack), at a slot when that one has a layout; no parent, to the top of the tree */
+export type MoveStorageInput = {
+  id: Scalars['ID']['input'];
+  parent?: InputMaybe<Scalars['ID']['input']>;
+  slot?: InputMaybe<SlotInput>;
+};
+
+/** Whether the data was encoded slice by slice (TWO_D) or as a volume (THREE_D) */
+export enum MrAcquisitionKind {
+  ThreeD = 'THREE_D',
+  TwoD = 'TWO_D'
+}
+
+/** The diffusion weighting of one volume */
+export type MrDiffusion = {
+  __typename?: 'MrDiffusion';
+  bValue: Scalars['GenericQuantity']['output'];
+  /** Unit gradient direction (x, y, z) in scanner space */
+  direction?: Maybe<Array<Scalars['Float']['output']>>;
+};
+
+/** The diffusion weighting of one volume */
+export type MrDiffusionInput = {
+  bValue: Scalars['GenericQuantity']['input'];
+  /** Unit gradient direction (x, y, z) in scanner space */
+  direction?: InputMaybe<Array<Scalars['Float']['input']>>;
+};
+
+/** A dataset axis an encoding ran along, and the sense it was traversed in */
+export type MrEncodingAxis = {
+  __typename?: 'MrEncodingAxis';
+  /** A dataset axis name, e.g. 'y' */
+  axis: Scalars['String']['output'];
+  reversed: Scalars['Boolean']['output'];
+};
+
+/** A dataset axis an encoding ran along, and the sense it was traversed in */
+export type MrEncodingAxisInput = {
+  /** A dataset axis name, e.g. 'y' */
+  axis: Scalars['String']['input'];
+  reversed?: Scalars['Boolean']['input'];
+};
+
+/** The MR sequence family, as DICOM (0018,0020) and BIDS `ScanningSequence` name it */
+export enum MrScanningSequence {
+  EchoPlanar = 'ECHO_PLANAR',
+  GradientRecalled = 'GRADIENT_RECALLED',
+  InversionRecovery = 'INVERSION_RECOVERY',
+  Research = 'RESEARCH',
+  SpinEcho = 'SPIN_ECHO'
+}
+
+/** The hardware truth: the recorded MRI scanner state pinned to a coordinate anchor */
+export type MrState = {
+  __typename?: 'MrState';
+  id: Scalars['ID']['output'];
+  /** The instrument the state names, null when it names none */
+  instrument?: Maybe<Instrument>;
+  /** The recorded scanner state: field, sequence timing and encoding as quantities, everything else as per-device named settings */
+  state: MrStateGraph;
+};
+
+/** The recorded MRI scanner state: the hardware truth at the moment of acquisition */
+export type MrStateGraph = {
+  __typename?: 'MrStateGraph';
+  acquisition?: Maybe<MrAcquisitionKind>;
+  components: Array<DeviceComponentState>;
+  devices: Array<DeviceState>;
+  diffusion?: Maybe<MrDiffusion>;
+  echoTime?: Maybe<Scalars['Duration']['output']>;
+  fieldStrength?: Maybe<Scalars['MagneticFluxDensity']['output']>;
+  flipAngle?: Maybe<Scalars['Angle']['output']>;
+  imagingFrequency?: Maybe<Scalars['Frequency']['output']>;
+  inPlaneAcceleration?: Maybe<Scalars['Float']['output']>;
+  instrument?: Maybe<Scalars['String']['output']>;
+  inversionTime?: Maybe<Scalars['Duration']['output']>;
+  multibandFactor?: Maybe<Scalars['Int']['output']>;
+  phaseEncoding?: Maybe<MrEncodingAxis>;
+  repetitionTime?: Maybe<Scalars['Duration']['output']>;
+  sequence: Array<MrScanningSequence>;
+  sequenceName?: Maybe<Scalars['String']['output']>;
+  sliceEncoding?: Maybe<MrEncodingAxis>;
+  totalReadoutTime?: Maybe<Scalars['Duration']['output']>;
+};
+
+/** The recorded MRI scanner state: the hardware truth at the moment of acquisition. The common facts are first-class and quantity-typed, named after the BIDS sidecar; everything else (scanner, coils, gradients) is per-device named settings. Geometry is a transformation edge and slice timing an acquisition window: neither belongs here */
+export type MrStateInput = {
+  acquisition?: InputMaybe<MrAcquisitionKind>;
+  components?: Array<DeviceComponentStateInput>;
+  devices?: Array<DeviceStateInput>;
+  diffusion?: InputMaybe<MrDiffusionInput>;
+  echoTime?: InputMaybe<Scalars['Duration']['input']>;
+  fieldStrength?: InputMaybe<Scalars['MagneticFluxDensity']['input']>;
+  flipAngle?: InputMaybe<Scalars['Angle']['input']>;
+  imagingFrequency?: InputMaybe<Scalars['Frequency']['input']>;
+  inPlaneAcceleration?: InputMaybe<Scalars['Float']['input']>;
+  instrument?: InputMaybe<Scalars['String']['input']>;
+  instrumentGraph?: InputMaybe<DeviceGraphInput>;
+  inversionTime?: InputMaybe<Scalars['Duration']['input']>;
+  multibandFactor?: InputMaybe<Scalars['Int']['input']>;
+  phaseEncoding?: InputMaybe<MrEncodingAxisInput>;
+  repetitionTime?: InputMaybe<Scalars['Duration']['input']>;
+  sequence?: Array<MrScanningSequence>;
+  sequenceName?: InputMaybe<Scalars['String']['input']>;
+  sliceEncoding?: InputMaybe<MrEncodingAxisInput>;
+  totalReadoutTime?: InputMaybe<Scalars['Duration']['input']>;
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
+  /** Add a template or annotation volume to an atlas */
+  addAtlasVolume: AtlasVolume;
+  /** Add one feature to a kind (curators): a new part to link to, taking what it says may link to it */
+  addKindFeature: EntityKind;
   /** Put several objects in a collaboration at once, each with what it needs to be seen; all or none. How a dataset goes in with what was derived from it */
   addManyToCollaboration: Collaboration;
-  /** Put an object in a collaboration, with what it needs to be seen: a scene brings the data its layers draw */
+  /** Put an object in a collaboration (lok's, by its key), with what it needs to be seen: a scene brings the data its layers draw. The first thing put in makes mikro's row of the collaboration */
   addToCollaboration: Collaboration;
+  /** Add entities to a project; their parts come along */
+  addToProject: Project;
+  /** Plan a schedule's steps for each of these entities */
+  applySchedule: Array<PlannedEvent>;
+  /** Archive a project: read-only and out of lists until unarchived. Curators, admins and (unless this mikro says otherwise) its owner */
+  archiveProject: Project;
   /** Attach unstructured metadata to a file */
   attachUnstructuredMeta: UnstructuredMeta;
   /** Show a coordinate system or a lens as whichever composition fits it: a chart over a space with exactly one metric, unit-carrying axis, a grid over two enumerating axes, a scene over any other space with a time or space axis. Bootstrapped from what already resides in the space; authors no edges */
   autoVisualize: Visualization;
+  /** Make a space a setup's own frame (its stage, its bore) */
+  bindSetupFrame: Setup;
+  /** Bind a frame to a specimen at an event; structures and reagents have none */
+  bindSpecimenFrame: SpecimenFrame;
+  /** Keep users blind to a project's groups: they see its members by code, not the events that sorted them. Its owner only */
+  blindProject: Project;
+  /** Claim a dataset lies within an atlas structure (a row of its table): a CONSTANT key from its space into the structure space */
+  claimAtlasStructure: Transformation;
   /** Delete every registration INTO a shared space in one call, returning the deleted edge ids. The space, the scenes over it (their layers drop to UNREGISTERED) and the space's own claims into wider spaces all survive. Guarded by the space's creator: clearing a space is the space-owner's act */
   clearCoordinateSystem: Array<Scalars['ID']['output']>;
   /** Delete every layer of a scene, keeping the scene itself. A pure view-state reset: no coordinate system, registration or dataset is touched, and other scenes over the same space never notice */
@@ -6958,20 +10729,28 @@ export type Mutation = {
   createAnnotations: Array<Annotation>;
   /** Create a new dataset from array-like data with optional coordinate anchors and OME metadata */
   createArrayDataset: ArrayDataset;
+  /** Create an atlas over a structure table; with a `reference`, return the one holding it */
+  createAtlas: Atlas;
   /** Draw a table's rows in a grid: one cell per row at its position along the grid's axes, coloured by a numeric column -- a long-form table's mean per cell and channel */
   createCellsGridLayer: CellsGridLayer;
   /** Create a chart over a world: values drawn as position. The world is an existing space or one created from `axis`; along-axis layers (traces, series, marks) are laid along its one metric, unit-carrying axis, value layers (scatters, histograms) draw the rows placed in it at the values of their columns. One chart may hold both */
   createChart: Chart;
   /** Bootstrap a chart over an existing coordinate system, drawing every array, table and annotation collection already laid along its axis. Authors no edges */
   createChartFromCoordinateSystem: Chart;
-  /** Create an empty collaboration, to put objects in and grant a guest */
-  createCollaboration: Collaboration;
-  /** Attach metadata spokes to an array, table or sparse dataset after ingest: a microscope state, OME metadata, a value histogram, a channel label or a light path, pinned to some of its coordinates. Get-or-create on (container, coordinates): a second call at the same coordinates adds its spokes to the one anchor, and a spoke stated twice is replaced */
+  /** Say data shows a kind (LABELS) or one of it (CLASSIFIES) */
+  createClassMention: ClassMention;
+  /** Comment on an object, or answer a comment on it: paragraphs and quotes of text, links, and mentions of people and objects */
+  createComment: Comment;
+  /** Attach metadata spokes to an array, table or sparse dataset after ingest: a microscope, rig, MRI or CT scanner state, OME or acquisition metadata, a value histogram, a channel label or a light path, pinned to some of its coordinates. Get-or-create on (container, coordinates): a second call at the same coordinates adds its spokes to the one anchor, and a spoke stated twice is replaced */
   createCoordinateAnchor: CoordinateAnchor;
   /** Create a SHARED coordinate system (an ownerless space) and, in one call, author the edges registering any number of sources (datasets, table datasets, mesh collections, coordinate systems) into it */
   createCoordinateSystem: CoordinateSystem;
   /** Summarise the values of one column of a table lens' rows in a chart: a histogram or a box, over every row or once per value of a grouping column such as a condition */
   createDistributionChartLayer: DistributionChartLayer;
+  /** Create an entity; with a `reference`, return the one holding it */
+  createEntity: Entity;
+  /** Save an entity's atlas view (`previewEntityAtlas`) as a scene */
+  createEntityAtlasScene: Scene;
   /** Register a fixture -- a coverslip, a dish, a holder -- from an uploaded binary glTF, in a unit-carrying coordinate system of its own */
   createFixture: Fixture;
   /** Create a layer that renders a fixture in a scene */
@@ -6986,6 +10765,8 @@ export type Mutation = {
   createGridFromCoordinateSystem: Grid;
   /** Draw an array or a sparse matrix in a grid: one cell per position along the grid's axes, coloured by the value there -- genes against cells */
   createHeatmapGridLayer: HeatmapGridLayer;
+  /** Say data is about a thing (MEASURES) or shows where it is (MARKS) */
+  createInstanceMention: InstanceMention;
   /** Create an intensity layer: one channel of a lens through one colormap -- or one solid RGBA tint, for a colour that is a measured fact rather than a choice -- with contrast limits and gamma. The fluorescence workhorse, and its own kind -- its settings are fields, not a render graph, because there is nothing here to composite */
   createIntensityLayer: IntensityLayer;
   /** Create a label layer that renders an instance / segmentation map -- an array whose values are discrete object ids. Its own layer kind, not an image layer: ids take a hashed colour, a transparent background value and an optional `colorBy` over the table they key into, and none of an image's contrast limits, gamma or colormaps */
@@ -7000,10 +10781,6 @@ export type Mutation = {
   createMeshLayer: MeshLayer;
   /** The lens keeping these windows of a mesh collection's own space: the one that exists, or a new one */
   createMeshLens: MeshLens;
-  /** Record one value about an annotation or a dataset: a quantity or a code. Announced to the hub's rekuest (a CREATED @mikro/metric signal) once committed */
-  createMetric: Metric;
-  /** Record many values in one transaction. No signal is sent for each: a reader finds them in mikro's change feed */
-  createMetrics: Array<Metric>;
   /** Register an immutable network collection from an uploaded konnektion store, in a coordinate system of its own */
   createNetworkCollection: NetworkCollection;
   /** Create a layer that renders a node/edge network -- a traced arbor, a vessel tree, a connectome -- in a scene */
@@ -7016,12 +10793,26 @@ export type Mutation = {
   createPhasorHistogram: PhasorHistogram;
   /** Create a phasor layer, reducing one axis of a lens to a phasor and coloring each pixel by it: a lifetime overlay over a FLIM (microtime) cube, or a spectral one over a hyperspectral cube. For a phasor composited *with* an ordinary intensity channel, use createLayer with a PhasorNode in the graph */
   createPhasorLayer: PhasorLayer;
+  /** Plan an event on the lab calendar, or a repeat of them */
+  createPlannedEvent: Array<PlannedEvent>;
   /** Create a layer that renders a point cloud (e.g. SMLM localisations, centroids) from columns of a table */
   createPointLayer: PointLayer;
   /** Draw a table lens' rows as points in a chart: placed in its world (whose rows), each drawn at the values of two columns (a scatter), or three for depth */
   createPointsChartLayer: PointsChartLayer;
+  /** Create a project, with the entities it starts with */
+  createProject: Project;
+  /** Create a protocol, or a new version of one */
+  createProtocol: Protocol;
+  /** Relate one entity to another by a type its kind relates by, each its own */
+  createRelation: Relation;
+  /** Declare a relation type (curators): a way entities relate, its inverse and the kinds it may point to */
+  createRelationType: RelationType;
   /** Create an RGB layer: three channels of a lens as the red, green and blue components of one picture -- a photograph, a brightfield slide -- sharing one pair of contrast limits. Its own kind rather than a three-channel render graph, because as a graph it is indistinguishable from three fluorescence markers somebody tinted red, green and blue, which is the commoner reading. Never inferred from that shape: a bootstrapped scene reaches this kind only on evidence ingest recorded -- channels labelled red, green and blue, or arrays read out of a PNG -- so state it here for a photograph that arrived with neither */
   createRgbLayer: RgbLayer;
+  /** Record one value (a quantity or a code) in a space of its own with no axes, derived from what it was computed from */
+  createScalarDataset: ScalarDataset;
+  /** Record many scalars in one transaction */
+  createScalarDatasets: Array<ScalarDataset>;
   /** Create a new scene over a world coordinate system: an adopted existing system, or an ordinary SHARED one created for it (never owned by the scene -- it outlives it) */
   createScene: Scene;
   /** Bootstrap a renderable scene over an existing coordinate system: a shared space (its registered sources become layers, up to the policy's nchildren) or an owned system such as a dataset's intrinsic grid or a physical space (the container's own data becomes the layer). The scene adopts the system as its world; no edges are authored. This is how a dataset is staged -- pass `intrinsicSystem` to render in pixels, or a physical space it is registered into to render at physical scale */
@@ -7030,12 +10821,20 @@ export type Mutation = {
   createSceneFromLens: Scene;
   /** Adopt an uploaded media file as a pre-rendered picture of a scene */
   createSceneSnapshot: SceneSnapshot;
+  /** Make a reusable experiment timeline */
+  createScheduleTemplate: ScheduleTemplate;
   /** Draw a table as a series in a chart: one numeric column as the value, against the coordinate column the graph lays along the chart's axis */
   createSeriesChartLayer: SeriesChartLayer;
+  /** Make a setup -- a physical setup whose instruments are revisions of each other, e.g. 'Prisma, room 0.12' -- and group instruments in it */
+  createSetup: Setup;
   /** Create a sparse dataset from one uploaded sparse store, which holds the matrix in one or more layouts. A sparse matrix is a grid of numbers with no row labels and no column labels, so **every axis says what its positions are** through its own `identifiedBy` -- a source whose own contents are the ids (which authors a FIELD edge, and is what makes the matrix reachable from a layer over that source), or the table whose rows they are (which authors a foreign key and no edge). Carried on the axis, identified-exactly-once is a property of the input rather than a rule this enforces. Nothing about the matrix itself is declared: the spec, the shape, each layout's encoding and its chunking were read from the store when its upload was finished, and are checked against these axes rather than taken from them */
   createSparseDataset: SparseDataset;
   /** The lens keeping these windows of a sparse dataset's axes: the one that exists, or a new one. A subset of positions, never a re-indexing */
   createSparseLens: SparseLens;
+  /** Create a storage (a freezer, a rack, a box), in a parent and at its slot if given */
+  createStorage: Storage;
+  /** Declare a storage type: a template (`9×9 cryobox`) whose layout and conditions a storage copies */
+  createStorageType: StorageType;
   /** Create a table dataset from a Parquet store. Its declared coordinate columns become the axes of a coordinate system it owns, which lets a localization table be placed in a scene; a table with no coordinate columns is a measurement table whose rows enumerate objects and whose lineage edge is UNMAPPABLE */
   createTableDataset: TableDataset;
   /** The lens keeping these windows of a table dataset's columns -- a coordinate (a region of space) or a numeric measurement (a gate, `area >= 50`): the one that exists, or a new one. It lives in the table's own space */
@@ -7060,16 +10859,28 @@ export type Mutation = {
   deleteAnnotationCollection: Scalars['ID']['output'];
   /** Delete an existing array dataset */
   deleteArrayDataset: Scalars['ID']['output'];
+  /** Delete an atlas */
+  deleteAtlas: Scalars['ID']['output'];
   /** Delete a chart and its layers. The data they drew and the chart's world are untouched */
   deleteChart: Scalars['ID']['output'];
   /** Delete a chart layer. Deletes nothing it drew */
   deleteChartLayer: Scalars['ID']['output'];
-  /** Delete a collaboration: whoever was granted it sees nothing of it any more */
+  /** Delete a class mention */
+  deleteClassMention: Scalars['ID']['output'];
+  /** Take everything mikro holds in a collaboration (by its key) out of it: whoever was granted it sees nothing of it here any more. lok's collaboration and its grants stay */
   deleteCollaboration: Scalars['ID']['output'];
+  /** Trash a comment with its replies: its author's (curators and admins: anyone's); restorable until purged */
+  deleteComment: Scalars['ID']['output'];
   /** Delete an unused shared coordinate system. Refused while any scene is rooted in it or any transformation edge touches it. This is the only door a shared space leaves through -- deleting a scene never deletes one. Other system kinds cascade with their owner and cannot be deleted directly */
   deleteCoordinateSystem: Scalars['ID']['output'];
   /** Delete everything made from one object -- derived data, data computed within a shape, shapes refined or converted from it, series converted out of a file, files exported from a dataset, transitively -- and keep the object. Every row is held to its own owner and delete guards before anything goes; one refusal deletes nothing. Answers the `<kind>:<id>` keys deleted; nothing made from it deletes nothing (`preflightDeleteDerived` lists what it takes) */
   deleteDerived: Array<Scalars['ID']['output']>;
+  /** Trash a thing; refused while it has parts, mentions, participations or relations unless `cascade`, which takes them along (see `preflightDeleteEntity`). Restorable until purged */
+  deleteEntity: Scalars['ID']['output'];
+  /** Trash a kind; refused while anything is of it or labelled as it unless `cascade`, which takes those along (see `preflightDeleteEntityKind`). Restorable until purged */
+  deleteEntityKind: Scalars['ID']['output'];
+  /** Delete an event, its participations and the mentions filing data under it; its history keeps them */
+  deleteEvent: Scalars['ID']['output'];
   /** Delete an existing file */
   deleteFile: Scalars['ID']['output'];
   /** Delete an existing fixture */
@@ -7080,32 +10891,68 @@ export type Mutation = {
   deleteGrid: Scalars['ID']['output'];
   /** Delete a grid layer. Deletes nothing it drew */
   deleteGridLayer: Scalars['ID']['output'];
+  /** Delete an instance mention */
+  deleteInstanceMention: Scalars['ID']['output'];
+  /** Delete an archived column of a kind and every value of it (admins): what archiving keeps */
+  deleteKindAttribute: EntityKind;
+  /** Delete the relations a kind's entities keep of a type it no longer relates by (admins): what archiving keeps */
+  deleteKindRelations: EntityKind;
   /** Delete an existing layer */
   deleteLayer: Scalars['ID']['output'];
   /** Delete a lens of any kind. Refused while a layer draws through it, and for a container's whole lens */
   deleteLens: Scalars['ID']['output'];
   /** Delete an existing mesh collection */
   deleteMeshCollection: Scalars['ID']['output'];
-  /** Delete a metric. One a correction supersedes is kept while the correction stands */
-  deleteMetric: Scalars['ID']['output'];
   /** Delete an existing network collection */
   deleteNetworkCollection: Scalars['ID']['output'];
   /** Delete every orphaned shared space in the organization -- no scene rooted in it, no edge touching it -- and return the deleted ids. The cleanup sweep for the no-garbage-collection policy: scene deletion never deletes a space, this call takes the leftovers back. Org admins sweep every orphan; anyone else sweeps only their own */
   deleteOrphanedCoordinateSystems: Array<Scalars['ID']['output']>;
+  /** Delete a plan */
+  deletePlannedEvent: Scalars['ID']['output'];
+  /** Delete a project; its entities stay */
+  deleteProject: Scalars['ID']['output'];
+  /** Delete a protocol no event cites */
+  deleteProtocol: Scalars['ID']['output'];
   /** Un-register a source from a space by naming the source and the space rather than the edge. Deletes every edge from the source's space into that one -- rivals are allowed, so there is no single edge to mean -- and returns their ids. An UNMAPPABLE declaration is not a placement and is never matched */
   deleteRegistration: Array<Scalars['ID']['output']>;
+  /** Delete a relation */
+  deleteRelation: Scalars['ID']['output'];
+  /** Delete a relation type no kind and no relation uses (curators) */
+  deleteRelationType: Scalars['ID']['output'];
+  /** Delete a scalar. One a correction supersedes is kept while the correction stands */
+  deleteScalarDataset: Scalars['ID']['output'];
   /** Delete an existing scene */
   deleteScene: Scalars['ID']['output'];
   /** Delete an existing scene snapshot */
   deleteSceneSnapshot: Scalars['ID']['output'];
+  /** Delete a schedule; plans made from it stay */
+  deleteScheduleTemplate: Scalars['ID']['output'];
+  /** Delete a setup. Its instruments stay, ungrouped */
+  deleteSetup: Scalars['ID']['output'];
   /** Delete an existing sparse dataset */
   deleteSparseDataset: Scalars['ID']['output'];
+  /** Delete a stock check */
+  deleteStockCheck: Scalars['ID']['output'];
+  /** Delete a storage; refused while it holds anything */
+  deleteStorage: Scalars['ID']['output'];
+  /** Delete a storage type; storages made from it keep their layout */
+  deleteStorageType: Scalars['ID']['output'];
   /** Delete an existing table dataset */
   deleteTableDataset: Scalars['ID']['output'];
   /** Delete an existing transformation */
   deleteTransformation: Scalars['ID']['output'];
+  /** Make a project or change its design in one go: name, layout (slots that decide what may be in it, and whom a rule brings in), groups (sorted by recorded events), members to add, users to keep blind */
+  designProject: Project;
+  /** Store an MR, CT or rig instrument -- its components, wiring and groups -- by its content: the existing one when the same hardware was stored before. Name it from an mr, ct or rig state by its `ref` */
+  ensureDeviceInstrument: Instrument;
+  /** The kind of this key, made on first ask */
+  ensureEntityKind: EntityKind;
   /** Create a new folder to organize data */
   ensureFolder: Folder;
+  /** Store an instrument -- a microscope's optics, alternatives included -- by its content: the existing one when the same optics were stored before. Name it from an optikit state by its `ref` */
+  ensureInstrument: Instrument;
+  /** Forget who an entity is; it and its data stay, pseudonymous */
+  eraseIdentity: Entity;
   /** Finalize a big file upload after the client has written the object */
   finishBigfileUpload: BigFileStore;
   /** Finalize a fabriks upload. This reads the store's `fabriks.json` and refuses a prefix that has none -- which is what an interrupted upload looks like, since the manifest is written last */
@@ -7126,10 +10973,30 @@ export type Mutation = {
   fromFileLike: File;
   /** Record a link between a file and the data it encodes, after both already exist */
   linkFile: Array<FileLink>;
+  /** Mention a whole mask's labels: instance labels MARK entities, semantic ones CLASSIFY kinds */
+  mentionLabels: LabelMentions;
+  /** Merge parts found to be one piece of hardware: they become aliases of one, and every lookup follows. Keys, instruments and refs stay */
+  mergeParts: Part;
+  /** Merge setups: every revision moves into one, the emptied setups are deleted */
+  mergeSetups: Setup;
+  /** Re-point a class mention to another kind or feature (curators), checked as if made there; its id and provenance stay */
+  moveClassMention: ClassMention;
+  /** Re-point an instance mention to another thing or feature (curators), checked as if made there; its id and provenance stay */
+  moveInstanceMention: InstanceMention;
+  /** Move a storage into another, at a slot (a box to another rack), or to the top of the tree */
+  moveStorage: Storage;
+  /** Pin a kind to your home, or unpin it */
+  pinEntityKind: EntityKind;
   /** Pin a folder for quick access */
   pinFolder: Folder;
+  /** Pin a project to your home, or unpin it */
+  pinProject: Project;
   /** Pin a scene snapshot for quick access */
   pinSceneSnapshot: SceneSnapshot;
+  /** Put an entity in a storage, at a slot; where it was is closed, so a move is one call */
+  placeEntity: Placement;
+  /** Admins: delete a trashing for good, before the trash empties itself */
+  purgeTrash: Scalars['ID']['output'];
   /** File annotation collections in a folder */
   putAnnotationCollectionsInFolder: Folder;
   /** File array datasets in a folder */
@@ -7144,6 +11011,12 @@ export type Mutation = {
   putMeshCollectionsInFolder: Folder;
   /** File table datasets in a folder */
   putTableDatasetsInFolder: Folder;
+  /** Record a procedure (its participants and the entities it brought out), a measurement (the data it acquired, and of what) or an occurrence */
+  recordEvent: Event;
+  /** Say a table is what a project's readout read (its version, how many members): what an export does once it has written the table. Refused to anyone blind to the project */
+  recordReadoutExport: ReadoutExport;
+  /** Record how much of a counted entity is there: its stock estimate starts again from it */
+  recordStockCheck: StockCheck;
   /** Reissue upload credentials for a bigfile upload still in flight, to the same key, so a write that outlives its credentials carries on. Only the uploader may, never for a finished store, and never past the upload's time limit */
   refreshBigfileUpload: BigFileUploadGrant;
   /** Reissue upload credentials for a fabriks upload still in flight, to the same key, so a write that outlives its credentials carries on. Only the uploader may, never for a finished store, and never past the upload's time limit */
@@ -7174,8 +11047,14 @@ export type Mutation = {
   releaseMeshCollectionsFromFolder: Folder;
   /** Unfile table datasets from a folder. They are not deleted, only unfiled */
   releaseTableDatasetsFromFolder: Folder;
+  /** Remove a volume from its atlas */
+  removeAtlasVolume: Scalars['ID']['output'];
   /** Take an object out of a collaboration, with what it brought that nothing else there needs */
   removeFromCollaboration: Collaboration;
+  /** Take entities out of a project; the entities stay */
+  removeFromProject: Project;
+  /** Take an entity out of storage: its placement is closed, its history kept */
+  removeFromStorage: Placement;
   /** Request temporary S3 read credentials for a big file */
   requestBigfileAccess: BigFileAccessGrant;
   /** Request an upload grant for a big file store */
@@ -7222,30 +11101,80 @@ export type Mutation = {
   requestZarrAccess: ZarrAccessGrant;
   /** Request an upload grant for a Zarr store */
   requestZarrUpload: ZarrUploadGrant;
+  /** Resolve a comment, or reopen it (`resolved: false`) */
+  resolveComment: Comment;
+  /** Bring back everything one trashing took; refused while a live row took one of its keys, or what it points at is in another trash */
+  restoreTrash: Scalars['ID']['output'];
   /** Revert folder to a previous version */
   revertFolder: Folder;
+  /** Set how a channel is drawn unless a layer says otherwise -- from fields, or from an intensity layer ('make this the default') -- or remove it by naming a lens and no field. It sits at the channel's coordinate anchor; every intensity layer created over the channel without a colour, and data derived from it, reads it */
+  setDefaultDisplay?: Maybe<DefaultDisplay>;
   /** Nominate the scene to open for a dataset, and take its thumbnail from. Null clears it */
   setDefaultScene: ArrayDataset;
+  /** Store who an IDENTIFIABLE entity is: a custodian, where identities are stored; logged */
+  setIdentity: Entity;
+  /** Put an instrument in a setup as a revision, move it to another, or take it out. Its ref stays */
+  setInstrumentSetup: Instrument;
+  /** Declare which structure kinds a kind's things may hold (curators), as a suggestion (offered first) or a rule (nothing else may be part of them) */
+  setKindContains: EntityKind;
+  /** Declare a kind's features (curators): the parts links name, what may be each, and how many */
+  setKindFeatures: EntityKind;
   /** Nominate the scene to open for a lens, and take its thumbnail from. Null clears it. On an unsliced lens this writes its dataset's nomination: the lens is the dataset, looked at whole */
   setLensDefaultScene: Lens;
+  /** Say what a thing that is part of nothing is in; it and its parts go below it. Said once: a thing already in something is never moved, and a thing cannot be in its own part */
+  setPartOf: Entity;
+  /** Skip, cancel or reopen a plan */
+  setPlannedEventStatus: PlannedEvent;
   /** Name the positions a lens pins (a channel, a frame), or remove the name: how a lens is named. The name sits at the coordinate anchor of those positions, beside what ingest recorded there, and every lens pinning them -- this one, its crops, the sub-lens a scene draws the channel through -- is called by it (`Lens.name`). A crop is named by the annotation it was cut to, a container by its own name */
   setPositionLabel: Lens;
+  /** Set what a project's members are read by: its readout's rows and measures, as a new version (unless nothing changed). Its owner only */
+  setProjectReadout: ProjectReadout;
+  /** Give an entity its code, once (a study code, never a patient number) */
+  setReference: Entity;
+  /** Put what a workflow (its root task) created in mikro in a collaboration, as it is now: a whole goes in, its parts come along, and a part of something made before the workflow and not shared is left out and reported. `dryRun` only says what would be. What the workflow makes later is not in it: share it again */
+  shareWorkflow: WorkflowShare;
+  /** Two stored entities trade places in one transaction */
+  swapPlacements: Array<Placement>;
+  /** Unarchive a project: writable and listed again; the archive keeps who did it */
+  unarchiveProject: Project;
+  /** Make a space no longer a setup's frame */
+  unbindSetupFrame: Setup;
+  /** Unbind a frame from its specimen */
+  unbindSpecimenFrame: Entity;
+  /** Lift the blinding for some users, or for everyone; each lifting is recorded. Its owner only */
+  unblindProject: Project;
   /** Delete a file link */
   unlinkFile: Scalars['ID']['output'];
+  /** Take a part out of the one it was merged into: it stands for itself again */
+  unmergePart: Part;
   /** Re-author a camera tour: rename it, or replace its stops */
   updateAnimation: Animation;
   /** Edit an annotation: name, kind, vectors, pins or styling. New vectors re-derive the bounding box against the current transform chain */
   updateAnnotation: Annotation;
+  /** Retune how an annotation layer is drawn: its colour picker over the tables the collection keys, and its compositing. A patch -- an omitted field keeps its value */
+  updateAnnotationLayer: AnnotationLayer;
   /** Rename a dataset or redescribe it -- the whole of what is editable, and audited on `provenanceEntries`. Its arrays, axes and coordinate systems are fixed at creation; a recomputation is a new dataset */
   updateArrayDataset: ArrayDataset;
+  /** Rename or redescribe an atlas */
+  updateAtlas: Atlas;
   /** Rename or re-describe a chart. Its world is fixed */
   updateChart: Chart;
   /** Restyle a chart layer of any kind: name, visibility, order, opacity, colour and its look */
   updateChartLayer: ChartLayer;
+  /** Change a comment's body: its author's (curators and admins: anyone's) */
+  updateComment: Comment;
   /** Rename a shared coordinate system or anchor its clock. Shared spaces only -- an owned system's name is its container's business, and where data sits is an edge (updateTransformation), not a property of the space */
   updateCoordinateSystem: CoordinateSystem;
   /** Retune a distribution: summarise another column, regroup or rebin it, switch between histogram and box, or restyle it */
   updateDistributionChartLayer: DistributionChartLayer;
+  /** Rename or redescribe an entity, or set its frame */
+  updateEntity: Entity;
+  /** Relabel, redescribe or recategorize a kind */
+  updateEntityKind: EntityKind;
+  /** Edit an event in place; its history keeps what it was */
+  updateEvent: Event;
+  /** Rename a file. Only the record changes: the stored bytes keep their key */
+  updateFile: File;
   /** Retune how a fixture layer is drawn: its material override, wireframe and compositing. A patch -- an omitted field keeps its value */
   updateFixtureLayer: FixtureLayer;
   /** Update folder metadata */
@@ -7254,6 +11183,8 @@ export type Mutation = {
   updateGrid: Grid;
   /** Restyle a grid layer. View state only */
   updateGridLayer: GridLayer;
+  /** Name an instrument, e.g. 'LSM 980, room 2.14'. The name is a label: its ref and optics stay */
+  updateInstrument: Instrument;
   /** Update an intensity layer's channel, colormap or tint, contrast limits, gamma, projection and compositing settings. A patch: what is not sent keeps its current value */
   updateIntensityLayer: IntensityLayer;
   /** Update a label layer's render settings -- the selection, contour, hashing seed or `colorBy`. A patch: what is not sent keeps its current value */
@@ -7266,18 +11197,34 @@ export type Mutation = {
   updateNetworkLayer: NetworkLayer;
   /** Update a phasor layer's axis, harmonic, color transfer and compositing settings. A patch: what is not sent keeps its current value, except `transfer`, which replaces the whole transfer when given */
   updatePhasorLayer: PhasorLayer;
+  /** Edit an open plan; the plans after it move with it */
+  updatePlannedEvent: PlannedEvent;
   /** Retune a point layer after creation -- above all, switch or republish its colour picker. */
   updatePointLayer: PointLayer;
   /** Retune a points layer: plot other columns or another table lens' rows, or restyle it */
   updatePointsChartLayer: PointsChartLayer;
+  /** Rename or redescribe a project */
+  updateProject: Project;
+  /** Edit a protocol; the save is its next version, and recorded events keep theirs */
+  updateProtocol: Protocol;
+  /** Relabel a relation type or change the kinds it may point to (curators) */
+  updateRelationType: RelationType;
   /** Update an RGB layer's channel indices, contrast limits and compositing settings. A patch: what is not sent keeps its current value */
   updateRgbLayer: RgbLayer;
   /** Set a scene's viewer preferences: how a client should open it */
   updateScene: Scene;
+  /** Edit a schedule; plans made from it stay */
+  updateScheduleTemplate: ScheduleTemplate;
   /** Retune a series: read another value column or table lens against the chart's axis, or restyle it */
   updateSeriesChartLayer: SeriesChartLayer;
+  /** Rename or describe a setup */
+  updateSetup: Setup;
   /** Rename a sparse dataset or redescribe it -- the whole of what is editable. Its stores, axes and coordinate system are fixed at creation; a recomputation is a new dataset */
   updateSparseDataset: SparseDataset;
+  /** Rename a storage or change its layout or conditions; a layout must keep every occupied slot */
+  updateStorage: Storage;
+  /** Change a storage type; storages made from it keep what they copied */
+  updateStorageType: StorageType;
   /** Rename a table dataset or redescribe it -- the whole of what is editable. Its store, columns and coordinate system are fixed at creation; a recomputation is a new table */
   updateTableDataset: TableDataset;
   /** Retune a trace: draw another array lens along the chart's axis, or restyle it */
@@ -7291,6 +11238,16 @@ export type Mutation = {
 };
 
 
+export type MutationAddAtlasVolumeArgs = {
+  input: AddAtlasVolumeInput;
+};
+
+
+export type MutationAddKindFeatureArgs = {
+  input: AddKindFeatureInput;
+};
+
+
 export type MutationAddManyToCollaborationArgs = {
   input: AddManyToCollaborationInput;
 };
@@ -7301,6 +11258,21 @@ export type MutationAddToCollaborationArgs = {
 };
 
 
+export type MutationAddToProjectArgs = {
+  input: ProjectMembersInput;
+};
+
+
+export type MutationApplyScheduleArgs = {
+  input: ApplyScheduleInput;
+};
+
+
+export type MutationArchiveProjectArgs = {
+  input: ArchiveProjectInput;
+};
+
+
 export type MutationAttachUnstructuredMetaArgs = {
   input: UnstructuredMetaInput;
 };
@@ -7308,6 +11280,26 @@ export type MutationAttachUnstructuredMetaArgs = {
 
 export type MutationAutoVisualizeArgs = {
   input: AutoVisualizeInput;
+};
+
+
+export type MutationBindSetupFrameArgs = {
+  input: BindSetupFrameInput;
+};
+
+
+export type MutationBindSpecimenFrameArgs = {
+  input: BindSpecimenFrameInput;
+};
+
+
+export type MutationBlindProjectArgs = {
+  input: ProjectBlindInput;
+};
+
+
+export type MutationClaimAtlasStructureArgs = {
+  input: ClaimAtlasStructureInput;
 };
 
 
@@ -7361,6 +11353,11 @@ export type MutationCreateArrayDatasetArgs = {
 };
 
 
+export type MutationCreateAtlasArgs = {
+  input: CreateAtlasInput;
+};
+
+
 export type MutationCreateCellsGridLayerArgs = {
   input: CreateCellsGridLayerInput;
 };
@@ -7376,8 +11373,13 @@ export type MutationCreateChartFromCoordinateSystemArgs = {
 };
 
 
-export type MutationCreateCollaborationArgs = {
-  input: CreateCollaborationInput;
+export type MutationCreateClassMentionArgs = {
+  input: CreateClassMentionInput;
+};
+
+
+export type MutationCreateCommentArgs = {
+  input: CreateCommentInput;
 };
 
 
@@ -7393,6 +11395,16 @@ export type MutationCreateCoordinateSystemArgs = {
 
 export type MutationCreateDistributionChartLayerArgs = {
   input: CreateDistributionChartLayerInput;
+};
+
+
+export type MutationCreateEntityArgs = {
+  input: CreateEntityInput;
+};
+
+
+export type MutationCreateEntityAtlasSceneArgs = {
+  input: CreateEntityAtlasSceneInput;
 };
 
 
@@ -7431,6 +11443,11 @@ export type MutationCreateHeatmapGridLayerArgs = {
 };
 
 
+export type MutationCreateInstanceMentionArgs = {
+  input: CreateInstanceMentionInput;
+};
+
+
 export type MutationCreateIntensityLayerArgs = {
   input: CreateIntensityLayerInput;
 };
@@ -7466,16 +11483,6 @@ export type MutationCreateMeshLensArgs = {
 };
 
 
-export type MutationCreateMetricArgs = {
-  input: MetricInput;
-};
-
-
-export type MutationCreateMetricsArgs = {
-  input: CreateMetricsInput;
-};
-
-
 export type MutationCreateNetworkCollectionArgs = {
   input: CreateNetworkCollectionInput;
 };
@@ -7506,6 +11513,11 @@ export type MutationCreatePhasorLayerArgs = {
 };
 
 
+export type MutationCreatePlannedEventArgs = {
+  input: CreatePlannedEventInput;
+};
+
+
 export type MutationCreatePointLayerArgs = {
   input: CreatePointLayerInput;
 };
@@ -7516,8 +11528,38 @@ export type MutationCreatePointsChartLayerArgs = {
 };
 
 
+export type MutationCreateProjectArgs = {
+  input: CreateProjectInput;
+};
+
+
+export type MutationCreateProtocolArgs = {
+  input: CreateProtocolInput;
+};
+
+
+export type MutationCreateRelationArgs = {
+  input: CreateRelationInput;
+};
+
+
+export type MutationCreateRelationTypeArgs = {
+  input: CreateRelationTypeInput;
+};
+
+
 export type MutationCreateRgbLayerArgs = {
   input: CreateRgbLayerInput;
+};
+
+
+export type MutationCreateScalarDatasetArgs = {
+  input: ScalarInput;
+};
+
+
+export type MutationCreateScalarDatasetsArgs = {
+  input: CreateScalarDatasetsInput;
 };
 
 
@@ -7541,8 +11583,18 @@ export type MutationCreateSceneSnapshotArgs = {
 };
 
 
+export type MutationCreateScheduleTemplateArgs = {
+  input: CreateScheduleTemplateInput;
+};
+
+
 export type MutationCreateSeriesChartLayerArgs = {
   input: CreateSeriesChartLayerInput;
+};
+
+
+export type MutationCreateSetupArgs = {
+  input: CreateSetupInput;
 };
 
 
@@ -7553,6 +11605,16 @@ export type MutationCreateSparseDatasetArgs = {
 
 export type MutationCreateSparseLensArgs = {
   input: CreateSparseLensInput;
+};
+
+
+export type MutationCreateStorageArgs = {
+  input: CreateStorageInput;
+};
+
+
+export type MutationCreateStorageTypeArgs = {
+  input: CreateStorageTypeInput;
 };
 
 
@@ -7616,6 +11678,11 @@ export type MutationDeleteArrayDatasetArgs = {
 };
 
 
+export type MutationDeleteAtlasArgs = {
+  input: DeleteAtlasInput;
+};
+
+
 export type MutationDeleteChartArgs = {
   input: DeleteChartInput;
 };
@@ -7626,7 +11693,17 @@ export type MutationDeleteChartLayerArgs = {
 };
 
 
+export type MutationDeleteClassMentionArgs = {
+  input: DeleteMentionInput;
+};
+
+
 export type MutationDeleteCollaborationArgs = {
+  key: Scalars['ID']['input'];
+};
+
+
+export type MutationDeleteCommentArgs = {
   id: Scalars['ID']['input'];
 };
 
@@ -7638,6 +11715,21 @@ export type MutationDeleteCoordinateSystemArgs = {
 
 export type MutationDeleteDerivedArgs = {
   input: DeleteDerivedInput;
+};
+
+
+export type MutationDeleteEntityArgs = {
+  input: DeleteEntityInput;
+};
+
+
+export type MutationDeleteEntityKindArgs = {
+  input: DeleteEntityKindInput;
+};
+
+
+export type MutationDeleteEventArgs = {
+  input: DeleteEventInput;
 };
 
 
@@ -7666,6 +11758,21 @@ export type MutationDeleteGridLayerArgs = {
 };
 
 
+export type MutationDeleteInstanceMentionArgs = {
+  input: DeleteMentionInput;
+};
+
+
+export type MutationDeleteKindAttributeArgs = {
+  input: DeleteKindAttributeInput;
+};
+
+
+export type MutationDeleteKindRelationsArgs = {
+  input: DeleteKindRelationsInput;
+};
+
+
 export type MutationDeleteLayerArgs = {
   input: DeleteLayerInput;
 };
@@ -7681,18 +11788,43 @@ export type MutationDeleteMeshCollectionArgs = {
 };
 
 
-export type MutationDeleteMetricArgs = {
-  input: DeleteMetricInput;
-};
-
-
 export type MutationDeleteNetworkCollectionArgs = {
   input: DeleteNetworkCollectionInput;
 };
 
 
+export type MutationDeletePlannedEventArgs = {
+  input: DeletePlannedEventInput;
+};
+
+
+export type MutationDeleteProjectArgs = {
+  input: DeleteProjectInput;
+};
+
+
+export type MutationDeleteProtocolArgs = {
+  input: DeleteProtocolInput;
+};
+
+
 export type MutationDeleteRegistrationArgs = {
   input: DeleteRegistrationInput;
+};
+
+
+export type MutationDeleteRelationArgs = {
+  input: DeleteRelationInput;
+};
+
+
+export type MutationDeleteRelationTypeArgs = {
+  input: DeleteRelationTypeInput;
+};
+
+
+export type MutationDeleteScalarDatasetArgs = {
+  input: DeleteScalarDatasetInput;
 };
 
 
@@ -7706,8 +11838,33 @@ export type MutationDeleteSceneSnapshotArgs = {
 };
 
 
+export type MutationDeleteScheduleTemplateArgs = {
+  input: DeleteScheduleTemplateInput;
+};
+
+
+export type MutationDeleteSetupArgs = {
+  input: DeleteSetupInput;
+};
+
+
 export type MutationDeleteSparseDatasetArgs = {
   input: DeleteSparseDatasetInput;
+};
+
+
+export type MutationDeleteStockCheckArgs = {
+  input: DeleteStockCheckInput;
+};
+
+
+export type MutationDeleteStorageArgs = {
+  input: DeleteStorageInput;
+};
+
+
+export type MutationDeleteStorageTypeArgs = {
+  input: DeleteStorageTypeInput;
 };
 
 
@@ -7721,8 +11878,33 @@ export type MutationDeleteTransformationArgs = {
 };
 
 
+export type MutationDesignProjectArgs = {
+  input: DesignProjectInput;
+};
+
+
+export type MutationEnsureDeviceInstrumentArgs = {
+  input: DeviceInstrumentInput;
+};
+
+
+export type MutationEnsureEntityKindArgs = {
+  input: EnsureEntityKindInput;
+};
+
+
 export type MutationEnsureFolderArgs = {
   input: CreateFolderInput;
+};
+
+
+export type MutationEnsureInstrumentArgs = {
+  input: InstrumentInput;
+};
+
+
+export type MutationEraseIdentityArgs = {
+  input: EraseIdentityInput;
 };
 
 
@@ -7776,13 +11958,63 @@ export type MutationLinkFileArgs = {
 };
 
 
+export type MutationMentionLabelsArgs = {
+  input: MentionLabelsInput;
+};
+
+
+export type MutationMergePartsArgs = {
+  input: MergePartsInput;
+};
+
+
+export type MutationMergeSetupsArgs = {
+  input: MergeSetupsInput;
+};
+
+
+export type MutationMoveClassMentionArgs = {
+  input: MoveClassMentionInput;
+};
+
+
+export type MutationMoveInstanceMentionArgs = {
+  input: MoveInstanceMentionInput;
+};
+
+
+export type MutationMoveStorageArgs = {
+  input: MoveStorageInput;
+};
+
+
+export type MutationPinEntityKindArgs = {
+  input: PinEntityKindInput;
+};
+
+
 export type MutationPinFolderArgs = {
   input: PinFolderInput;
 };
 
 
+export type MutationPinProjectArgs = {
+  input: PinProjectInput;
+};
+
+
 export type MutationPinSceneSnapshotArgs = {
   input: PinSceneSnapshotInput;
+};
+
+
+export type MutationPlaceEntityArgs = {
+  input: PlaceEntityInput;
+};
+
+
+export type MutationPurgeTrashArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -7818,6 +12050,21 @@ export type MutationPutMeshCollectionsInFolderArgs = {
 
 export type MutationPutTableDatasetsInFolderArgs = {
   input: AssociateInput;
+};
+
+
+export type MutationRecordEventArgs = {
+  input: RecordEventInput;
+};
+
+
+export type MutationRecordReadoutExportArgs = {
+  input: RecordReadoutExportInput;
+};
+
+
+export type MutationRecordStockCheckArgs = {
+  input: RecordStockCheckInput;
 };
 
 
@@ -7896,8 +12143,23 @@ export type MutationReleaseTableDatasetsFromFolderArgs = {
 };
 
 
+export type MutationRemoveAtlasVolumeArgs = {
+  input: RemoveAtlasVolumeInput;
+};
+
+
 export type MutationRemoveFromCollaborationArgs = {
   input: CollaborationObjectInput;
+};
+
+
+export type MutationRemoveFromProjectArgs = {
+  input: ProjectMembersInput;
+};
+
+
+export type MutationRemoveFromStorageArgs = {
+  input: RemoveFromStorageInput;
 };
 
 
@@ -8001,8 +12263,23 @@ export type MutationRequestZarrUploadArgs = {
 };
 
 
+export type MutationResolveCommentArgs = {
+  input: ResolveCommentInput;
+};
+
+
+export type MutationRestoreTrashArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type MutationRevertFolderArgs = {
   input: RevertInput;
+};
+
+
+export type MutationSetDefaultDisplayArgs = {
+  input: SetDefaultDisplayInput;
 };
 
 
@@ -8011,8 +12288,38 @@ export type MutationSetDefaultSceneArgs = {
 };
 
 
+export type MutationSetIdentityArgs = {
+  input: SetIdentityInput;
+};
+
+
+export type MutationSetInstrumentSetupArgs = {
+  input: SetInstrumentSetupInput;
+};
+
+
+export type MutationSetKindContainsArgs = {
+  input: SetKindContainsInput;
+};
+
+
+export type MutationSetKindFeaturesArgs = {
+  input: SetKindFeaturesInput;
+};
+
+
 export type MutationSetLensDefaultSceneArgs = {
   input: SetLensDefaultSceneInput;
+};
+
+
+export type MutationSetPartOfArgs = {
+  input: SetPartOfInput;
+};
+
+
+export type MutationSetPlannedEventStatusArgs = {
+  input: SetPlannedEventStatusInput;
 };
 
 
@@ -8021,8 +12328,53 @@ export type MutationSetPositionLabelArgs = {
 };
 
 
+export type MutationSetProjectReadoutArgs = {
+  input: SetProjectReadoutInput;
+};
+
+
+export type MutationSetReferenceArgs = {
+  input: SetReferenceInput;
+};
+
+
+export type MutationShareWorkflowArgs = {
+  input: ShareWorkflowInput;
+};
+
+
+export type MutationSwapPlacementsArgs = {
+  input: SwapPlacementsInput;
+};
+
+
+export type MutationUnarchiveProjectArgs = {
+  input: UnarchiveProjectInput;
+};
+
+
+export type MutationUnbindSetupFrameArgs = {
+  input: UnbindSetupFrameInput;
+};
+
+
+export type MutationUnbindSpecimenFrameArgs = {
+  input: UnbindSpecimenFrameInput;
+};
+
+
+export type MutationUnblindProjectArgs = {
+  input: ProjectBlindInput;
+};
+
+
 export type MutationUnlinkFileArgs = {
   input: UnlinkFileInput;
+};
+
+
+export type MutationUnmergePartArgs = {
+  input: UnmergePartInput;
 };
 
 
@@ -8036,8 +12388,18 @@ export type MutationUpdateAnnotationArgs = {
 };
 
 
+export type MutationUpdateAnnotationLayerArgs = {
+  input: UpdateAnnotationLayerInput;
+};
+
+
 export type MutationUpdateArrayDatasetArgs = {
   input: UpdateArrayDatasetInput;
+};
+
+
+export type MutationUpdateAtlasArgs = {
+  input: UpdateAtlasInput;
 };
 
 
@@ -8051,6 +12413,11 @@ export type MutationUpdateChartLayerArgs = {
 };
 
 
+export type MutationUpdateCommentArgs = {
+  input: UpdateCommentInput;
+};
+
+
 export type MutationUpdateCoordinateSystemArgs = {
   input: UpdateCoordinateSystemInput;
 };
@@ -8058,6 +12425,26 @@ export type MutationUpdateCoordinateSystemArgs = {
 
 export type MutationUpdateDistributionChartLayerArgs = {
   input: UpdateDistributionChartLayerInput;
+};
+
+
+export type MutationUpdateEntityArgs = {
+  input: UpdateEntityInput;
+};
+
+
+export type MutationUpdateEntityKindArgs = {
+  input: UpdateEntityKindInput;
+};
+
+
+export type MutationUpdateEventArgs = {
+  input: UpdateEventInput;
+};
+
+
+export type MutationUpdateFileArgs = {
+  input: UpdateFileInput;
 };
 
 
@@ -8078,6 +12465,11 @@ export type MutationUpdateGridArgs = {
 
 export type MutationUpdateGridLayerArgs = {
   input: UpdateGridLayerInput;
+};
+
+
+export type MutationUpdateInstrumentArgs = {
+  input: UpdateInstrumentInput;
 };
 
 
@@ -8111,6 +12503,11 @@ export type MutationUpdatePhasorLayerArgs = {
 };
 
 
+export type MutationUpdatePlannedEventArgs = {
+  input: UpdatePlannedEventInput;
+};
+
+
 export type MutationUpdatePointLayerArgs = {
   input: UpdatePointLayerInput;
 };
@@ -8118,6 +12515,21 @@ export type MutationUpdatePointLayerArgs = {
 
 export type MutationUpdatePointsChartLayerArgs = {
   input: UpdatePointsChartLayerInput;
+};
+
+
+export type MutationUpdateProjectArgs = {
+  input: UpdateProjectInput;
+};
+
+
+export type MutationUpdateProtocolArgs = {
+  input: UpdateProtocolInput;
+};
+
+
+export type MutationUpdateRelationTypeArgs = {
+  input: UpdateRelationTypeInput;
 };
 
 
@@ -8131,13 +12543,33 @@ export type MutationUpdateSceneArgs = {
 };
 
 
+export type MutationUpdateScheduleTemplateArgs = {
+  input: UpdateScheduleTemplateInput;
+};
+
+
 export type MutationUpdateSeriesChartLayerArgs = {
   input: UpdateSeriesChartLayerInput;
 };
 
 
+export type MutationUpdateSetupArgs = {
+  input: UpdateSetupInput;
+};
+
+
 export type MutationUpdateSparseDatasetArgs = {
   input: UpdateSparseDatasetInput;
+};
+
+
+export type MutationUpdateStorageArgs = {
+  input: UpdateStorageInput;
+};
+
+
+export type MutationUpdateStorageTypeArgs = {
+  input: UpdateStorageTypeInput;
 };
 
 
@@ -8168,10 +12600,18 @@ export type MutationUpdateVectorLayerArgs = {
 /** An immutable collection of networks, stored as one konnektion prefix. Ask its `store` for an access grant and query the Parquet directly (e.g. with DuckDB) rather than paginating nodes through GraphQL */
 export type NetworkCollection = {
   __typename?: 'NetworkCollection';
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** Everything a layer over this collection can be coloured or filtered by -- the same set `createNetworkLayer(colorBys:)` and `filterBys` accept. The graph attributes the collection itself carries come first (Strahler order, degree, depth, component, a stored radius, a writer's own column -- per node), then every reachable table column and sparse slice (per object). The nested form of the `networkColorByOptions` root query, which is where the search, narrowing and paging live; this one hands back the whole list. It walks the coordinate graph once per collection, so read it on a collection, not across a page of them */
   colorByOptions: Array<ColorByOption>;
   /** The coordinate system the collection's node positions are expressed in. The collection owns it; `derivedFrom` relates it to the data the network was traced in */
   coordinateSystem: CoordinateSystem;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** Every edge from this collection's space back into data the network was traced in, in declared order -- the first is the primary parent, the one that places it. An identity when the network is in that grid as-is, a scale when it was traced on a downsampled one, UNMAPPABLE where the lineage is recorded but no geometry is claimed. Empty for a network derived from no data at all. The same relation a derived dataset's `derivedFrom` records */
   derivedFrom: Array<Transformation>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
@@ -8235,6 +12675,10 @@ export type NetworkCollectionFilter = {
   createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
   /** Filter for items created before this datetime */
   createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   /** Filter by the dataset the networkes were extracted from, following the derivation edge */
   dataset?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the folder this network collection is filed in */
@@ -8244,6 +12688,8 @@ export type NetworkCollectionFilter = {
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
@@ -8340,6 +12786,8 @@ export type NetworkLayer = Layer & {
   activeFilterBys: Array<Scalars['Int']['output']>;
   /** This layer's whole `pathToWorld` composed into one affine map -- the same path, same edges, same order, with the flagged steps inverted. Derived on read and stored nowhere, exactly as the path itself is, so refining one registration moves it. **Null when `pathToWorld` is null** and for the same two reasons; `placement` is what tells them apart. A field map on the path (a times array, a warp) gives its axes as the values of an array: they are in `fields`, not in the matrix, and the rest stays affine. It errors rather than returning null when a path exists but does not compose: a key from pixels to a table's rows places nothing, and a singular step cannot be walked backwards -- the error names the transformation that stopped it. `outputAxes` names only the destination axes the path constrains, so pass `strict: true` to be refused a partial map instead of handed one */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   blending: Blending;
   /** The lens' windows as a clip box in the collection's own space: geometry outside it is not drawn. The selection the layer draws, derived from the lens; empty for a whole lens */
   clip: Array<Window>;
@@ -8347,6 +12795,12 @@ export type NetworkLayer = Layer & {
   collection?: Maybe<NetworkCollection>;
   /** The colourings this layer offers, in the order a picker should show them. A COLUMN or SPARSE entry colours whole objects, already checked reachable; a GRAPH entry colours per node, by a value the collection itself carries, already checked against its manifest. Empty means there is nothing to pick and the material color is the rendering */
   colorBys: Array<NetworkColorBy>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** Whether the edge direction is drawn, e.g. as arrowheads. A render setting, never a fact about the graph: an edge is always stored source-to-target */
   directed: Scalars['Boolean']['output'];
   /** The per-edge column giving each segment one uniform width. Ignored when `nodeSizeColumn` is set */
@@ -8372,8 +12826,12 @@ export type NetworkLayer = Layer & {
   placement: PlacementState;
   /** Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has */
   placementInvariance: TransformInvariance;
+  /** Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up */
+  placementRelation?: Maybe<FrameRelation>;
   /** How much this layer's placement is actually known: the weakest edge on its path to world. UNKNOWN while the path rests on an edge a client marked as guessed, and when there is no path at all; MANUAL once someone authored the registration; VALIDATED once it was checked, and by construction when the path is empty -- data in its own space is placed exactly. A layer placed per index reports one of its scoped routes rather than UNKNOWN; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `validity`: this is the minimum over the whole path */
   placementValidity: PlacementValidity;
+  /** (CONDITIONAL layers) The regions this layer is placed through, one per region-bounded edge, each with the map that holds inside it. A slide whose sections each have their own plane is drawn once per region, clipped to it. Empty for a layer with one placement */
+  regionPlacements: Array<RegionPlacement>;
   scene: Scene;
   /** Whether a glyph is drawn at each node as well as the segments between them */
   showNodes: Scalars['Boolean']['output'];
@@ -8385,30 +12843,35 @@ export type NetworkLayer = Layer & {
 export type NetworkLayerAsAffineArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
   strict?: Scalars['Boolean']['input'];
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a node/edge network -- a traced arbor, a vessel tree, a connectome -- placed and styled in a scene. Its segments are drawn as camera-facing quads rather than GL lines, which is what makes a width in scene units meaningful. */
 export type NetworkLayerPathToWorldArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a node/edge network -- a traced arbor, a vessel tree, a connectome -- placed and styled in a scene. Its segments are drawn as camera-facing quads rather than GL lines, which is what makes a width in scene units meaningful. */
 export type NetworkLayerPlacementArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a node/edge network -- a traced arbor, a vessel tree, a connectome -- placed and styled in a scene. Its segments are drawn as camera-facing quads rather than GL lines, which is what makes a width in scene units meaningful. */
 export type NetworkLayerPlacementInvarianceArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a node/edge network -- a traced arbor, a vessel tree, a connectome -- placed and styled in a scene. Its segments are drawn as camera-facing quads rather than GL lines, which is what makes a width in scene units meaningful. */
 export type NetworkLayerPlacementValidityArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 /** A selection over a network collection by windows in its own space */
@@ -8416,6 +12879,8 @@ export type NetworkLens = Lens & {
   __typename?: 'NetworkLens';
   /** The coordinate anchors inside this selection: an anchor global along an axis, or pinned inside the lens' range on it. Empty for a container kind that carries no anchors (meshes, networks, annotation collections) */
   activeAnchors: Array<CoordinateAnchor>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The coordinate system the lens' selection is expressed in. A sliced array lens owns one (the space its slices cut out, with the derived edge recording the shift); every other lens selects within its container's own space and resolves to it */
   coordinateSystem: CoordinateSystem;
   /** When this selection was first asked for; a whole lens, when its container was made */
@@ -8426,6 +12891,8 @@ export type NetworkLens = Lens & {
   createdThroughBy?: Maybe<User>;
   /** Who made this selection: the first to ask for it. The container's creator for a whole lens, which exists from the container's creation. Asking for a selection that exists hands back the row and changes nothing */
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The scene to open for this lens: its own nomination (`setLensDefaultScene`, or `createSceneFromLens`), falling back to its container's whole lens' while it has none. A container's nomination is its whole lens', so a whole lens answers for the container. A nomination, not a derivation */
   defaultScene?: Maybe<Scene>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
@@ -8452,6 +12919,13 @@ export type NetworkLens = Lens & {
   windows: Array<Window>;
 };
 
+
+/** A selection over a network collection by windows in its own space */
+export type NetworkLensActiveAnchorsArgs = {
+  pagination?: InputMaybe<OffsetPaginationInput>;
+  within?: InputMaybe<Array<WindowInput>>;
+};
+
 /** A network collection whose geometry carries the ids -- `MeshSample`'s sentence over a wireframe. **Nothing is sampled at a coordinate here**: an OBJECT id (one per traced filament or arbor, never per node) rides on the geometry rows and the object catalog, so a client that picked a segment is already holding one and goes straight to the lookup. The store is named for a headless worker that did not do the picking and must read the object catalog itself */
 export type NetworkSample = SampleStep & {
   __typename?: 'NetworkSample';
@@ -8465,6 +12939,18 @@ export type NetworkSample = SampleStep & {
   store: KonnektionStore;
   /** The coordinate system whose contents are the map. Equal to the queried system when the thing's own contents are the map (a label mask, a mesh collection); a different, array-backed system when the map is a separate field. `consumes` is stated in this system's axis order */
   system: CoordinateSystem;
+};
+
+/** A thing made with its first mention, in the same transaction: a mention refused takes it back */
+export type NewEntityInput = {
+  /** Its kind, by id */
+  kind?: InputMaybe<Scalars['ID']['input']>;
+  /** Its kind, by key; a new one is a STRUCTURE for a MARKS, a SPECIMEN for a MEASURES */
+  kindKey?: InputMaybe<Scalars['String']['input']>;
+  /** Its name; left out, its kind's next (`Neuron 8`), picked with the kind locked so two at once never share one */
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** What it is in; left out, for a MARKS of a kind that is not measured, the sample the data under the source measures (the most specific, nearest one; several are refused, none leaves it in nothing) */
+  partOf?: InputMaybe<Scalars['ID']['input']>;
 };
 
 export enum ObjectiveCorrectionKind {
@@ -8488,6 +12974,10 @@ export enum ObjectiveCorrectionKind {
 /** Microscope objective */
 export type ObjectiveElement = OpticalElement & {
   __typename?: 'ObjectiveElement';
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
   brand?: Maybe<Scalars['String']['output']>;
   correctionKind?: Maybe<ObjectiveCorrectionKind>;
   id: Scalars['ID']['output'];
@@ -8501,18 +12991,23 @@ export type ObjectiveElement = OpticalElement & {
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
   numericalAperture?: Maybe<Scalars['Float']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   serialNumber?: Maybe<Scalars['String']['output']>;
+  surfaces: Array<OpticalSurface>;
   workingDistance?: Maybe<Scalars['Length']['output']>;
 };
 
 /** The fields an OBJECTIVE element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type ObjectiveElementInput = {
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
   brand?: InputMaybe<Scalars['String']['input']>;
-  id?: InputMaybe<Scalars['ID']['input']>;
+  id: Scalars['ID']['input'];
   immersionMedium?: InputMaybe<ObjectiveImmersion>;
   iris?: InputMaybe<Scalars['Boolean']['input']>;
   kind?: ElementKind;
@@ -8521,9 +13016,11 @@ export type ObjectiveElementInput = {
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
   numericalAperture?: InputMaybe<Scalars['Float']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
   serialNumber?: InputMaybe<Scalars['String']['input']>;
+  surfaces?: InputMaybe<Array<OpticalSurfaceInput>>;
   workingDistance?: InputMaybe<Scalars['Length']['input']>;
 };
 
@@ -8536,6 +13033,18 @@ export enum ObjectiveImmersion {
   Water = 'WATER',
   WaterDipping = 'WATER_DIPPING'
 }
+
+/** A vendor's offer: who sells it, under which number, in which pack */
+export type Offer = {
+  __typename?: 'Offer';
+  /** The vendor's catalogue number */
+  catalogNumber?: Maybe<Scalars['String']['output']>;
+  /** What one order brings: `100 µl`, `5 x 1 mg` */
+  packSize?: Maybe<Scalars['String']['output']>;
+  /** Its shop page */
+  url?: Maybe<Scalars['String']['output']>;
+  vendor: Scalars['String']['output'];
+};
 
 export type OffsetPaginationInput = {
   limit?: InputMaybe<Scalars['Int']['input']>;
@@ -8558,7 +13067,11 @@ export type OmeMetadataInput = {
 
 /** Common interface for all optical elements */
 export type OpticalElement = {
-  /** Element UUID */
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
+  /** The element's id, authored and unique within its instrument */
   id: Scalars['ID']['output'];
   /** Element kind */
   kind: ElementKind;
@@ -8566,19 +13079,23 @@ export type OpticalElement = {
   label: Scalars['String']['output'];
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   serialNumber?: Maybe<Scalars['String']['output']>;
 };
 
 /** One optical element, as a discriminated union: `kind` selects a member, and only that member's fields are read -- any other supplied field is rejected, never carried. The member inputs annotated `@unionElementOf(union: "OpticalElementInput")` say which fields each kind reads */
 export type OpticalElementInput = {
-  /** (DETECTOR) Amplifier gain (dB). */
-  amplifierGainDb?: InputMaybe<Scalars['Float']['input']>;
-  /** (MIRROR, POLARIZER, WAVEPLATE) The relevant angle, in degrees. */
+  /** (MIRROR) The fold angle, in degrees. */
   angleDeg?: InputMaybe<Scalars['Float']['input']>;
+  /** What the element looks like: a kulisse model by content, `sha256:` and the hex digest of its GLB. Accepted before the model is uploaded. */
+  asset?: InputMaybe<Scalars['String']['input']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres. */
+  assetPose?: InputMaybe<Pose3DInput>;
   /** (MIRROR, BEAM_SPLITTER) Maximum wavelength of the coating band (e.g. '700 nm'). */
   bandMax?: InputMaybe<Scalars['Length']['input']>;
   /** (MIRROR, BEAM_SPLITTER) Minimum wavelength of the coating band (e.g. '400 nm'). */
@@ -8587,32 +13104,28 @@ export type OpticalElementInput = {
   brand?: InputMaybe<Scalars['String']['input']>;
   /** (LASER, LAMP, OTHER_SOURCE) Propagation channel of the output. */
   channel?: InputMaybe<ChannelKind>;
-  /** (SAMPLE, OTHER, FILTER) A free-form description of the element. */
+  /** (CUSTOM) What the element is, e.g. 'SLM', 'grating', 'DMD'. */
+  customKind?: InputMaybe<Scalars['String']['input']>;
+  /** (SAMPLE, OTHER, FILTER, CUSTOM) A free-form description of the element. */
   description?: InputMaybe<Scalars['String']['input']>;
   /** (WAVEPLATE) The wavelength the retardance is specified at (e.g. '532 nm'). */
   designWavelength?: InputMaybe<Scalars['Length']['input']>;
-  /** (PINHOLE, APERTURE) Diameter of the hole (e.g. '50 µm'). */
-  diameter?: InputMaybe<Scalars['Length']['input']>;
   /** (POLARIZER) Ratio of transmitted to blocked polarization. */
   extinctionRatio?: InputMaybe<Scalars['Float']['input']>;
   /** (FILTER) The kind of filter, e.g. 'Dichroic', 'BandPass'. */
   filterKind?: InputMaybe<FilterKind>;
   /** (LENS) Focal length (e.g. '200 mm'). */
   focalLength?: InputMaybe<Scalars['Length']['input']>;
-  /** (DETECTOR, SHUTTER) Overall gain, unitless -- the drive gain for an AOTF or EOM used as a gate. */
-  gain?: InputMaybe<Scalars['Float']['input']>;
   /** (LASER) Has a Pockels cell. */
   hasPockelsCell?: InputMaybe<Scalars['Boolean']['input']>;
   /** (LASER) Has a Q-switch. */
   hasQSwitch?: InputMaybe<Scalars['Boolean']['input']>;
-  /** Optional UUID of the element (provide for updates). */
-  id?: InputMaybe<Scalars['ID']['input']>;
+  /** The element's id, authored and unique within the instrument (e.g. 'obj-60x'): part of its content, and what a state names. */
+  id: Scalars['ID']['input'];
   /** (OBJECTIVE) Immersion medium, e.g. 'Oil', 'Water'. */
   immersionMedium?: InputMaybe<ObjectiveImmersion>;
   /** (OBJECTIVE) Has an iris (aperture stop). */
   iris?: InputMaybe<Scalars['Boolean']['input']>;
-  /** (SHUTTER) Whether the shutter was open at this coordinate. */
-  isOpen?: InputMaybe<Scalars['Boolean']['input']>;
   /** Kind of optical element. It fixes which of the fields below are read; any field outside the chosen kind's member is rejected. */
   kind: ElementKind;
   /** Human-readable label for the optical element. */
@@ -8633,14 +13146,14 @@ export type OpticalElementInput = {
   nominalWavelength?: InputMaybe<Scalars['Length']['input']>;
   /** (OBJECTIVE) Numerical aperture. */
   numericalAperture?: InputMaybe<Scalars['Float']['input']>;
+  /** The part it is, keyed by whoever issued the identifier: `leica:article:11506353`, `leica:serial:1L0030`. The same key is the same part across instruments. None: no part */
+  partKey?: InputMaybe<Scalars['String']['input']>;
   /** (CCD) Pixel size (e.g. '6.5 µm'). */
   pixelSize?: InputMaybe<Scalars['Length']['input']>;
   /** List of optical ports belonging to the element. */
   ports?: InputMaybe<Array<LightPortInput>>;
   /** Optional spatial pose of the element. */
   pose?: InputMaybe<Pose3DInput>;
-  /** (LASER) Output power (e.g. '20 mW'). */
-  power?: InputMaybe<Scalars['Power']['input']>;
   /** (LASER) Pulse type, e.g. 'CW', 'ModeLocked'. */
   pulseKind?: InputMaybe<PulseKind>;
   /** (BEAM_SPLITTER) Reflectance fraction (0-1). */
@@ -8653,8 +13166,12 @@ export type OpticalElementInput = {
   retardance?: InputMaybe<Scalars['Float']['input']>;
   /** Serial number of the optical element. */
   serialNumber?: InputMaybe<Scalars['String']['input']>;
+  /** (CUSTOM) Its named settings, one value slot each. */
+  settings?: InputMaybe<Array<SettingInput>>;
   /** (SHUTTER) How it switches, e.g. 'mechanical', 'AOTF', 'EOM'. */
   shutterType?: InputMaybe<Scalars['String']['input']>;
+  /** (LENS, OBJECTIVE, MIRROR, FILTER, BEAM_SPLITTER, CUSTOM) The prescription, surface by surface, if known. */
+  surfaces?: InputMaybe<Array<OpticalSurfaceInput>>;
   /** (BEAM_SPLITTER) Transmittance fraction (0-1). */
   tFraction?: InputMaybe<Scalars['Float']['input']>;
   /** (FILTER) Peak transmittance (0-1). */
@@ -8663,27 +13180,83 @@ export type OpticalElementInput = {
   workingDistance?: InputMaybe<Scalars['Length']['input']>;
 };
 
+/** One surface of an element's prescription, in the order light meets it */
+export type OpticalSurface = {
+  __typename?: 'OpticalSurface';
+  conic?: Maybe<Scalars['Float']['output']>;
+  isStop?: Maybe<Scalars['Boolean']['output']>;
+  material?: Maybe<Scalars['String']['output']>;
+  radius?: Maybe<Scalars['Length']['output']>;
+  reflects?: Maybe<Scalars['Boolean']['output']>;
+  semiDiameter?: Maybe<Scalars['Length']['output']>;
+  thickness?: Maybe<Scalars['Length']['output']>;
+};
+
+/** One surface of an element's prescription, in the order light meets it. Thickness and material are what follows it; the last surface has neither (the edge after the element carries that). */
+export type OpticalSurfaceInput = {
+  conic?: InputMaybe<Scalars['Float']['input']>;
+  isStop?: InputMaybe<Scalars['Boolean']['input']>;
+  material?: InputMaybe<Scalars['String']['input']>;
+  radius?: InputMaybe<Scalars['Length']['input']>;
+  reflects?: InputMaybe<Scalars['Boolean']['input']>;
+  semiDiameter?: InputMaybe<Scalars['Length']['input']>;
+  thickness?: InputMaybe<Scalars['Length']['input']>;
+};
+
 /** The hardware truth: the recorded microscope (Optikit) state pinned to a coordinate anchor */
 export type OptikitState = {
   __typename?: 'OptikitState';
   id: Scalars['ID']['output'];
-  /** The recorded microscope state, reconstructed into its typed form: stage pose and environment as quantities, everything else as per-device named settings */
+  /** The instrument the state names, null when it names none */
+  instrument?: Maybe<Instrument>;
+  /** The light path at this coordinate: the instrument's part this state engaged. An element drops out when disengaged, or when another of its group is engaged */
+  path?: Maybe<LightpathGraph>;
+  /** The recorded microscope state: the instrument's ref, how its elements were set, stage, focus and environment */
   state: OptikitStateGraph;
 };
 
-/** The recorded microscope (Optikit) state: the hardware truth at the moment of acquisition */
+/** The recorded microscope state: the instrument it names and how that was set at the moment of acquisition */
 export type OptikitStateGraph = {
   __typename?: 'OptikitStateGraph';
+  beams: Array<EdgeBeam>;
+  channel?: Maybe<ChannelSpectrum>;
+  co2?: Maybe<Scalars['Float']['output']>;
   devices: Array<DeviceState>;
+  elements: Array<ElementState>;
+  focus?: Maybe<Scalars['Length']['output']>;
+  humidity?: Maybe<Scalars['Float']['output']>;
+  instrument?: Maybe<Scalars['String']['output']>;
+  scan?: Maybe<ScanState>;
   stage?: Maybe<StageState>;
   temperature?: Maybe<Scalars['Temperature']['output']>;
 };
 
-/** The recorded microscope (Optikit) state: the hardware truth at the moment of acquisition. The common facts (stage, environment) are first-class and quantity-typed; everything else is per-device named settings */
+/** The recorded microscope state: which instrument (by ref, or inline to be stored by its content), how its elements were set, and the facts every microscope has */
 export type OptikitStateInput = {
+  beams?: Array<EdgeBeamInput>;
+  channel?: InputMaybe<ChannelSpectrumInput>;
+  co2?: InputMaybe<Scalars['Float']['input']>;
   devices?: Array<DeviceStateInput>;
+  elements?: Array<ElementStateInput>;
+  focus?: InputMaybe<Scalars['Length']['input']>;
+  humidity?: InputMaybe<Scalars['Float']['input']>;
+  instrument?: InputMaybe<Scalars['String']['input']>;
+  instrumentGraph?: InputMaybe<InstrumentInput>;
+  scan?: InputMaybe<ScanStateInput>;
   stage?: InputMaybe<StageStateInput>;
   temperature?: InputMaybe<Scalars['Temperature']['input']>;
+};
+
+/** A vendor's offer: who sells it, under which number, in which pack */
+export type OrderableInput = {
+  /** The vendor's catalogue number */
+  catalogNumber?: InputMaybe<Scalars['String']['input']>;
+  /** What one order brings: `100 µl`, `5 x 1 mg` */
+  packSize?: InputMaybe<Scalars['String']['input']>;
+  /** Its shop page */
+  url?: InputMaybe<Scalars['String']['input']>;
+  /** Who sells it: Abcam, Thermo Fisher */
+  vendor: Scalars['String']['input'];
 };
 
 export enum Ordering {
@@ -8703,29 +13276,39 @@ export type Organization = {
   identifier: Scalars['String']['output'];
 };
 
-/** The sample */
+/** An element no kind names */
 export type OtherElement = OpticalElement & {
   __typename?: 'OtherElement';
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
+  description?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   kind: ElementKind;
   label: Scalars['String']['output'];
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   serialNumber?: Maybe<Scalars['String']['output']>;
 };
 
 /** The fields an OTHER element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type OtherElementInput = {
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
   description?: InputMaybe<Scalars['String']['input']>;
-  id?: InputMaybe<Scalars['ID']['input']>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
   serialNumber?: InputMaybe<Scalars['String']['input']>;
@@ -8734,6 +13317,10 @@ export type OtherElementInput = {
 /** Light source */
 export type OtherSourceElement = OpticalElement & {
   __typename?: 'OtherSourceElement';
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
   channel?: Maybe<ChannelKind>;
   id: Scalars['ID']['output'];
   /** Element kind */
@@ -8743,26 +13330,74 @@ export type OtherSourceElement = OpticalElement & {
   lampType?: Maybe<Scalars['String']['output']>;
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   serialNumber?: Maybe<Scalars['String']['output']>;
 };
 
 /** The fields an OTHER_SOURCE element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type OtherSourceElementInput = {
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
   channel?: InputMaybe<ChannelKind>;
-  id?: InputMaybe<Scalars['ID']['input']>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   lampType?: InputMaybe<Scalars['String']['input']>;
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
   serialNumber?: InputMaybe<Scalars['String']['input']>;
 };
+
+/** A declared value: a protocol's or role's parameter, a kind's attribute */
+export type Parameter = {
+  __typename?: 'Parameter';
+  /** A CHOICE's choices, in order */
+  choices?: Maybe<Array<Choice>>;
+  /** What it means and how it is measured */
+  description?: Maybe<Scalars['String']['output']>;
+  key: Scalars['String']['output'];
+  /** What a form shows; the key when null */
+  label?: Maybe<Scalars['String']['output']>;
+  /** A FLOAT's or INT's highest value */
+  max?: Maybe<Scalars['Float']['output']>;
+  /** A FLOAT's or INT's lowest value */
+  min?: Maybe<Scalars['Float']['output']>;
+  type: ParameterType;
+  unit?: Maybe<Scalars['String']['output']>;
+};
+
+/** A parameter or attribute (a column): its key, type, how it reads, and what a value may be */
+export type ParameterInput = {
+  choices?: InputMaybe<Array<ChoiceInput>>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  key: Scalars['String']['input'];
+  label?: InputMaybe<Scalars['String']['input']>;
+  max?: InputMaybe<Scalars['Float']['input']>;
+  min?: InputMaybe<Scalars['Float']['input']>;
+  type: ParameterType;
+  unit?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** The type of a parameter's or attribute's value: CHOICE is one of its `choices`, DATE an ISO date, PEAKS `{excitation?, emission}` and STAIN `{absorbance?, vector?}` in nm */
+export enum ParameterType {
+  Bool = 'BOOL',
+  Choice = 'CHOICE',
+  Date = 'DATE',
+  Float = 'FLOAT',
+  Int = 'INT',
+  Kinds = 'KINDS',
+  Peaks = 'PEAKS',
+  Stain = 'STAIN',
+  String = 'STRING'
+}
 
 /** Temporary S3 credentials for reading a parquet object. */
 export type ParquetAccessGrant = {
@@ -8791,8 +13426,14 @@ export type ParquetStore = {
   maxBytes?: Maybe<Scalars['ByteCount']['output']>;
   originalFileName?: Maybe<Scalars['String']['output']>;
   path: Scalars['String']['output'];
+  /** The tier its bytes are in now; differs from `tier` while a move is pending */
+  placedTier: StorageTier;
   /** How many bytes this store actually holds, measured when its upload was finished. Null while unfinished, or for stores written before this was recorded */
   sizeBytes?: Maybe<Scalars['ByteCount']['output']>;
+  /** Until when a thawed copy of archived bytes is readable */
+  thawedUntil?: Maybe<Scalars['DateTime']['output']>;
+  /** The tier this store should be in */
+  tier: StorageTier;
 };
 
 /** Temporary S3 credentials for uploading a parquet store. */
@@ -8806,6 +13447,7 @@ export type ParquetUploadGrant = {
   maxBytes: Scalars['ByteCount']['output'];
   originalFileName?: Maybe<Scalars['String']['output']>;
   path: Scalars['String']['output'];
+  region: Scalars['String']['output'];
   secretKey: Scalars['String']['output'];
   sessionToken: Scalars['String']['output'];
   status: Scalars['String']['output'];
@@ -8814,10 +13456,65 @@ export type ParquetUploadGrant = {
   uploadFileName: Scalars['String']['output'];
 };
 
+/** One piece of hardware -- a lens type, one detector, a laser, a microscope stand -- by the key the converter that saw it gave it (`leica:article:11506353`, `leica:serial:1L0030`). The same key in any instrument is the same part; parts found to be one are merged, keys and instruments untouched */
+export type Part = {
+  __typename?: 'Part';
+  /** The part it was merged into; null when it stands for itself */
+  alias?: Maybe<Part>;
+  /** The parts merged into this one */
+  aliases: Array<Part>;
+  /** When it was first seen */
+  createdAt: Scalars['DateTime']['output'];
+  /** How many datasets `datasets` lists */
+  datasetCount: Scalars['Int']['output'];
+  /** The array datasets acquired on an instrument with it. Newest first */
+  datasets: Array<ArrayDataset>;
+  id: Scalars['ID']['output'];
+  /** The instruments with it, or with a part merged into it. Newest first */
+  instruments: Array<Instrument>;
+  /** Its identity, namespaced by who issued the identifier */
+  key: Scalars['String']['output'];
+  /** The element kind it was first seen as, e.g. OBJECTIVE */
+  kind: Scalars['String']['output'];
+  /** The label of the element it was first seen as */
+  label: Scalars['String']['output'];
+  /** As first seen */
+  manufacturer?: Maybe<Scalars['String']['output']>;
+  /** As first seen */
+  model?: Maybe<Scalars['String']['output']>;
+  /** As first seen */
+  serialNumber?: Maybe<Scalars['String']['output']>;
+  /** The part it stands for: the one it was merged into, else itself */
+  standsFor: Part;
+};
+
+
+/** One piece of hardware -- a lens type, one detector, a laser, a microscope stand -- by the key the converter that saw it gave it (`leica:article:11506353`, `leica:serial:1L0030`). The same key in any instrument is the same part; parts found to be one are merged, keys and instruments untouched */
+export type PartDatasetsArgs = {
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+export type PartFilter = {
+  AND?: InputMaybe<PartFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<PartFilter>;
+  OR?: InputMaybe<PartFilter>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only parts of these element kinds, e.g. OBJECTIVE */
+  kinds?: InputMaybe<Array<Scalars['String']['input']>>;
+  /** Search by key, label, model or serial number (case-insensitive substring) */
+  search?: InputMaybe<Scalars['String']['input']>;
+  /** True: only parts that stand for themselves; false: only those merged into another */
+  standing?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
 /** The kind of one part of a BY_DIMENSION: how it maps its own input axes onto its own output axes. */
 export enum PartKind {
   /** A general affine map. Takes `affine`, one row per output axis of the part and one column per input axis plus the offset. */
   Affine = 'AFFINE',
+  /** Every point of the input onto one position of the output's INDEX axes: a coarse key (a stack within atlas structure 382). Takes `constant`, one id per output axis, and no input axes. Places nothing. */
+  Constant = 'CONSTANT',
   /** A map given by the values of an array rather than by a formula. Takes `field`: the array's coordinate system (a node of this graph), and the unit and declared range of its values. Whether the values are absolute POSITIONS or per-point OFFSETS is read from the array's value axis -- COORDINATE or DISPLACEMENT -- and a scalar array gives one axis: a time, or an id. Values landing on an INDEX axis are ids, so the part is a key -- a label mask, whose own pixels are the map -- and places nothing. Not invertible in closed form, so a path never walks it backwards. */
   Field = 'FIELD',
   /** The same positions, said twice: each input axis onto the output axis in the same place, converted between their units. */
@@ -8830,10 +13527,89 @@ export enum PartKind {
   Translation = 'TRANSLATION'
 }
 
+/** An entity and how deep below it */
+export type PartOfInput = {
+  depth?: Scalars['Int']['input'];
+  entity: Scalars['ID']['input'];
+};
+
+export type PartOrder =
+  { createdAt: Ordering; id?: never; key?: never; kind?: never; }
+  |  { createdAt?: never; id: Ordering; key?: never; kind?: never; }
+  |  { createdAt?: never; id?: never; key: Ordering; kind?: never; }
+  |  { createdAt?: never; id?: never; key?: never; kind: Ordering; };
+
+/** An entity in a role of an event */
+export type Participant = {
+  __typename?: 'Participant';
+  /** (a QUANTIFIED kind) how much it used, in its kind's unit; null, not counted */
+  amount?: Maybe<Scalars['Float']['output']>;
+  /** How it took part: IN, THROUGH or OUT (made by the event) */
+  direction?: Maybe<RoleDirection>;
+  entity: Entity;
+  event: Event;
+  id: Scalars['ID']['output'];
+  /** (OUT, THROUGH) the participants of its event it was made from: a slice's brain, a pup's parents */
+  madeFrom: Array<Participant>;
+  /** The participants of its event made from it: a brain's slices, the parents' pups */
+  madeInto: Array<Participant>;
+  /** Its own parameter values (a reagent's volume); empty for a user blind to what was used */
+  parameters: Scalars['JSON']['output'];
+  role: Scalars['String']['output'];
+};
+
+/** One participant added to an event, changed, or taken off it */
+export type ParticipantChange = {
+  __typename?: 'ParticipantChange';
+  change: ChangeKind;
+  client?: Maybe<Client>;
+  date: Scalars['DateTime']['output'];
+  /** Null once the entity is deleted */
+  entity?: Maybe<Entity>;
+  parameters: Scalars['JSON']['output'];
+  role: Scalars['String']['output'];
+  task?: Maybe<Task>;
+  user?: Maybe<User>;
+};
+
+/** An entity in a role: an existing one (`entity`), or for an OUT role a new one (`kind` or `kindKey`, `name`) */
+export type ParticipantInput = {
+  /** (a QUANTIFIED kind) how much it used, in any unit of its dimension: 20 µl of a 1 ml stock */
+  amount?: InputMaybe<AmountInput>;
+  entity?: InputMaybe<Scalars['ID']['input']>;
+  /** What `madeFrom` of the other participants names it by; unset, its entity's id. Give one to a new (OUT) participant to name it */
+  key?: InputMaybe<Scalars['String']['input']>;
+  /** (OUT) a new entity's kind (its id) */
+  kind?: InputMaybe<Scalars['ID']['input']>;
+  /** (OUT) a new entity's kind by key, made on first ask of the role's one category: for apps; else `kind` */
+  kindKey?: InputMaybe<Scalars['String']['input']>;
+  /** (OUT, THROUGH) the participants of this event it was made from, by key, instead of what its role says: the slices of two brains cut at once, the pups of an occurrence */
+  madeFrom?: InputMaybe<Array<Scalars['String']['input']>>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  parameters?: InputMaybe<Scalars['JSON']['input']>;
+  partOf?: InputMaybe<Scalars['ID']['input']>;
+  reference?: InputMaybe<Scalars['String']['input']>;
+  role: Scalars['String']['input'];
+};
+
 export type PermissionOption = {
   __typename?: 'PermissionOption';
   label: Scalars['String']['output'];
   value: Scalars['ID']['output'];
+};
+
+/** A number naming a person in a register: who issued it, and it */
+export type PersonIdentifier = {
+  __typename?: 'PersonIdentifier';
+  /** Who issued it, as you name them every time: `KUK patient number`; a value matches only with its issuer */
+  issuer: Scalars['String']['output'];
+  value: Scalars['PersonalIdentifier']['output'];
+};
+
+/** A number naming a person in a register */
+export type PersonIdentifierInput = {
+  issuer: Scalars['String']['input'];
+  value: Scalars['PersonalIdentifier']['input'];
 };
 
 /** The instrument-response correction taking a raw phasor to a calibrated one, pinned to a coordinate anchor. An acquisition fact, not a display choice: two layers over one dataset cannot coherently disagree about it. Its absence means the phasor is uncalibrated, which still renders */
@@ -8970,7 +13746,15 @@ export type PhasorLayer = Layer & {
   __typename?: 'PhasorLayer';
   /** This layer's whole `pathToWorld` composed into one affine map -- the same path, same edges, same order, with the flagged steps inverted. Derived on read and stored nowhere, exactly as the path itself is, so refining one registration moves it. **Null when `pathToWorld` is null** and for the same two reasons; `placement` is what tells them apart. A field map on the path (a times array, a warp) gives its axes as the values of an array: they are in `fields`, not in the matrix, and the rest stays affine. It errors rather than returning null when a path exists but does not compose: a key from pixels to a table's rows places nothing, and a singular step cannot be walked backwards -- the error names the transformation that stopped it. `outputAxes` names only the destination axes the path constrains, so pass `strict: true` to be refused a partial map instead of handed one */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   blending: Blending;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   id: Scalars['ID']['output'];
   kind: LayerKind;
   /** The array lens this layer draws through: the selection, and the space the data is placed from. Read through the layer's own prefetch rather than the optimizer's, which cannot follow a polymorphic foreign key to the kind */
@@ -8988,8 +13772,12 @@ export type PhasorLayer = Layer & {
   placement: PlacementState;
   /** Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has */
   placementInvariance: TransformInvariance;
+  /** Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up */
+  placementRelation?: Maybe<FrameRelation>;
   /** How much this layer's placement is actually known: the weakest edge on its path to world. UNKNOWN while the path rests on an edge a client marked as guessed, and when there is no path at all; MANUAL once someone authored the registration; VALIDATED once it was checked, and by construction when the path is empty -- data in its own space is placed exactly. A layer placed per index reports one of its scoped routes rather than UNKNOWN; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `validity`: this is the minimum over the whole path */
   placementValidity: PlacementValidity;
+  /** (CONDITIONAL layers) The regions this layer is placed through, one per region-bounded edge, each with the map that holds inside it. A slide whose sections each have their own plane is drawn once per region, clipped to it. Empty for a layer with one placement */
+  regionPlacements: Array<RegionPlacement>;
   scene: Scene;
   visible: Scalars['Boolean']['output'];
 };
@@ -8999,30 +13787,35 @@ export type PhasorLayer = Layer & {
 export type PhasorLayerAsAffineArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
   strict?: Scalars['Boolean']['input'];
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** One axis of a lens -- MICROTIME or SPECTRUM -- reduced per pixel to a phasor and coloured by it: over microtime the phase reads as a fluorescence lifetime, over a spectrum as a spectral centre of mass. Its recipe lives in `phasorRender` rather than in fields, as a label layer's lives in `labelRender`, because a phasor's transfer maps the *reduction's* output -- a (g, s) pair plus a photon count -- and carries a list of cursors. A phasor composited *with* an ordinary intensity channel is still expressible: that is an ImageLayer whose graph carries a `PhasorNode`. */
 export type PhasorLayerPathToWorldArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** One axis of a lens -- MICROTIME or SPECTRUM -- reduced per pixel to a phasor and coloured by it: over microtime the phase reads as a fluorescence lifetime, over a spectrum as a spectral centre of mass. Its recipe lives in `phasorRender` rather than in fields, as a label layer's lives in `labelRender`, because a phasor's transfer maps the *reduction's* output -- a (g, s) pair plus a photon count -- and carries a list of cursors. A phasor composited *with* an ordinary intensity channel is still expressible: that is an ImageLayer whose graph carries a `PhasorNode`. */
 export type PhasorLayerPlacementArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** One axis of a lens -- MICROTIME or SPECTRUM -- reduced per pixel to a phasor and coloured by it: over microtime the phase reads as a fluorescence lifetime, over a spectrum as a spectral centre of mass. Its recipe lives in `phasorRender` rather than in fields, as a label layer's lives in `labelRender`, because a phasor's transfer maps the *reduction's* output -- a (g, s) pair plus a photon count -- and carries a list of cursors. A phasor composited *with* an ordinary intensity channel is still expressible: that is an ImageLayer whose graph carries a `PhasorNode`. */
 export type PhasorLayerPlacementInvarianceArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** One axis of a lens -- MICROTIME or SPECTRUM -- reduced per pixel to a phasor and coloured by it: over microtime the phase reads as a fluorescence lifetime, over a spectrum as a spectral centre of mass. Its recipe lives in `phasorRender` rather than in fields, as a label layer's lives in `labelRender`, because a phasor's transfer maps the *reduction's* output -- a (g, s) pair plus a photon count -- and carries a list of cursors. A phasor composited *with* an ordinary intensity channel is still expressible: that is an ImageLayer whose graph carries a `PhasorNode`. */
 export type PhasorLayerPlacementValidityArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 /** Reduces one axis of the lens to a phasor -- the DFT of each pixel's profile along it, at a harmonic -- and colors the pixel by the result. Over a microtime axis the phase reads as a fluorescence lifetime; over a spectrum axis, as a spectral centre of mass. Its output is a raster that composites into the scene like any other leaf, not a scatter plot */
@@ -9079,9 +13872,23 @@ export type PhysicalAxisInput = {
   unit?: InputMaybe<Scalars['Unit']['input']>;
 };
 
+/** Pin a kind to your home, or unpin it */
+export type PinEntityKindInput = {
+  id: Scalars['ID']['input'];
+  /** True to pin, false to unpin */
+  pin: Scalars['Boolean']['input'];
+};
+
 /** Input for pinning or unpinning a folder for quick access */
 export type PinFolderInput = {
   /** The ID of the folder to pin or unpin */
+  id: Scalars['ID']['input'];
+  /** True to pin, false to unpin */
+  pin: Scalars['Boolean']['input'];
+};
+
+/** Pin a project to your home, or unpin it */
+export type PinProjectInput = {
   id: Scalars['ID']['input'];
   /** True to pin, false to unpin */
   pin: Scalars['Boolean']['input'];
@@ -9098,7 +13905,10 @@ export type PinSceneSnapshotInput = {
 /** Pinhole */
 export type PinholeElement = OpticalElement & {
   __typename?: 'PinholeElement';
-  diameter?: Maybe<Scalars['Length']['output']>;
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
   id: Scalars['ID']['output'];
   /** Element kind */
   kind: ElementKind;
@@ -9106,24 +13916,67 @@ export type PinholeElement = OpticalElement & {
   label: Scalars['String']['output'];
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   serialNumber?: Maybe<Scalars['String']['output']>;
 };
 
 /** The fields a PINHOLE element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type PinholeElementInput = {
-  diameter?: InputMaybe<Scalars['Length']['input']>;
-  id?: InputMaybe<Scalars['ID']['input']>;
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
   serialNumber?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Put an entity in a storage, at a slot when it has a layout; where it was is closed: a move is one call */
+export type PlaceEntityInput = {
+  entity: Scalars['ID']['input'];
+  /** The protocol event the move was part of (thawed and aliquoted) */
+  event?: InputMaybe<Scalars['ID']['input']>;
+  note?: InputMaybe<Scalars['String']['input']>;
+  slot?: InputMaybe<SlotInput>;
+  storage: Scalars['ID']['input'];
+};
+
+/** An entity in a storage, from when it was placed until it was removed or moved. Closed ones are its history */
+export type Placement = {
+  __typename?: 'Placement';
+  createdThrough?: Maybe<Task>;
+  creatorClient?: Maybe<Client>;
+  /** Whether it is there now */
+  current: Scalars['Boolean']['output'];
+  entity: Entity;
+  /** The event that put it there, if it was part of one */
+  event?: Maybe<Event>;
+  id: Scalars['ID']['output'];
+  /** Said when it was put there */
+  note?: Maybe<Scalars['String']['output']>;
+  placedAt: Scalars['DateTime']['output'];
+  /** Who put it there */
+  placedBy?: Maybe<User>;
+  /** The event that took it out or moved it on, if any */
+  removalEvent?: Maybe<Event>;
+  /** Said when it was taken out: used up, thrown away */
+  removalNote?: Maybe<Scalars['String']['output']>;
+  /** When it was taken out or moved on; null while it is there */
+  removedAt?: Maybe<Scalars['DateTime']['output']>;
+  /** Who took it out or moved it on */
+  removedBy?: Maybe<User>;
+  /** Its slot, labelled as its storage labels slots; null in a place without a layout */
+  slot?: Maybe<Slot>;
+  storage: Storage;
 };
 
 /** One destination axis of a placement given by an array's values: the world coordinate of a source position `x` (a vector over `AffinePlacement.inputAxes`) is `scale * field[inner · x](component) + base · x`, where `field` is the array of `dataset`, read at the fractional position each row of `inner` gives, one row per axis the array is indexed by, and `component` picks the value-axis position of a vector field (null for a scalar one). `inner` and `base` rows hold one coefficient per source axis and a final constant. `base` is the constant offset for a positions field and adds the source position for a DISPLACEMENT field. The array's values are the positions of the sample *centres*; between samples the map interpolates linearly, so a fractional index (a pyramid level's) is still a position. The server never reads the values: fetch the array and evaluate it. A field read along one source axis -- a lookup, the time of each frame -- also states `inputAxis`, `innerScale` and `innerOffset`, and its values strictly increase, so it can be inverted by binary search */
@@ -9152,6 +14005,35 @@ export type PlacementField = {
   /** Array value to destination coordinate: the factor, including the unit conversion from the array's values */
   scale: Scalars['Float']['output'];
 };
+
+export type PlacementFilter = {
+  AND?: InputMaybe<PlacementFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<PlacementFilter>;
+  OR?: InputMaybe<PlacementFilter>;
+  /** Filter for items created after this datetime */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter for items created before this datetime */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** True: only where things are now. False: only the history */
+  current?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Only this entity's placements: its history */
+  entity?: InputMaybe<Scalars['ID']['input']>;
+  /** Only placements made as part of this protocol event */
+  event?: InputMaybe<Scalars['ID']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Filter by the creator's subject ID */
+  owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Only placements in this storage, past ones included unless `current` */
+  storage?: InputMaybe<Scalars['ID']['input']>;
+};
+
+export type PlacementOrder =
+  { id: Ordering; placedAt?: never; removedAt?: never; }
+  |  { id?: never; placedAt: Ordering; removedAt?: never; }
+  |  { id?: never; placedAt?: never; removedAt: Ordering; };
 
 /** Whether a layer has a place in its scene's world, and if not, why not. Derived, never stored. */
 export enum PlacementState {
@@ -9195,6 +14077,110 @@ export type PlanKeyColumn = {
   column: Column;
 };
 
+/** Where a plan stands: PLANNED, DONE (its event recorded), SKIPPED or CANCELLED */
+export enum PlanStatus {
+  Cancelled = 'CANCELLED',
+  Done = 'DONE',
+  Planned = 'PLANNED',
+  Skipped = 'SKIPPED'
+}
+
+/** An event still to happen, on the lab calendar. Recording an event with `plan` does it */
+export type PlannedEvent = {
+  __typename?: 'PlannedEvent';
+  /** The event it follows: it starts `offsetDays` after */
+  afterEvent?: Maybe<Event>;
+  /** The plan it follows: it starts `offsetDays` after that one (its event, once done); null for a user blind to its protocol */
+  afterPlan?: Maybe<PlannedEvent>;
+  /** Who will do it */
+  assignee?: Maybe<User>;
+  category: EventCategory;
+  /** Other open plans booked on its setup at an overlapping time (one without an end books an hour): a warning, not a refusal */
+  conflicts: Array<PlannedEvent>;
+  createdAt: Scalars['DateTime']['output'];
+  end?: Maybe<Scalars['DateTime']['output']>;
+  /** The event that did it */
+  event?: Maybe<Event>;
+  /** The open plans that follow it */
+  followers: Array<PlannedEvent>;
+  id: Scalars['ID']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  note?: Maybe<Scalars['String']['output']>;
+  /** Days after what it follows it starts */
+  offsetDays?: Maybe<Scalars['Float']['output']>;
+  /** Still to do, and its time is past */
+  overdue: Scalars['Boolean']['output'];
+  /** Values its event will start from */
+  parameters: Scalars['JSON']['output'];
+  participants: Array<PlannedParticipant>;
+  project?: Maybe<Project>;
+  protocol?: Maybe<Protocol>;
+  /** Why it was skipped or cancelled */
+  reason?: Maybe<Scalars['String']['output']>;
+  /** Shared by the plans of one repeat */
+  series?: Maybe<Scalars['ID']['output']>;
+  /** The machine it is booked on */
+  setup?: Maybe<Setup>;
+  start: Scalars['DateTime']['output'];
+  status: PlanStatus;
+};
+
+export type PlannedEventFilter = {
+  AND?: InputMaybe<PlannedEventFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<PlannedEventFilter>;
+  OR?: InputMaybe<PlannedEventFilter>;
+  /** Only plans assigned to these users */
+  assignees?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only plans of these categories */
+  category?: InputMaybe<Array<EventCategory>>;
+  /** Only plans involving one of these entities */
+  entities?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only plans still running at or after this time */
+  from_?: InputMaybe<Scalars['DateTime']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** true: only plans still to do whose time is past; false: the others */
+  overdue?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Only plans of these projects */
+  projects?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only plans following these protocols */
+  protocols?: InputMaybe<Array<Scalars['ID']['input']>>;
+  series?: InputMaybe<Scalars['UUID']['input']>;
+  /** Only plans booked on these setups */
+  setups?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only plans in these states */
+  status?: InputMaybe<Array<PlanStatus>>;
+  /** Only plans starting before this time */
+  to?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
+export type PlannedEventOrder =
+  { createdAt: Ordering; start?: never; }
+  |  { createdAt?: never; start: Ordering; };
+
+/** What a plan will involve: an entity, or a count of a kind still to be made */
+export type PlannedParticipant = {
+  __typename?: 'PlannedParticipant';
+  count: Scalars['Int']['output'];
+  /** One that exists */
+  entity?: Maybe<Entity>;
+  id: Scalars['ID']['output'];
+  /** Of what still to be made: 4 slices */
+  kind?: Maybe<EntityKind>;
+  role: Scalars['String']['output'];
+};
+
+/** Who or what a plan will involve: an entity that exists, or `count` of a kind still to be made */
+export type PlannedParticipantInput = {
+  count?: Scalars['Int']['input'];
+  entity?: InputMaybe<Scalars['ID']['input']>;
+  kind?: InputMaybe<Scalars['ID']['input']>;
+  /** Its role in the protocol; a planned measurement's targets: `target` */
+  role: Scalars['String']['input'];
+};
+
 /** A layer that renders a point cloud (e.g. SMLM localisations, centroids) from a table dataset. */
 export type PointLayer = Layer & {
   __typename?: 'PointLayer';
@@ -9204,10 +14190,18 @@ export type PointLayer = Layer & {
   activeFilterBys: Array<Scalars['Int']['output']>;
   /** This layer's whole `pathToWorld` composed into one affine map -- the same path, same edges, same order, with the flagged steps inverted. Derived on read and stored nowhere, exactly as the path itself is, so refining one registration moves it. **Null when `pathToWorld` is null** and for the same two reasons; `placement` is what tells them apart. A field map on the path (a times array, a warp) gives its axes as the values of an array: they are in `fields`, not in the matrix, and the rest stays affine. It errors rather than returning null when a path exists but does not compose: a key from pixels to a table's rows places nothing, and a singular step cannot be walked backwards -- the error names the transformation that stopped it. `outputAxes` names only the destination axes the path constrains, so pass `strict: true` to be refused a partial map instead of handed one */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   blending: Blending;
   /** The colourings this layer offers, in the order a picker should show them. Each names a column of a table this layer's ids key into, or one slice of a sparse matrix they index, already checked to be reachable. Empty means there is nothing to pick */
   colorBys: Array<LabelColorBy>;
   colormap?: Maybe<ColorMap>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The filters this layer offers, in the order a picker should show them. Each keeps or drops points by a column of a table this layer's ids key into. Empty means nothing is offered and every point draws */
   filterBys: Array<LabelFilterBy>;
   id: Scalars['ID']['output'];
@@ -9225,9 +14219,13 @@ export type PointLayer = Layer & {
   placement: PlacementState;
   /** Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has */
   placementInvariance: TransformInvariance;
+  /** Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up */
+  placementRelation?: Maybe<FrameRelation>;
   /** How much this layer's placement is actually known: the weakest edge on its path to world. UNKNOWN while the path rests on an edge a client marked as guessed, and when there is no path at all; MANUAL once someone authored the registration; VALIDATED once it was checked, and by construction when the path is empty -- data in its own space is placed exactly. A layer placed per index reports one of its scoped routes rather than UNKNOWN; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `validity`: this is the minimum over the whole path */
   placementValidity: PlacementValidity;
   pointSize?: Maybe<Scalars['Float']['output']>;
+  /** (CONDITIONAL layers) The regions this layer is placed through, one per region-bounded edge, each with the map that holds inside it. A slide whose sections each have their own plane is drawn once per region, clipped to it. Empty for a layer with one placement */
+  regionPlacements: Array<RegionPlacement>;
   scene: Scene;
   sizeColumn?: Maybe<Scalars['String']['output']>;
   /** The table dataset the points are drawn from: the container of the lens. Its declared coordinate columns provide the coordinates and its own system provides the placement -- the column fields below are derived from its schema, never stored per layer */
@@ -9242,30 +14240,35 @@ export type PointLayer = Layer & {
 export type PointLayerAsAffineArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
   strict?: Scalars['Boolean']['input'];
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a point cloud (e.g. SMLM localisations, centroids) from a table dataset. */
 export type PointLayerPathToWorldArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a point cloud (e.g. SMLM localisations, centroids) from a table dataset. */
 export type PointLayerPlacementArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a point cloud (e.g. SMLM localisations, centroids) from a table dataset. */
 export type PointLayerPlacementInvarianceArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders a point cloud (e.g. SMLM localisations, centroids) from a table dataset. */
 export type PointLayerPlacementValidityArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 /** A layer that draws a table lens' rows at the values of its columns: each row a point at (`xColumn`, `yColumn`), and at `zColumn` too for depth -- a scatter. The rows are placed in the chart's world -- whose rows -- and drawn at their values: the position is the measurement, read from the row. A row with a null in a named column is not drawn. MARKERS, or a LINE through the rows sorted along x. Example: nuclei at (`area`, `volume`), through a lens that keeps `area >= 50` */
@@ -9275,9 +14278,17 @@ export type PointsChartLayer = ChartLayer & {
   alongAxis?: Maybe<Scalars['String']['output']>;
   /** This layer's whole `pathToWorld` composed into one affine map: a single row, because the chart's world has a single axis. The coefficient on `alongAxis` is the scale from a step along the data to a step along the chart's axis, in the axis's unit, and the last entry is the offset. Derived on read. Null when `pathToWorld` is null; an error when a path exists but does not condense */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   chart: Chart;
   /** The colour the layer is drawn in, as RGBA. Null lets the viewer choose */
   color?: Maybe<Array<Scalars['Float']['output']>>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   id: Scalars['ID']['output'];
   kind: ChartLayerKind;
   /** The table lens whose rows are drawn: the rows its selection keeps */
@@ -9303,6 +14314,10 @@ export type PointsChartLayer = ChartLayer & {
   placementValidity: PlacementValidity;
   /** The table dataset whose columns are read: the container of the lens */
   tableDataset: TableDataset;
+  /** The highest value the layer's value scale shows, as last set. Null lets the viewer scale to the data */
+  valueMax?: Maybe<Scalars['Float']['output']>;
+  /** The lowest value the layer's value scale shows, as last set. Null lets the viewer scale to the data */
+  valueMin?: Maybe<Scalars['Float']['output']>;
   visible: Scalars['Boolean']['output'];
   /** The lens' selection as row filters, always applied: a row is drawn when every one keeps it (`min <= column <= max`, an omitted side open). Derived from the lens; empty for a whole lens */
   windowFilters: Array<LabelFilterBy>;
@@ -9359,7 +14374,10 @@ export type PointsChartLayerPlacementValidityArgs = {
 /** A polarization filter, at an angle */
 export type PolarizerElement = OpticalElement & {
   __typename?: 'PolarizerElement';
-  angleDeg?: Maybe<Scalars['Float']['output']>;
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
   extinctionRatio?: Maybe<Scalars['Float']['output']>;
   id: Scalars['ID']['output'];
   /** Element kind */
@@ -9368,22 +14386,26 @@ export type PolarizerElement = OpticalElement & {
   label: Scalars['String']['output'];
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   serialNumber?: Maybe<Scalars['String']['output']>;
 };
 
 /** The fields a POLARIZER element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type PolarizerElementInput = {
-  angleDeg?: InputMaybe<Scalars['Float']['input']>;
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
   extinctionRatio?: InputMaybe<Scalars['Float']['input']>;
-  id?: InputMaybe<Scalars['ID']['input']>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
   serialNumber?: InputMaybe<Scalars['String']['input']>;
@@ -9394,14 +14416,14 @@ export enum PortRole {
   Output = 'OUTPUT'
 }
 
-/** Optional 3D pose; position and/or orientation can be omitted */
+/** A frame placed in its parent's: position in mm, then XYZ Euler angles in degrees. An element's frame has its origin at its first surface's vertex (its centre without one) and light leaving along +z */
 export type Pose3D = {
   __typename?: 'Pose3D';
   orientation?: Maybe<Euler>;
   position?: Maybe<Vec3>;
 };
 
-/** A 3D pose consisting of position and orientation. */
+/** A frame placed in its parent's: position in mm, then XYZ Euler angles in degrees. An element's frame has its origin at its first surface's vertex (its centre without one) and light leaving along +z. */
 export type Pose3DInput = {
   orientation?: InputMaybe<EulerInput>;
   position?: InputMaybe<Vec3Input>;
@@ -9423,6 +14445,8 @@ export type PositionLabel = {
 export enum PreferredView {
   /** No preference stated -- the viewer decides, e.g. from whether the data has a z axis with depth. The default: a scene nobody has expressed a preference for should not claim one. */
   Auto = 'AUTO',
+  /** Open in four linked panels: the three orthogonal cross-sections (XY, XZ, YZ) beside the projection view, one cursor through all of them. */
+  Quad = 'QUAD',
   /** Open volumetric: the projection view, looking at the data as a body. */
   ThreeD = 'THREE_D',
   /** Open flat: the cross-section view, one slice at a time. */
@@ -9439,6 +14463,201 @@ export type PreviewLayerInput =
   |  { image?: never; intensity?: never; label?: never; mesh?: never; phasor?: never; rgb: CreateRgbLayerInput; vector?: never; volume?: never; }
   |  { image?: never; intensity?: never; label?: never; mesh?: never; phasor?: never; rgb?: never; vector: CreateVectorLayerInput; volume?: never; }
   |  { image?: never; intensity?: never; label?: never; mesh?: never; phasor?: never; rgb?: never; vector?: never; volume: CreateVolumeLayerInput; };
+
+/** One piece of work, such as a study: the entities added to it, and everything they are made of */
+export type Project = {
+  __typename?: 'Project';
+  /** Every subject of the groups: ASSIGNED to one, UNASSIGNED, or in CONFLICT between several; empty for a user blind to it */
+  allocation: Array<GroupAllocation>;
+  /** The archiving holding it: who archived it, when and why. Null while it is active */
+  archive?: Maybe<Archive>;
+  /** The attributes its blinded users are kept from */
+  blindAttributes: Array<BlindAttributes>;
+  /** What its blinded users are kept from */
+  blindTo: Array<BlindTo>;
+  /** Whether you are blind to it: you see its members by code, and not its groups */
+  blinded: Scalars['Boolean']['output'];
+  /** Who was kept blind to it, and when that was lifted; for its owner, else only your own */
+  blindings: Array<ProjectBlinding>;
+  /** Whether its blinded users see its members by code */
+  codeNames: Scalars['Boolean']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  creator?: Maybe<User>;
+  description?: Maybe<Scalars['String']['output']>;
+  /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
+  descriptors: Scalars['JSON']['output'];
+  /** Its members, as added; `entities(filters: {project})` lists them with their parts */
+  entities: Array<Entity>;
+  /** How many entities it covers: its members, and (`inherited`) their parts */
+  entityCount: Scalars['Int']['output'];
+  /** Its experimental groups, decided by recorded events; empty for a user blind to it */
+  groups: Array<ProjectGroup>;
+  id: Scalars['ID']['output'];
+  /** Its layout: the slots that decide what may be in it, with their members */
+  layout: Array<ProjectSlot>;
+  /** What was measured from the data pointing at its entities and their parts (MEASURED derivation edges), and from what was made from that data. Walked on every read, nothing stored; the first 100 pieces of data count */
+  measured: Array<MeasuredNode>;
+  name: Scalars['String']['output'];
+  /** Whether you own it: only its owner blinds and unblinds */
+  owned: Scalars['Boolean']['output'];
+  /** Whether you pinned it to your home */
+  pinned: Scalars['Boolean']['output'];
+  /** Its current readout: the measures its members are read by; `readoutTable` reads them */
+  readout?: Maybe<ProjectReadout>;
+  /** Its readout written out as tables, newest first */
+  readoutExports: Array<ReadoutExport>;
+  /** Every version of its readout, newest first */
+  readouts: Array<ProjectReadout>;
+  /** Scalars about its entities and their parts: measuring them, or computed one hop from data that does */
+  scalars: Array<ScalarDataset>;
+};
+
+
+/** One piece of work, such as a study: the entities added to it, and everything they are made of */
+export type ProjectEntitiesArgs = {
+  filters?: InputMaybe<EntityFilter>;
+  ordering?: Array<EntityOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+/** One piece of work, such as a study: the entities added to it, and everything they are made of */
+export type ProjectEntityCountArgs = {
+  inherited?: Scalars['Boolean']['input'];
+};
+
+
+/** One piece of work, such as a study: the entities added to it, and everything they are made of */
+export type ProjectScalarsArgs = {
+  key?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Users to keep blind to a project's groups, or (unblinding, none named) everyone */
+export type ProjectBlindInput = {
+  project: Scalars['ID']['input'];
+  subs?: InputMaybe<Array<Scalars['ID']['input']>>;
+};
+
+/** One user kept blind to a project: since when, until when, by whom */
+export type ProjectBlinding = {
+  __typename?: 'ProjectBlinding';
+  blindedAt: Scalars['DateTime']['output'];
+  blindedBy?: Maybe<User>;
+  id: Scalars['ID']['output'];
+  /** The blinded user's lok sub */
+  sub: Scalars['ID']['output'];
+  unblindedAt?: Maybe<Scalars['DateTime']['output']>;
+  unblindedBy?: Maybe<User>;
+};
+
+/** What a design would do, worked out and thrown away: nothing is saved */
+export type ProjectDesignPreview = {
+  __typename?: 'ProjectDesignPreview';
+  conflicts: Scalars['Int']['output'];
+  /** Why it would be refused, if it would */
+  error?: Maybe<Scalars['String']['output']>;
+  groups: Array<GroupPreview>;
+  slots: Array<SlotPreview>;
+  unassigned: Scalars['Int']['output'];
+};
+
+export type ProjectFilter = {
+  AND?: InputMaybe<ProjectFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<ProjectFilter>;
+  OR?: InputMaybe<ProjectFilter>;
+  /** Archived projects (true) or active ones (false). Lists leave archived ones out unless asked */
+  archived?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter for items created after this datetime */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter for items created before this datetime */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only projects holding this entity: as a member, or through what it is part of */
+  entity?: InputMaybe<Scalars['ID']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  name?: InputMaybe<StrFilterLookup>;
+  /** Filter by the creator's subject ID */
+  owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by whether the current user has pinned the item */
+  pinned?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
+  requires?: InputMaybe<Array<DescriptorConstraintInput>>;
+  /** Search by name (case-insensitive substring) */
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** An experimental group: the subjects a recorded event sorted into it */
+export type ProjectGroup = {
+  __typename?: 'ProjectGroup';
+  key: Scalars['String']['output'];
+  label?: Maybe<Scalars['String']['output']>;
+  members: Array<Entity>;
+  rule: EventRule;
+  /** The slot whose members it sorts; the first if unset */
+  slot?: Maybe<Scalars['String']['output']>;
+};
+
+/** A group: the subjects a recorded event sorts into it */
+export type ProjectGroupInput = {
+  key: Scalars['String']['input'];
+  label?: InputMaybe<Scalars['String']['input']>;
+  rule: EventRuleInput;
+  /** The slot whose members it sorts; the first if unset */
+  slot?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Entities to add to a project, or take out of it */
+export type ProjectMembersInput = {
+  entities: Array<Scalars['ID']['input']>;
+  project: Scalars['ID']['input'];
+};
+
+export type ProjectOrder =
+  { createdAt: Ordering; name?: never; }
+  |  { createdAt?: never; name: Ordering; };
+
+/** One version of a project's readout: its rows (a slot's members) and its measures. Values are read, never stored */
+export type ProjectReadout = {
+  __typename?: 'ProjectReadout';
+  createdAt: Scalars['DateTime']['output'];
+  creator?: Maybe<User>;
+  id: Scalars['ID']['output'];
+  measures: Array<ReadoutMeasure>;
+  slot?: Maybe<Scalars['String']['output']>;
+  version: Scalars['Int']['output'];
+};
+
+/** A slot of a project's layout: which kinds go in, how many, and whom a rule brings in */
+export type ProjectSlot = {
+  __typename?: 'ProjectSlot';
+  categories: Array<KindCategory>;
+  /** Who joins by rule, without being added */
+  include?: Maybe<EventRule>;
+  /** Which of them joined by rule */
+  included: Array<Scalars['ID']['output']>;
+  key: Scalars['String']['output'];
+  /** The kinds that go in; with `categories` empty, any */
+  kinds: Array<EntityKind>;
+  label?: Maybe<Scalars['String']['output']>;
+  max?: Maybe<Scalars['Int']['output']>;
+  /** Its members: added, then joined by rule */
+  members: Array<Entity>;
+  min: Scalars['Int']['output'];
+};
+
+/** A slot: which kinds go in and how many; `include` brings in whom a rule picks */
+export type ProjectSlotInput = {
+  categories?: InputMaybe<Array<KindCategory>>;
+  include?: InputMaybe<EventRuleInput>;
+  key: Scalars['String']['input'];
+  /** The kinds (their ids) that go in; with `categories` empty, any */
+  kinds?: InputMaybe<Array<Scalars['ID']['input']>>;
+  label?: InputMaybe<Scalars['String']['input']>;
+  max?: InputMaybe<Scalars['Int']['input']>;
+  min?: Scalars['Int']['input'];
+};
 
 /** The 3D projection / rendering mode applied to a volumetric (z-stacked) render, whether that is an IMAGE layer's projection node or an INTENSITY layer's `projectionMode`. */
 export enum ProjectionMode {
@@ -9460,6 +14679,115 @@ export type ProjectionNode = LayerRenderNode & {
   /** An optional human-readable label for the node */
   label?: Maybe<Scalars['String']['output']>;
   mode: ProjectionMode;
+};
+
+/** A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed */
+export type Protocol = {
+  __typename?: 'Protocol';
+  action?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  creator?: Maybe<User>;
+  description?: Maybe<Scalars['String']['output']>;
+  /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
+  descriptors: Scalars['JSON']['output'];
+  /** The written procedure: a rich-text document (Plate nodes); `description` holds its text */
+  document?: Maybe<Scalars['KursivLike']['output']>;
+  /** Its events (procedures and measurements), every version followed */
+  events: Array<Event>;
+  id: Scalars['ID']['output'];
+  /** Every picture any of its versions showed: kept while the protocol is */
+  media: Array<MediaStore>;
+  name: Scalars['String']['output'];
+  /** The parameters each event carries */
+  parameters: Array<Parameter>;
+  /** The roles its events fill */
+  roles: Array<ProtocolRole>;
+  /** What it is drawn as, as a kind is; null: drawn by its name */
+  symbol?: Maybe<KindSymbol>;
+  /** Its current version: what an event recorded now follows */
+  version: ProtocolVersion;
+  /** Every version, newest first: who changed what, when */
+  versions: Array<ProtocolVersion>;
+};
+
+
+/** A procedure: the roles its events fill, the parameters they carry, its written steps. Edited in place: every save is a version, and each event pins the version it followed */
+export type ProtocolEventsArgs = {
+  filters?: InputMaybe<EventFilter>;
+  ordering?: Array<EventOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+export type ProtocolFilter = {
+  AND?: InputMaybe<ProtocolFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<ProtocolFilter>;
+  OR?: InputMaybe<ProtocolFilter>;
+  /** Filter for items created after this datetime */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter for items created before this datetime */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  name?: InputMaybe<StrFilterLookup>;
+  /** Filter by the creator's subject ID */
+  owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Only protocols this entity can take part in: a declared role (IN or THROUGH) admits its kind; the implicit `applied` role counts for REAGENT kinds */
+  playableBy?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
+  requires?: InputMaybe<Array<DescriptorConstraintInput>>;
+  /** Search by name (case-insensitive substring) */
+  search?: InputMaybe<Scalars['String']['input']>;
+  /** Only protocols with a role admitting kinds of this category (REAGENT: those using reagents) */
+  uses?: InputMaybe<KindCategory>;
+};
+
+export type ProtocolOrder =
+  { createdAt: Ordering; name?: never; }
+  |  { createdAt?: never; name: Ordering; };
+
+/** A role a protocol's events fill */
+export type ProtocolRole = {
+  __typename?: 'ProtocolRole';
+  categories: Array<KindCategory>;
+  direction: RoleDirection;
+  /** Every protocol has it without declaring it: `applied`, what was applied, of any kind */
+  implicit: Scalars['Boolean']['output'];
+  key: Scalars['String']['output'];
+  /** The kinds it admits; with `categories` empty, any */
+  kinds: Array<EntityKind>;
+  /** (OUT, THROUGH) the roles it is made from, by key */
+  madeFrom: Array<Scalars['String']['output']>;
+  max?: Maybe<Scalars['Int']['output']>;
+  min: Scalars['Int']['output'];
+  /** What each of its participants carries (a volume) */
+  parameters: Array<Parameter>;
+  /** Kind tags it admits besides `kinds`: `antibody` takes an entity of any kind tagged so */
+  tags: Array<Scalars['String']['output']>;
+};
+
+/** A protocol as it read after one save: what an event that pinned it followed */
+export type ProtocolVersion = {
+  __typename?: 'ProtocolVersion';
+  action?: Maybe<Scalars['String']['output']>;
+  /** What the editor said changed */
+  change?: Maybe<Scalars['String']['output']>;
+  client?: Maybe<Client>;
+  date: Scalars['DateTime']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  document?: Maybe<Scalars['KursivLike']['output']>;
+  /** The history row's id */
+  id: Scalars['ID']['output'];
+  /** The pictures its document shows (`media` of its `img` nodes), in order */
+  media: Array<MediaStore>;
+  name: Scalars['String']['output'];
+  /** 1 for the protocol as made, then one up per save */
+  number: Scalars['Int']['output'];
+  parameters: Array<Parameter>;
+  roles: Array<ProtocolRole>;
+  task?: Maybe<Task>;
+  user?: Maybe<User>;
 };
 
 /** A provenance event for a model. */
@@ -9497,12 +14825,14 @@ export type Query = {
   animation: Animation;
   /** List animations (named camera tours through a scene) */
   animations: Array<Animation>;
-  /** Get a single annotation by ID */
+  /** Get a single annotation by ID (or by the UUID that was its ID before shapes got integer ids) */
   annotation: Annotation;
   /** Get a single annotation collection by ID */
   annotationCollection: AnnotationCollection;
   /** List annotation collections (named sets of human-drawn shapes, each owning the coordinate system they are drawn in) */
   annotationCollections: Array<AnnotationCollection>;
+  /** Everything an annotation layer over one collection can be coloured by: columns of tables the collection keys (`identifiedBy: {kind: ANNOTATION_COLLECTION}`), never tables keyed by what the shapes were drawn over. **Exactly the set `createAnnotationLayer(colorBys:)` accepts.** Searchable and pageable like `colorByOptions` */
+  annotationColorByOptions: Array<ColorByOption>;
   /** List annotations (human-drawn shapes, each in its collection's coordinate system) */
   annotations: Array<Annotation>;
   /** Get statistics about annotations: counts over the annotations of the current organization */
@@ -9513,10 +14843,16 @@ export type Query = {
   arrayDatasets: Array<ArrayDataset>;
   /** Get statistics about array datasets: counts and time-bucketed series over the datasets of the current organization */
   arrayDatasetsStats: ArrayDatasetStats;
-  /** Every attribute plan reachable from one system: one per FIELD edge landing on a table, discovered across the fact component -- probe a source image and the plans of the instance mask derived from it come back, each carrying the `path` of steps from the probed system to its root. Registrations are never crossed (no scene, no world). A plan is instructions, never attributes -- map along the path, sample this array, look the value up in this parquet -- and takes no coordinate, so a client fetches it once and executes it per hover against the chunks it is already rendering. Cache it against the FIELD edge plus every path step (ids and versions); `maxDepth` bounds the discovery. Each plan is a chain of `hops`: the landing, then every declared reference reachable from it -- `Column.references` into another table, a matrix axis a table identifies, or the same axis walked into the matrix -- up to `maxJoinDepth` (default 1, at most 4; 0 is the landing alone), each bound from the hop before and executed by the client in order. The server reads no store and composes nothing */
+  /** Get an atlas by ID */
+  atlas: Atlas;
+  /** List atlases: shared frames with their volumes and structure tables */
+  atlases: Array<Atlas>;
+  /** Every attribute plan reachable from one system: one per FIELD edge landing on a table, discovered across the fact component -- probe a source image and the plans of the instance mask derived from it come back, each carrying the `path` of steps from the probed system to its root. Registrations are never crossed (no scene, no world). A plan is instructions, never attributes -- map along the path, sample this array, look the value up in this parquet -- and takes no coordinate, so a client fetches it once and executes it per hover against the chunks it is already rendering. Cache it against the FIELD edge plus every path step (ids and versions); `maxDepth` bounds the discovery. Each plan is a chain of `hops`: the landing, then every declared reference reachable from it -- `Column.references` into another table, a matrix axis a table identifies, or the same axis walked into the matrix -- up to `maxJoinDepth` (default 1, at most 4; 0 is the landing alone), each bound from the hop before and executed by the client in order. `tables` keeps only the plans landing on those tables: several runs can key one source, and only the reader can say which it reads. The server reads no store and composes nothing */
   attributePlans: Array<AttributePlan>;
   /** Get available permissions for a specific identifier */
   availablePermissions: Array<PermissionOption>;
+  /** What each channel of a dataset shows, computed from its stains: its fluorophore (asserted, named or matched by spectrum) and where the reagents' bonds lead from it. Nothing is stored; a contradicting LABELS is reported */
+  channelLabelling: ChannelLabelling;
   /** Get a single chart by ID */
   chart: Chart;
   /** Get a single chart layer by ID */
@@ -9527,14 +14863,26 @@ export type Query = {
   charts: Array<Chart>;
   /** Get statistics about charts: counts and time-bucketed series over the charts of the current organization */
   chartsStats: ChartStats;
-  /** List the child folders of a folder */
+  /** List what a folder holds -- sub-folders, files and every container -- ordered across all of them at once, then paged */
   children: Array<FolderChild>;
-  /** Get a single collaboration by ID */
+  /** Count what `children` pages through with the same filter: the total and one count per kind */
+  childrenCounts: FolderChildCounts;
+  /** List class mentions: data showing a kind (LABELS) or one of it (CLASSIFIES) */
+  classMentions: Array<ClassMention>;
+  /** Get what mikro holds in a collaboration, by its key (lok's) */
   collaboration: Collaboration;
   /** List the organization's collaborations: what a guest granted one sees of it (a guest: the collaborations granted to them) */
   collaborations: Array<Collaboration>;
+  /** Count the collaborations `collaborations` lists, and the objects in them */
+  collaborationsStats: CollaborationStats;
   /** Every column a mesh collection's objects can be coloured or filtered by: one entry per (joinPath, table, column), with the control its declared role admits. **The set this returns is exactly the set `createMeshLayer(colorBys:)` and `filterBys` accept** -- same reachability walk, same measure-vs-categorical rule -- which is what makes it an options query rather than a suggestion. Distinct from `attributePlans`, which answers a different question (how to execute a lookup per hover) over a different set: it walks the whole fact component and returns plans rooted at a source mask that mesh ids cannot execute, drops tables the write path accepts, and fails outright on a storeless array. Both pickers read these same options, because both branch on the same split. `joinPath` follows `references` from table to table -- pass an option's path back verbatim to select it. The columns' *values* are not here: a picker wanting a class list or a numeric range reads them from the parquet it already has an `accessGrant` for */
   colorByOptions: Array<ColorByOption>;
+  /** How many comments `comments` would list */
+  commentCount: Scalars['Int']['output'];
+  /** Comments on every object you may see, replies included, newest first: what was said lately, each naming the object it is on */
+  comments: Array<Comment>;
+  /** The threads on an object (an entity, kind, event, protocol, project, dataset, annotation or collection), oldest first: comments answering none, each with its replies. `resolved` keeps open (false) or resolved (true) ones */
+  commentsFor: Array<Comment>;
   /** List coordinate anchors (the hubs pinning metadata spokes to coordinates of an array, table or sparse dataset) */
   coordinateAnchors: Array<CoordinateAnchor>;
   /** Walk the coordinate graph out from one system: every coordinate system it reaches and every edge between them. Reachability is undirected (an edge pointing into the system relates to it as much as one pointing out), the edges keep their true direction, and nothing is composed -- what the list queries cannot answer is 'which edges relate to *this* one', because relatedness is transitive and a filter is not */
@@ -9545,16 +14893,44 @@ export type Query = {
   coordinateSystems: Array<CoordinateSystem>;
   /** Get statistics about coordinate systems: counts and time-bucketed series over the coordinate systems of the current organization */
   coordinateSystemsStats: CoordinateSystemStats;
+  /** The apps the organization's data was made with, most first, with how much each made. Without `kind`: over what `roots` lists (its parentless data), so an app that only derives data is not offered -- what `roots`' `filters.app` takes. With `kind`: over every row of that kind -- what that kind's list filter `createdWithApp` takes. Read off each row's creation provenance record (the client it was written through, task or not) */
+  createdWithApps: Array<CreatingApp>;
   /** Get a single data array by ID */
   dataArray: DataArray;
   /** List data arrays (the multiscale zarr arrays backing array datasets) */
   dataArrays: Array<DataArray>;
+  /** What was made from one container or file along a path: the graph `lineage` draws (`up: 0`), of only the nodes on a way down from it that meets `steps` in order -- each step's matches (`LineageNode.steps`) and every node between them -- with every edge among them. A step matches a node any number of hops below the previous step's (unless `direct`), so a file's conversion or a pyramid level in between needs no step of its own. No steps: everything made from it. `depth` bounds the whole way, `limit` the nodes drawn (nearest first; `truncated` says so) */
+  derivedLineage: Lineage;
+  /** Pairs of a source dataset and a dataset made from it -- an image and its segmentation, for training. From every dataset `sources` admits, one direct derivation hop per step, each into a dataset that step's filter admits (its app, its task, its segmentation...): the last step's datasets are the pairs. `pick` says what one source with several matches keeps. Refuses rather than cuts a pair short: too many sources or ways is an error */
+  derivedPairs: Array<DerivedPair>;
   /** What was made from each of many containers or files, `down` hops deep, in one walk: a page of tiles asks once rather than once per tile. Kind-blind like `lineage` -- a table uploaded on its own is a root just as a converted series is -- but downstream only, and without the edges, lenses and arrays `lineage` carries. `limit` is shared by every root; `fanout` caps the hops per node. A root another organization owns answers nothing, so the result can be shorter than `starts` */
   descendants: Array<Descendants>;
   /** The descriptors of one object by its structure's identifier, as a port's `requires` and a runtime formula read them. Empty for an unknown identifier, or an object the organization cannot see. */
   describe: Array<DescriptorValue>;
+  /** List entities: the things data is about and protocols happen to */
+  entities: Array<Entity>;
+  /** Get an entity by ID */
+  entity: Entity;
+  /** The entities, events and data around an entity, an event or a project's members, `depth` hops: what each is part of and its parts, its relations, the events it took part in, what it was made from and into, the data mentioning it. `lineage` walks only down (its lifetime on) or up; `partners` and `events` narrow whom and through which events; CONTINUES (in `include`) chains each entity's events in time. Data ends the walk: its key is `lineage`'s, which walks on. Blinding holds: coded names, hidden events and withheld roles left out */
+  entityGraph: EntityGraph;
+  /** Walk on from nodes of an entity graph a client shows (`keys`), with their own filters: the nodes in `exclude` (what it already draws) are not sent again nor take a place in `fanout`, but edges to them are */
+  entityGraphUnfold: EntityGraph;
+  /** Get a kind by ID */
+  entityKind: EntityKind;
+  /** List the kinds of things (Animal, Cell, MAP2) */
+  entityKinds: Array<EntityKind>;
+  /** Get an event by ID */
+  event: Event;
+  /** List events: procedures done, measurements taken, and what happened on its own */
+  events: Array<Event>;
+  /** The features of things a place (a dataset, a shape: its identifier and id) may link to, as `soma of Neuron 7`, matching every word typed */
+  featureOptions: Array<FeatureOption>;
   /** Get a single file by ID */
   file: File;
+  /** The files of this organization that may already hold a file a client is about to upload: the same size and the same `sample` (the SHA-256 of the size and the first, middle and last 4 MiB -- `BigFileStore.sample`). A candidate, not a proof: a candidate whose `store.digest` is known can be compared with the client's own digest of the whole file. Oldest first */
+  fileCandidates: Array<File>;
+  /** The sets of files of this organization holding the same bytes (the same `store.digest` and size), most redundant bytes first. Files whose digest is still owed are in none: `digest_bigfiles` records it */
+  fileDuplicateGroups: Array<DuplicateFileGroup>;
   /** List files (raw microscopy files such as .czi or .ome.tiff) */
   files: Array<File>;
   /** Get statistics about files: counts and time-bucketed series over the files of the current organization */
@@ -9581,6 +14957,20 @@ export type Query = {
   grids: Array<Grid>;
   /** Get statistics about grids: counts and time-bucketed series over the grids of the current organization */
   gridsStats: GridStats;
+  /** Whether this server stores identities (off: pseudonymised), and whether you may see them */
+  identitySupport: IdentitySupport;
+  /** List instance mentions: data about a thing (MEASURES) or showing where it is (MARKS) */
+  instanceMentions: Array<InstanceMention>;
+  /** Get a single instrument by ID */
+  instrument: Instrument;
+  /** List instruments (microscope optics, MR and CT scanners, ephys rigs; each stored once by its content) */
+  instruments: Array<Instrument>;
+  /** Features of kinds, each naming its kind: for a shape about to be drawn, those declared for it (`annotationKind`) of the structure kinds inside the specimen where it is drawn (`markableIn`) */
+  kindFeatures: Array<KindFeature>;
+  /** The kinds a place (a dataset, a shape) may be a thing of, best first: what it is now, kinds linked lately from places like it, kinds of things made around its acquisition */
+  kindOptions: Array<KindOption>;
+  /** The words kinds are filed under (`antibody`), most used first: what a protocol role can admit besides kinds */
+  kindTags: Array<KindTag>;
   /** Every column a mask's objects can be coloured or filtered by: `colorByOptions` rooted on the lens a label layer renders instead of on a mesh collection, and the same answer for the same reason -- a mask's pixel values dereference into a table by exactly the FIELD edge a collection's ids do, so the walk, the measure-vs-categorical rule and the `joinPath` to pass back are one. **The set this returns is exactly the set `createLabelLayer(render: {colorBys: ...})` and `filterBys` accept.** The columns' *values* are not here: a picker wanting a class list or a numeric range reads them from the parquet it already has an `accessGrant` for */
   labelColorByOptions: Array<ColorByOption>;
   /** Every column a mask's objects can be filtered by -- **the same set `labelColorByOptions` returns**, under the name that reads right where a rule is being authored. One relation, one walk, two names, exactly as `filterByOptions` pairs with `colorByOptions` over a collection: what differs is what a control *means*, since MEASURE takes a `min`/`max` bound here and a colormap there. Everything returned is something `createLabelLayer(render: {filterBys: ...})` accepts */
@@ -9599,18 +14989,28 @@ export type Query = {
   lineage: Lineage;
   /** Walk the *derivation* edges out from one container and return its provenance component: everything this data was computed from, everything computed from it, transitively in both directions, and the edges between them. Distinct from `coordinateGraph`, which walks every edge touching a space -- a registration there drags in every other dataset registered into the same world, which is a neighbourhood rather than a lineage. Nodes are containers, not spaces: a dataset's grid, its levels and its lenses are one node in a provenance story. Kind-blind, so an UNMAPPABLE edge is included and is the point -- that is how a measurement table hangs off the mask it was measured from; filter on `kind` for the chain that actually places things. Root it at any container's coordinate system */
   lineageGraph: LineageGraph;
+  /** What a step of a lineage path (`derivedLineage`, `RootFilter.derived`) can ask anywhere in the organization: the apps any of its data was made with and the actions its tasks ran, most first. Where a root is at hand, its own lineage says it more narrowly */
+  lineageStepOptions: LineageStepOptions;
+  /** Search a public database (PubChem, UniProt, FPbase, Antibody Registry) for entries to name a kind by, with the facts they bring: structure, peaks, host and target. Nothing is stored */
+  lookupKinds: Array<KindCandidate>;
+  /** Before a shape is drawn: the features of the STRUCTUREs inside a sample whose kind declares them for a shape of `annotationKind` (a feature taking anything is not offered for it), as `soma of Neuron 7`, matching every word typed. The sample is `within`, or the one the data under `start` measures (the nearest, most specific; several are refused, naming them; none lists nothing). A feature whose linkables require descriptors is judged on what the shape will be: its kind, and the axes of its collection when `start` is a collection or a shape in one. Marked here (the collection's shapes), then marked lately, then newest; a feature that is ONE and marked is `taken` and last */
+  markingOptions: Array<MarkingOption>;
+  /** What was measured from each start: the children of its derivation edges declared MEASURED (a table of per-object intensities, a length, a count, a trace). With `viaDerived` (the default) also what was measured from anything made from it within `down` hops -- a deconvolution, a crop, a mask -- with `source` naming where. Computed on every read; nothing is stored */
+  measured: Array<MeasuredNode>;
+  /** List array datasets, filtered also by what they are about: `about` takes an entity filter (what underwent which protocol with what applied, where it is stored, ...) */
+  measuredArrayDatasets: Array<ArrayDataset>;
+  /** `roots`, narrowed also by what the data is about: `filters.about` takes an entity filter (what the sample underwent, what was applied to it, where it is stored), `filters.channel` what a channel shows or detects. Only array data answers either -- a file by the series converted out of it -- so other kinds drop out while one is set */
+  measuredRoots: Array<RootNode>;
   /** List the memberships of the current organization (excluding bots) */
   members: Array<Membership>;
+  /** The comments mentioning the caller, newest first */
+  mentioningMe: Array<Comment>;
   /** Get a single mesh collection by ID */
   meshCollection: MeshCollection;
   /** List mesh collections (immutable Parquet-backed mesh sets, each in a coordinate system of its own) */
   meshCollections: Array<MeshCollection>;
   /** One object of a mesh collection, by its id in the collection's object catalog: what was computed from that one surface (`derivedResidents`) */
   meshObject: MeshObject;
-  /** Get a single metric by ID */
-  metric: Metric;
-  /** List metrics: values recorded about annotations and datasets, by apps and people */
-  metrics: Array<Metric>;
   /** List files created by the current user */
   myfiles: Array<File>;
   /** List folders created by the current user */
@@ -9625,8 +15025,22 @@ export type Query = {
   networkColorByOptions: Array<ColorByOption>;
   /** Everything a network layer over one collection can be filtered by -- **the same set `networkColorByOptions` returns**, under the name that reads right where a rule is being authored. A GRAPH option is the one whose rule is per node: `min`/`max` bounds over Strahler order, degree or a radius hide individual nodes and segments, where a COLUMN or SPARSE rule keeps or drops whole objects. Everything returned is something `createNetworkLayer(filterBys:)` accepts */
   networkFilterByOptions: Array<FilterByOption>;
+  /** A name for a new thing of a kind: its label and the next number (`Sample 13`) */
+  nextThingName: Scalars['String']['output'];
+  /** Get a single part by ID */
+  part: Part;
+  /** List parts (pieces of hardware by the key their converter gave them: lens types, detectors, lasers, stands) */
+  parts: Array<Part>;
   /** Get permissions for a specific object */
   permissions: Array<UserObjectPermission>;
+  /** Get a placement by ID */
+  placement: Placement;
+  /** List placements: where entities are (`current`) and were */
+  placements: Array<Placement>;
+  /** Get a plan by ID */
+  plannedEvent: PlannedEvent;
+  /** The lab calendar: plans, soonest first unless ordered otherwise */
+  plannedEvents: Array<PlannedEvent>;
   /** What deleting this annotation (the shapes refined, converted, split or merged from it count) would cost, without deleting it: everything made from it (a plain delete is refused over it; `cascade: true` takes it along), what stops the delete, and what else goes with it */
   preflightDeleteAnnotation: DeletePreflight;
   /** What deleting this annotation collection (its shapes, and whatever was made from them elsewhere, count) would cost, without deleting it: everything made from it (a plain delete is refused over it; `cascade: true` takes it along), what stops the delete, and what else goes with it */
@@ -9635,6 +15049,10 @@ export type Query = {
   preflightDeleteArrayDataset: DeletePreflight;
   /** What `deleteDerived` would delete: everything made from this object, transitively, nearest first, with what would stop it and what else cascades. The object itself stays, so it is neither listed nor checked; `needsCascade` says whether anything was made from it at all */
   preflightDeleteDerived: DeletePreflight;
+  /** What deleting this thing would take into the trash, without deleting it: its parts (transitively, nearest first), the mentions, participations, relations and placements of any of them, and what stops it. A plain delete is refused while it would take a part, mention, participation or relation along */
+  preflightDeleteEntity: DeletePreflight;
+  /** What deleting this kind would take into the trash, without deleting it: its things with their parts, the class mentions of it, its behaviours and identifiers, and what stops it (a kind that names it, an atlas of it). A plain delete is refused while anything is of it or labelled as it */
+  preflightDeleteEntityKind: DeletePreflight;
   /** What deleting this file (the series converted out of it count) would cost, without deleting it: everything made from it (a plain delete is refused over it; `cascade: true` takes it along), what stops the delete, and what else goes with it */
   preflightDeleteFile: DeletePreflight;
   /** What deleting this fixture would cost, without deleting it: everything made from it (a plain delete is refused over it; `cascade: true` takes it along), what stops the delete, and what else goes with it */
@@ -9643,16 +15061,44 @@ export type Query = {
   preflightDeleteMeshCollection: DeletePreflight;
   /** What deleting this network collection would cost, without deleting it: everything made from it (a plain delete is refused over it; `cascade: true` takes it along), what stops the delete, and what else goes with it */
   preflightDeleteNetworkCollection: DeletePreflight;
+  /** What deleting this scalar would cost, without deleting it: what was made from it, what stops the delete, and what else goes with it */
+  preflightDeleteScalarDataset: DeletePreflight;
   /** What deleting this sparse dataset would cost, without deleting it: everything made from it (a plain delete is refused over it; `cascade: true` takes it along), what stops the delete, and what else goes with it */
   preflightDeleteSparseDataset: DeletePreflight;
   /** What deleting this table dataset would cost, without deleting it: everything made from it (a plain delete is refused over it; `cascade: true` takes it along), what stops the delete, and what else goes with it */
   preflightDeleteTableDataset: DeletePreflight;
+  /** An entity in its atlas, built and not saved: the atlas's template and annotation, the regions its tree's data claims lit, and that data drawn where it is placed in the frame */
+  previewEntityAtlas: EntityAtlasView;
   /** The layer a create mutation would make, built and not saved: every field resolves as it would on the saved layer -- `asAffine`, `pathToWorld`, the kind's render columns -- and nothing is written. Refused for exactly the reasons the create would refuse it. Its `id` is negative and names no row; keep it by sending the same input to the create. What a viewer draws while it stages a layer it has not decided to keep */
   previewLayer: Layer;
-  /** The newest parentless data, whatever its kind, newest first: what a home page lists. A root has no up-hop in `lineage` -- no derivation edge into another container and no file it was converted from; a file is one unless it was exported from a container. A file's converted series and a dataset's mask are not roots: they are reached from their parent, with `descendants`. Annotation collections are drawn rather than brought in and are never listed. `kinds` narrows it; the default is every other kind. `filters` narrows it further, by creator, collaboration, creation time and acquisition time */
+  /** What a project design would do: how full each slot, how big each group, how many subjects unassigned or in conflict, or why it would be refused. Worked out and rolled back; nothing is saved */
+  previewProjectDesign: ProjectDesignPreview;
+  /** The scene `createSceneFromCoordinateSystem` would make, built and not saved: the layers its policy would materialize from what lives in or is registered into the coordinate system, each resolving as it would on the saved scene -- its render columns, and its `asAffine` and `pathToWorld` into that coordinate system. Refused for exactly the reasons the create would refuse it. The scene's and the layers' ids are negative and name no rows, so `layers` takes no filters, ordering or pagination here; keep it by sending the same input to `createSceneFromCoordinateSystem`. No scene, layer or edge is written, and `defaultFor` nominates nothing. The lenses the layers draw through are real: a lens is one row per selection, shared by every scene, so a channel's lens is found or made as the create would. What a viewer draws of a space that is in no scene yet -- one side of a registration it has not decided to keep */
+  previewScene: Scene;
+  /** Get a project by ID */
+  project: Project;
+  /** List projects: pieces of work and the entities they cover. Archived ones only with the `archived` filter */
+  projects: Array<Project>;
+  /** Get a protocol by ID */
+  protocol: Protocol;
+  /** List protocols */
+  protocols: Array<Protocol>;
+  /** A project's readout read now: one row per member (a slot's), one value per measure, with warnings where a value is missing or doubtful. Values are worked out on every read; blinded users get rows without them. Paged by entity id */
+  readoutTable: ReadoutTable;
+  /** Get a relation type by ID */
+  relationType: RelationType;
+  /** List relation types: the curated ways entities relate (Synapses onto, Littermate of) */
+  relationTypes: Array<RelationType>;
+  /** List relations between entities; archived ones (their source's kind no longer relates that way) are left out */
+  relations: Array<Relation>;
+  /** The newest parentless data, whatever its kind, newest first: what a home page lists. A root has no up-hop in `lineage` -- no derivation edge into another container and no file it was converted from; a file is one unless it was exported from a container. A file's converted series and a dataset's mask are not roots: they are reached from their parent, with `descendants`. Annotation collections are drawn rather than brought in and are never listed. `kinds` narrows it; the default is every other kind. `filters` narrows it further, by creator, collaboration, creation time and acquisition time; its `search` ranks by match instead of newest first */
   roots: Array<RootNode>;
   /** What a picked row of a table reaches -- a point of a chart of values: the row itself, then every hop the schema allows from it, as `attributePlans` describes its chain, plus REVERSE references (a cluster's member rows) and SAME_ROWS crossings (the PCA row of a measurement row). No sample: the picked row's INDEX value is the id. Instructions, never values, and no id argument, so fetch it once per table. Refused for a table not keyed by one INDEX column */
   rowPlan: RowPlan;
+  /** Get a single scalar dataset by ID */
+  scalarDataset: ScalarDataset;
+  /** List scalar datasets: single values (a quantity or a code), each derived from what it was computed from */
+  scalarDatasets: Array<ScalarDataset>;
   /** Get a single scene by ID */
   scene: Scene;
   /** Get a single scene snapshot by ID */
@@ -9663,12 +15109,32 @@ export type Query = {
   scenes: Array<Scene>;
   /** Get statistics about scenes: counts over the scenes of the current organization */
   scenesStats: SceneStats;
+  /** Get a schedule template by ID */
+  scheduleTemplate: ScheduleTemplate;
+  /** Reusable experiment timelines */
+  scheduleTemplates: Array<ScheduleTemplate>;
+  /** Get a single setup by ID */
+  setup: Setup;
+  /** List setups (instruments grouped as revisions of one physical setup) */
+  setups: Array<Setup>;
   /** Get a single sparse dataset by ID */
   sparseDataset: SparseDataset;
   /** List sparse datasets (matrices over two enumerated axes, stored as anndata-spelled zarr groups) */
   sparseDatasets: Array<SparseDataset>;
   /** Get statistics about sparse datasets: counts and time-bucketed series over the sparse datasets of the current organization */
   sparseDatasetsStats: SparseDatasetStats;
+  /** Get a storage by ID */
+  storage: Storage;
+  /** Get a storage type by ID */
+  storageType: StorageType;
+  /** List storage types: templates for storage (`9×9 cryobox`) */
+  storageTypes: Array<StorageType>;
+  /** List storages: where things are kept (rooms, freezers, racks, boxes) */
+  storages: Array<Storage>;
+  /** What some data is about, through what it was made from: the MEASURES mentions of `start` and of every container `up` hops up its lineage, nearest first, each with `depth` and the container it was said of (`via`). A mask, a table or a crop says nothing of its own and answers with its image's; a shape answers with what the image under its collection measures. Computed on every read; nothing is stored */
+  subjects: Array<Subject>;
+  /** Atlases of the species of what a dataset measures, or of an entity, found up its part_of chain; the one its subject's other data is registered in comes first */
+  suggestedAtlases: Array<Atlas>;
   /** Get a single table dataset by ID */
   tableDataset: TableDataset;
   /** List table datasets (Parquet-backed tables of scientific records: measurements, localizations, expression levels) */
@@ -9679,10 +15145,16 @@ export type Query = {
   task: Task;
   /** List the Rekuest tasks under which objects were created or changed */
   tasks: Array<Task>;
+  /** The things of one kind a place may be of, best first: what it is now, linked lately, made around its acquisition (nearest first), then the newest */
+  thingOptions: Array<ThingOption>;
   /** Get a single transformation by ID */
   transformation: Transformation;
   /** List transformations (the directed edges of the coordinate graph). Compose them client-side; the server never resolves a path to world, because the same dataset can sit in two scenes under two registrations */
   transformations: Array<Transformation>;
+  /** What the organization trashed (things and kinds, with what went along), newest first */
+  trashes: Array<Trash>;
+  /** Every space a lens could be shown in -- its own first, then the spaces it is registered into, nearest first -- with what it would be shown as in each (a chart, a grid, a scene) or why nothing can be, and which one `autoVisualize` takes when given the lens alone. Makes nothing */
+  visualizationOptions: Array<VisualizationOption>;
 };
 
 
@@ -9720,6 +15192,14 @@ export type QueryAnnotationCollectionsArgs = {
 };
 
 
+export type QueryAnnotationColorByOptionsArgs = {
+  annotationCollection: Scalars['ID']['input'];
+  filters?: InputMaybe<ColumnOptionFilter>;
+  maxJoinDepth?: Scalars['Int']['input'];
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
 export type QueryAnnotationsArgs = {
   filters?: InputMaybe<AnnotationFilter>;
   ordering?: Array<AnnotationOrder>;
@@ -9749,10 +15229,22 @@ export type QueryArrayDatasetsStatsArgs = {
 };
 
 
+export type QueryAtlasArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryAtlasesArgs = {
+  filters?: InputMaybe<AtlasFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
 export type QueryAttributePlansArgs = {
   maxDepth?: InputMaybe<Scalars['Int']['input']>;
   maxJoinDepth?: Scalars['Int']['input'];
   system: Scalars['ID']['input'];
+  tables?: InputMaybe<Array<Scalars['ID']['input']>>;
 };
 
 
@@ -9760,6 +15252,11 @@ export type QueryAvailablePermissionsArgs = {
   identifier: Scalars['String']['input'];
   search?: InputMaybe<Scalars['String']['input']>;
   values?: InputMaybe<Array<Scalars['ID']['input']>>;
+};
+
+
+export type QueryChannelLabellingArgs = {
+  dataset: Scalars['ID']['input'];
 };
 
 
@@ -9800,8 +15297,25 @@ export type QueryChildrenArgs = {
 };
 
 
+export type QueryChildrenCountsArgs = {
+  filters?: InputMaybe<FolderChildrenFilter>;
+  parent: Scalars['ID']['input'];
+};
+
+
+export type QueryClassMentionsArgs = {
+  filters?: InputMaybe<ClassMentionFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
 export type QueryCollaborationArgs = {
-  id: Scalars['ID']['input'];
+  key: Scalars['ID']['input'];
+};
+
+
+export type QueryCollaborationsArgs = {
+  pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
 
@@ -9813,6 +15327,26 @@ export type QueryColorByOptionsArgs = {
 };
 
 
+export type QueryCommentCountArgs = {
+  filters?: InputMaybe<CommentFilter>;
+};
+
+
+export type QueryCommentsArgs = {
+  filters?: InputMaybe<CommentFilter>;
+  ordering?: InputMaybe<Array<CommentOrder>>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryCommentsForArgs = {
+  identifier: Scalars['String']['input'];
+  object: Scalars['ID']['input'];
+  pagination?: InputMaybe<OffsetPaginationInput>;
+  resolved?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
 export type QueryCoordinateAnchorsArgs = {
   filters?: InputMaybe<CoordinateAnchorFilter>;
   pagination?: InputMaybe<OffsetPaginationInput>;
@@ -9821,6 +15355,7 @@ export type QueryCoordinateAnchorsArgs = {
 
 export type QueryCoordinateGraphArgs = {
   coordinateSystem: Scalars['ID']['input'];
+  direction?: GraphDirection;
   maxDepth?: InputMaybe<Scalars['Int']['input']>;
 };
 
@@ -9842,6 +15377,11 @@ export type QueryCoordinateSystemsStatsArgs = {
 };
 
 
+export type QueryCreatedWithAppsArgs = {
+  kind?: InputMaybe<LineageNodeKind>;
+};
+
+
 export type QueryDataArrayArgs = {
   id: Scalars['ID']['input'];
 };
@@ -9851,6 +15391,22 @@ export type QueryDataArraysArgs = {
   filters?: InputMaybe<DataArrayFilter>;
   ordering?: Array<DataArrayOrder>;
   pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryDerivedLineageArgs = {
+  depth?: Scalars['Int']['input'];
+  fanout?: Scalars['Int']['input'];
+  limit?: Scalars['Int']['input'];
+  start: LineageRootInput;
+  steps?: InputMaybe<Array<LineageStepInput>>;
+};
+
+
+export type QueryDerivedPairsArgs = {
+  pick?: DerivedPick;
+  sources: ArrayDatasetFilter;
+  steps: Array<ArrayDatasetFilter>;
 };
 
 
@@ -9868,8 +15424,89 @@ export type QueryDescribeArgs = {
 };
 
 
+export type QueryEntitiesArgs = {
+  filters?: InputMaybe<EntityFilter>;
+  ordering?: Array<EntityOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryEntityArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryEntityGraphArgs = {
+  depth?: Scalars['Int']['input'];
+  events?: InputMaybe<EntityGraphEventFilter>;
+  fanout?: Scalars['Int']['input'];
+  include?: InputMaybe<Array<EntityGraphEdgeKind>>;
+  limit?: Scalars['Int']['input'];
+  lineage?: EntityGraphLineage;
+  partners?: InputMaybe<EntityGraphPartnerFilter>;
+  start: EntityGraphRootInput;
+};
+
+
+export type QueryEntityGraphUnfoldArgs = {
+  depth?: Scalars['Int']['input'];
+  events?: InputMaybe<EntityGraphEventFilter>;
+  exclude?: InputMaybe<Array<Scalars['ID']['input']>>;
+  fanout?: Scalars['Int']['input'];
+  include?: InputMaybe<Array<EntityGraphEdgeKind>>;
+  keys: Array<Scalars['ID']['input']>;
+  limit?: Scalars['Int']['input'];
+  lineage?: EntityGraphLineage;
+  partners?: InputMaybe<EntityGraphPartnerFilter>;
+};
+
+
+export type QueryEntityKindArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryEntityKindsArgs = {
+  filters?: InputMaybe<EntityKindFilter>;
+  ordering?: Array<EntityKindOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryEventArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryEventsArgs = {
+  filters?: InputMaybe<EventFilter>;
+  ordering?: Array<EventOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryFeatureOptionsArgs = {
+  id: Scalars['ID']['input'];
+  identifier: Scalars['String']['input'];
+  limit?: Scalars['Int']['input'];
+  search?: InputMaybe<Scalars['String']['input']>;
+  values?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+
 export type QueryFileArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type QueryFileCandidatesArgs = {
+  sample: Scalars['String']['input'];
+  size: Scalars['ByteCount']['input'];
+};
+
+
+export type QueryFileDuplicateGroupsArgs = {
+  pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
 
@@ -9950,6 +15587,43 @@ export type QueryGridsStatsArgs = {
 };
 
 
+export type QueryInstanceMentionsArgs = {
+  filters?: InputMaybe<InstanceMentionFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryInstrumentArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryInstrumentsArgs = {
+  filters?: InputMaybe<InstrumentFilter>;
+  ordering?: Array<InstrumentOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryKindFeaturesArgs = {
+  filters?: InputMaybe<KindFeatureFilter>;
+};
+
+
+export type QueryKindOptionsArgs = {
+  id: Scalars['ID']['input'];
+  identifier: Scalars['String']['input'];
+  limit?: Scalars['Int']['input'];
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryKindTagsArgs = {
+  categories?: InputMaybe<Array<KindCategory>>;
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type QueryLabelColorByOptionsArgs = {
   filters?: InputMaybe<ColumnOptionFilter>;
   lens: Scalars['ID']['input'];
@@ -10010,6 +15684,49 @@ export type QueryLineageGraphArgs = {
 };
 
 
+export type QueryLookupKindsArgs = {
+  database: KindSource;
+  limit?: Scalars['Int']['input'];
+  search: Scalars['String']['input'];
+};
+
+
+export type QueryMarkingOptionsArgs = {
+  annotationKind?: InputMaybe<AnnotationKind>;
+  limit?: Scalars['Int']['input'];
+  search?: InputMaybe<Scalars['String']['input']>;
+  start: LineageRootInput;
+  within?: InputMaybe<Scalars['ID']['input']>;
+};
+
+
+export type QueryMeasuredArgs = {
+  down?: Scalars['Int']['input'];
+  starts: Array<LineageRootInput>;
+  viaDerived?: Scalars['Boolean']['input'];
+};
+
+
+export type QueryMeasuredArrayDatasetsArgs = {
+  filters?: InputMaybe<MeasuredArrayDatasetFilter>;
+  ordering?: Array<ArrayDatasetOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryMeasuredRootsArgs = {
+  filters?: InputMaybe<MeasuredRootFilter>;
+  kinds?: InputMaybe<Array<LineageNodeKind>>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryMentioningMeArgs = {
+  pagination?: InputMaybe<OffsetPaginationInput>;
+  resolved?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
 export type QueryMeshCollectionArgs = {
   id: Scalars['ID']['input'];
 };
@@ -10024,18 +15741,6 @@ export type QueryMeshCollectionsArgs = {
 export type QueryMeshObjectArgs = {
   collection: Scalars['ID']['input'];
   object: Scalars['Int']['input'];
-};
-
-
-export type QueryMetricArgs = {
-  id: Scalars['ID']['input'];
-};
-
-
-export type QueryMetricsArgs = {
-  filters?: InputMaybe<MetricFilter>;
-  ordering?: Array<MetricOrder>;
-  pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
 
@@ -10087,9 +15792,50 @@ export type QueryNetworkFilterByOptionsArgs = {
 };
 
 
+export type QueryNextThingNameArgs = {
+  kind: Scalars['ID']['input'];
+};
+
+
+export type QueryPartArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryPartsArgs = {
+  filters?: InputMaybe<PartFilter>;
+  ordering?: Array<PartOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
 export type QueryPermissionsArgs = {
   identifier: Scalars['String']['input'];
   object: Scalars['ID']['input'];
+};
+
+
+export type QueryPlacementArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryPlacementsArgs = {
+  filters?: InputMaybe<PlacementFilter>;
+  ordering?: Array<PlacementOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryPlannedEventArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryPlannedEventsArgs = {
+  filters?: InputMaybe<PlannedEventFilter>;
+  ordering?: Array<PlannedEventOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
 
@@ -10111,6 +15857,17 @@ export type QueryPreflightDeleteArrayDatasetArgs = {
 export type QueryPreflightDeleteDerivedArgs = {
   id: Scalars['ID']['input'];
   kind: LineageNodeKind;
+  ownOnly?: Scalars['Boolean']['input'];
+};
+
+
+export type QueryPreflightDeleteEntityArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryPreflightDeleteEntityKindArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -10134,6 +15891,11 @@ export type QueryPreflightDeleteNetworkCollectionArgs = {
 };
 
 
+export type QueryPreflightDeleteScalarDatasetArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
 export type QueryPreflightDeleteSparseDatasetArgs = {
   id: Scalars['ID']['input'];
 };
@@ -10144,8 +15906,74 @@ export type QueryPreflightDeleteTableDatasetArgs = {
 };
 
 
+export type QueryPreviewEntityAtlasArgs = {
+  atlas?: InputMaybe<Scalars['ID']['input']>;
+  entity: Scalars['ID']['input'];
+};
+
+
 export type QueryPreviewLayerArgs = {
   input: PreviewLayerInput;
+};
+
+
+export type QueryPreviewProjectDesignArgs = {
+  input: DesignProjectInput;
+};
+
+
+export type QueryPreviewSceneArgs = {
+  input: CreateSceneFromCoordinateSystemInput;
+};
+
+
+export type QueryProjectArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryProjectsArgs = {
+  filters?: InputMaybe<ProjectFilter>;
+  ordering?: Array<ProjectOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryProtocolArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryProtocolsArgs = {
+  filters?: InputMaybe<ProtocolFilter>;
+  ordering?: Array<ProtocolOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryReadoutTableArgs = {
+  after?: InputMaybe<Scalars['ID']['input']>;
+  limit?: Scalars['Int']['input'];
+  offset?: Scalars['Int']['input'];
+  project: Scalars['ID']['input'];
+  version?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryRelationTypeArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryRelationTypesArgs = {
+  filters?: InputMaybe<RelationTypeFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryRelationsArgs = {
+  filters?: InputMaybe<RelationFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
 
@@ -10159,6 +15987,17 @@ export type QueryRootsArgs = {
 export type QueryRowPlanArgs = {
   maxJoinDepth?: Scalars['Int']['input'];
   table: Scalars['ID']['input'];
+};
+
+
+export type QueryScalarDatasetArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryScalarDatasetsArgs = {
+  filters?: InputMaybe<ScalarDatasetFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
 
@@ -10191,6 +16030,23 @@ export type QueryScenesStatsArgs = {
 };
 
 
+export type QueryScheduleTemplateArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QuerySetupArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QuerySetupsArgs = {
+  filters?: InputMaybe<SetupFilter>;
+  ordering?: Array<SetupOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
 export type QuerySparseDatasetArgs = {
   id: Scalars['ID']['input'];
 };
@@ -10205,6 +16061,41 @@ export type QuerySparseDatasetsArgs = {
 
 export type QuerySparseDatasetsStatsArgs = {
   filters?: InputMaybe<SparseDatasetFilter>;
+};
+
+
+export type QueryStorageArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryStorageTypeArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryStorageTypesArgs = {
+  filters?: InputMaybe<StorageTypeFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryStoragesArgs = {
+  filters?: InputMaybe<StorageFilter>;
+  ordering?: Array<StorageOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QuerySubjectsArgs = {
+  start: LineageRootInput;
+  up?: Scalars['Int']['input'];
+};
+
+
+export type QuerySuggestedAtlasesArgs = {
+  dataset?: InputMaybe<Scalars['ID']['input']>;
+  entity?: InputMaybe<Scalars['ID']['input']>;
 };
 
 
@@ -10237,6 +16128,15 @@ export type QueryTasksArgs = {
 };
 
 
+export type QueryThingOptionsArgs = {
+  id: Scalars['ID']['input'];
+  identifier: Scalars['String']['input'];
+  kind: Scalars['ID']['input'];
+  limit?: Scalars['Int']['input'];
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type QueryTransformationArgs = {
   id: Scalars['ID']['input'];
 };
@@ -10248,8 +16148,214 @@ export type QueryTransformationsArgs = {
   pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
+
+export type QueryVisualizationOptionsArgs = {
+  lens: Scalars['ID']['input'];
+};
+
+/** How a readout makes one value of the many it may find */
+export enum ReadoutAggregate {
+  Count = 'COUNT',
+  Latest = 'LATEST',
+  Max = 'MAX',
+  Mean = 'MEAN',
+  Median = 'MEDIAN',
+  Min = 'MIN',
+  Only = 'ONLY',
+  Sum = 'SUM'
+}
+
+/** One measure's value for one row, with what is wrong with it */
+export type ReadoutCell = {
+  __typename?: 'ReadoutCell';
+  /** Its code, where it is one */
+  code?: Maybe<Scalars['String']['output']>;
+  /** How many values were found */
+  count: Scalars['Int']['output'];
+  /** The measure's key */
+  measure: Scalars['String']['output'];
+  /** The scalars it was made of */
+  scalars: Array<Scalars['ID']['output']>;
+  unit?: Maybe<Scalars['String']['output']>;
+  /** Its number, in `unit` */
+  value?: Maybe<Scalars['Float']['output']>;
+  /** Why it has no value or one to doubt: several where it takes one, a unit that does not convert, outside the plausible range */
+  warnings: Array<Scalars['String']['output']>;
+};
+
+/** A readout written out as a table: which version, of how many members, into which table */
+export type ReadoutExport = {
+  __typename?: 'ReadoutExport';
+  createdAt: Scalars['DateTime']['output'];
+  creator?: Maybe<User>;
+  id: Scalars['ID']['output'];
+  /** The version it read */
+  readout: ProjectReadout;
+  rows: Scalars['Int']['output'];
+  table: TableDataset;
+};
+
+/** One measure of a readout (or a kind's default): what it reads, on which feature, and how it makes one value */
+export type ReadoutMeasure = {
+  __typename?: 'ReadoutMeasure';
+  aggregate: ReadoutAggregate;
+  description?: Maybe<Scalars['String']['output']>;
+  feature: Scalars['String']['output'];
+  key: Scalars['String']['output'];
+  /** Within INSIDE: the kind whose feature the places are */
+  kind?: Maybe<Scalars['ID']['output']>;
+  label?: Maybe<Scalars['String']['output']>;
+  /** Only data recorded by a measurement following it */
+  protocol?: Maybe<Scalars['ID']['output']>;
+  range?: Maybe<ReadoutRange>;
+  source: ReadoutSource;
+  /** The scalars' key (`ais_suite/ais_length`) or the attribute's */
+  sourceKey?: Maybe<Scalars['String']['output']>;
+  unit?: Maybe<Scalars['String']['output']>;
+  /** SELF: the row's own feature; INSIDE: places inside the data the row is of */
+  within: ReadoutWithin;
+};
+
+/** One measure of a readout: what it reads, on which feature, and how it makes one value */
+export type ReadoutMeasureInput = {
+  /** How many values make one: ONLY refuses more than one, LATEST takes the newest, MEAN… */
+  aggregate?: ReadoutAggregate;
+  description?: InputMaybe<Scalars['String']['input']>;
+  /** The feature of the row's entity it reads: `ais` */
+  feature?: Scalars['String']['input'];
+  /** Its column: `ais_length` */
+  key: Scalars['String']['input'];
+  /** Within INSIDE: the kind whose feature the places are (an AIS is a Neuron's) */
+  kind?: InputMaybe<Scalars['ID']['input']>;
+  label?: InputMaybe<Scalars['String']['input']>;
+  /** Only data recorded by a measurement following this protocol */
+  protocol?: InputMaybe<Scalars['ID']['input']>;
+  range?: InputMaybe<ReadoutRangeInput>;
+  /** SCALAR: scalars of `source_key` about the feature (or derived from a shape that is it); ATTRIBUTE: the entity's attribute `source_key`; MARKS: how many places are it */
+  source: ReadoutSource;
+  /** The scalars' key (`ais_suite/ais_length`) or the attribute's */
+  sourceKey?: InputMaybe<Scalars['String']['input']>;
+  /** The unit to give it in; the first value's when none */
+  unit?: InputMaybe<Scalars['String']['input']>;
+  /** SELF: the row's own feature; INSIDE: places inside the data the row is of, of `kind`'s `feature` (an AIS on an image of the sample) */
+  within?: ReadoutWithin;
+};
+
+/** A measure's plausible range: a value outside it is warned of */
+export type ReadoutRange = {
+  __typename?: 'ReadoutRange';
+  max?: Maybe<Scalars['Float']['output']>;
+  min?: Maybe<Scalars['Float']['output']>;
+};
+
+/** A measure's plausible range: a value outside it is warned of, not dropped */
+export type ReadoutRangeInput = {
+  max?: InputMaybe<Scalars['Float']['input']>;
+  min?: InputMaybe<Scalars['Float']['input']>;
+};
+
+/** One member of a readout and its values */
+export type ReadoutRow = {
+  __typename?: 'ReadoutRow';
+  cells: Array<ReadoutCell>;
+  entity: Entity;
+  /** The groups it fell in */
+  groups: Array<Scalars['String']['output']>;
+};
+
+/** Where a readout's values come from */
+export enum ReadoutSource {
+  Attribute = 'ATTRIBUTE',
+  Marks = 'MARKS',
+  Scalar = 'SCALAR'
+}
+
+/** A project's readout read now: one row per member, one cell per measure. Paged by entity id, as an export reads it */
+export type ReadoutTable = {
+  __typename?: 'ReadoutTable';
+  /** The version read; none when the project has no readout yet */
+  readout?: Maybe<ProjectReadout>;
+  rows: Array<ReadoutRow>;
+  /** How many rows it has in all */
+  total: Scalars['Int']['output'];
+  /** Whether you are blind to the project: its rows come without values or groups */
+  withheld: Scalars['Boolean']['output'];
+};
+
+/** Whose a readout measure reads: SELF, the row's own feature; INSIDE, the places inside the data it is of (an AIS marked on an image of the sample), by their kind and feature */
+export enum ReadoutWithin {
+  Inside = 'INSIDE',
+  Self = 'SELF'
+}
+
+/** One thing that happened: a procedure (`protocol`, `participants`), a measurement (`measured`), or an occurrence (`name`, `participants`) */
+export type RecordEventInput = {
+  /** PROCEDURE (default), MEASUREMENT or OCCURRENCE */
+  category?: EventCategory;
+  end?: InputMaybe<Scalars['DateTime']['input']>;
+  /** (MEASUREMENT) The data it acquired, and of what */
+  measured?: InputMaybe<Array<MeasuredInput>>;
+  /** What it was: Head CT, Death (required for an occurrence; else its protocol's name) */
+  name?: InputMaybe<Scalars['String']['input']>;
+  note?: InputMaybe<Scalars['String']['input']>;
+  parameters?: InputMaybe<Scalars['JSON']['input']>;
+  /** Who took part (never in a measurement). An occurrence's participants name their own roles: OUT when new (a litter), else THROUGH; what it brought out is made from what went through it unless `madeFrom` says otherwise */
+  participants?: InputMaybe<Array<ParticipantInput>>;
+  /** The plan it does: linked, set DONE, and the plans after it moved to its time */
+  plan?: InputMaybe<Scalars['ID']['input']>;
+  /** The recipe it followed: required for a procedure, refused for an occurrence; `parameters` are checked against it */
+  protocol?: InputMaybe<Scalars['ID']['input']>;
+  /** The machine it happened on (a setup). Left out, a measurement takes the one its data's instrument is a revision of; another is refused */
+  setup?: InputMaybe<Scalars['ID']['input']>;
+  /** When it began; left out, a measurement spans its data's acquisition windows, anything else is unknown */
+  start?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
+/** Say a table is what a readout read: the version, and how many members. Refused to anyone blind to its project */
+export type RecordReadoutExportInput = {
+  /** The readout version it read */
+  readout: Scalars['ID']['input'];
+  /** How many members it read */
+  rows: Scalars['Int']['input'];
+  /** The table it wrote */
+  table: Scalars['ID']['input'];
+};
+
+/** What someone found of a counted entity: later uses draw from it */
+export type RecordStockCheckInput = {
+  amount: AmountInput;
+  /** When it was looked at; unset, now */
+  at?: InputMaybe<Scalars['DateTime']['input']>;
+  entity: Scalars['ID']['input'];
+  note?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type RefreshUploadInput = {
   storeId: Scalars['String']['input'];
+};
+
+/** A boundary in a coordinate system: an area annotation, or one label of a label mask */
+export type RegionInput = {
+  annotation?: InputMaybe<Scalars['ID']['input']>;
+  label?: InputMaybe<Scalars['Int']['input']>;
+  mask?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** One region of a layer placed per region: the boundary, the edge that holds inside it, and the map that edge gives */
+export type RegionPlacement = {
+  __typename?: 'RegionPlacement';
+  /** The layer's placement standing inside the region: `asAffine(within:)` */
+  asAffine?: Maybe<AffinePlacement>;
+  /** The boundary's box, upper corner, in `boxSystem` */
+  boxMax?: Maybe<Array<Scalars['Float']['output']>>;
+  /** The boundary's box, lower corner, in `boxSystem` (an annotation's bounding box). Null for a mask label */
+  boxMin?: Maybe<Array<Scalars['Float']['output']>>;
+  /** The coordinate system the box is in: draw the layer clipped to it when it is the layer's dataset grid */
+  boxSystem?: Maybe<Scalars['ID']['output']>;
+  /** The boundary */
+  region: EdgeRegion;
+  /** The edge that holds inside the boundary */
+  transformation: Transformation;
 };
 
 /** A source (dataset, table dataset, mesh collection, or coordinate system) to register into a shared space, plus the edge that places it. The edge points from the source's own coordinate system to the shared space; the transform is validated exactly as createTransformation validates one */
@@ -10262,6 +16368,112 @@ export type RegistrationPathInput = {
   tableDataset?: InputMaybe<Scalars['ID']['input']>;
   transform?: InputMaybe<TransformInput>;
   validity?: InputMaybe<PlacementValidity>;
+};
+
+/** Every one of a kind relates to a kind, by a relation type */
+export type RelatesInput = {
+  /** The relation type */
+  relation: Scalars['ID']['input'];
+  /** The kind every one relates to: a Purkinje cell projects to the deep cerebellar nuclei */
+  target: Scalars['ID']['input'];
+};
+
+/** One entity related to another by a relation type, at a feature of each if named. Hidden (kept) while its source's kind no longer relates that way */
+export type Relation = {
+  __typename?: 'Relation';
+  createdAt: Scalars['DateTime']['output'];
+  creator?: Maybe<User>;
+  /** The event that shows it; null, it is asserted */
+  event?: Maybe<Event>;
+  id: Scalars['ID']['output'];
+  source: Entity;
+  /** The source's feature it starts at; null, the whole thing */
+  sourceFeature?: Maybe<Scalars['String']['output']>;
+  target: Entity;
+  /** The target's feature it ends at; null, the whole thing */
+  targetFeature?: Maybe<Scalars['String']['output']>;
+  type: RelationType;
+};
+
+export type RelationFilter = {
+  AND?: InputMaybe<RelationFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<RelationFilter>;
+  OR?: InputMaybe<RelationFilter>;
+  /** Filter for items created after this datetime */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter for items created before this datetime */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only relations this entity is at either end of */
+  entity?: InputMaybe<Scalars['ID']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Filter by the creator's subject ID */
+  owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Only relations from this entity */
+  source?: InputMaybe<Scalars['ID']['input']>;
+  /** Only relations to this entity */
+  target?: InputMaybe<Scalars['ID']['input']>;
+  /** Only relations of this type */
+  type?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** A curated way one entity relates to another: `Synapses onto` (read back `Receives synapses from`), `Littermate of` (the same both ways). Kinds take it up as a RELATES behaviour */
+export type RelationType = {
+  __typename?: 'RelationType';
+  createdAt: Scalars['DateTime']['output'];
+  creator?: Maybe<User>;
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  /** How the target reads it; null, it reads the same both ways */
+  inverseLabel?: Maybe<Scalars['String']['output']>;
+  label: Scalars['String']['output'];
+  /** Whether it reads the same both ways */
+  symmetric: Scalars['Boolean']['output'];
+  /** The kinds it may point to; none, any */
+  targets: Array<EntityKind>;
+};
+
+
+/** A curated way one entity relates to another: `Synapses onto` (read back `Receives synapses from`), `Littermate of` (the same both ways). Kinds take it up as a RELATES behaviour */
+export type RelationTypeTargetsArgs = {
+  filters?: InputMaybe<EntityKindFilter>;
+  ordering?: Array<EntityKindOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+export type RelationTypeFilter = {
+  AND?: InputMaybe<RelationTypeFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<RelationTypeFilter>;
+  OR?: InputMaybe<RelationTypeFilter>;
+  /** Filter for items created after this datetime */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter for items created before this datetime */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Filter by the creator's subject ID */
+  owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Only types that may point to this kind: those naming it, and those pointing to any */
+  pointsTo?: InputMaybe<Scalars['ID']['input']>;
+  /** Search label and inverse label (case-insensitive substring) */
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Remove a volume from its atlas; the dataset stays */
+export type RemoveAtlasVolumeInput = {
+  id: Scalars['ID']['input'];
+};
+
+/** Take an entity out of storage: used up, thrown away, sent off */
+export type RemoveFromStorageInput = {
+  entity: Scalars['ID']['input'];
+  /** The protocol event that took it out, if any */
+  event?: InputMaybe<Scalars['ID']['input']>;
+  note?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Which axis of a data source maps to screen x, y, z, time and intensity. Derived from the axis types, never stored */
@@ -10371,7 +16583,13 @@ export type RequestZarrUploadInput = {
 };
 
 /** A piece of data living in a coordinate system. Data belongs to a space; the space belongs to nobody */
-export type Resident = AnnotationCollection | AnnotationLens | ArrayDataset | ArrayLens | DataArray | Fixture | FixtureLens | MeshCollection | MeshLens | NetworkCollection | NetworkLens | SparseDataset | SparseLens | TableDataset | TableLens;
+export type Resident = AnnotationCollection | AnnotationLens | ArrayDataset | ArrayLens | DataArray | Fixture | FixtureLens | MeshCollection | MeshLens | NetworkCollection | NetworkLens | ScalarDataset | SparseDataset | SparseLens | TableDataset | TableLens;
+
+/** Resolve a comment, or reopen it */
+export type ResolveCommentInput = {
+  id: Scalars['ID']['input'];
+  resolved?: Scalars['Boolean']['input'];
+};
 
 /** Input for reverting a folder to a previous history revision */
 export type RevertInput = {
@@ -10386,11 +16604,19 @@ export type RgbLayer = Layer & {
   __typename?: 'RgbLayer';
   /** This layer's whole `pathToWorld` composed into one affine map -- the same path, same edges, same order, with the flagged steps inverted. Derived on read and stored nowhere, exactly as the path itself is, so refining one registration moves it. **Null when `pathToWorld` is null** and for the same two reasons; `placement` is what tells them apart. A field map on the path (a times array, a warp) gives its axes as the values of an array: they are in `fields`, not in the matrix, and the rest stays affine. It errors rather than returning null when a path exists but does not compose: a key from pixels to a table's rows places nothing, and a singular step cannot be walked backwards -- the error names the transformation that stopped it. `outputAxes` names only the destination axes the path constrains, so pass `strict: true` to be refused a partial map instead of handed one */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   blending: Blending;
   /** The single-channel lens drawn as blue: a crop of `lens` with its channel axis at one position */
   blueLens: ArrayLens;
   climMax?: Maybe<Scalars['Float']['output']>;
   climMin?: Maybe<Scalars['Float']['output']>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The single-channel lens drawn as green: a crop of `lens` with its channel axis at one position */
   greenLens: ArrayLens;
   id: Scalars['ID']['output'];
@@ -10408,10 +16634,14 @@ export type RgbLayer = Layer & {
   placement: PlacementState;
   /** Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has */
   placementInvariance: TransformInvariance;
+  /** Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up */
+  placementRelation?: Maybe<FrameRelation>;
   /** How much this layer's placement is actually known: the weakest edge on its path to world. UNKNOWN while the path rests on an edge a client marked as guessed, and when there is no path at all; MANUAL once someone authored the registration; VALIDATED once it was checked, and by construction when the path is empty -- data in its own space is placed exactly. A layer placed per index reports one of its scoped routes rather than UNKNOWN; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `validity`: this is the minimum over the whole path */
   placementValidity: PlacementValidity;
   /** The single-channel lens drawn as red: a crop of `lens` with its channel axis at one position */
   redLens: ArrayLens;
+  /** (CONDITIONAL layers) The regions this layer is placed through, one per region-bounded edge, each with the map that holds inside it. A slide whose sections each have their own plane is drawn once per region, clipped to it. Empty for a layer with one placement */
+  regionPlacements: Array<RegionPlacement>;
   scene: Scene;
   visible: Scalars['Boolean']['output'];
   /** Per-component gains [red, green, blue], multiplied into the components before the shared contrast limits. Null: no correction, the same as [1, 1, 1] */
@@ -10423,30 +16653,93 @@ export type RgbLayer = Layer & {
 export type RgbLayerAsAffineArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
   strict?: Scalars['Boolean']['input'];
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** Three single-channel lenses, each a crop of `lens`, as the red, green and blue components of one picture -- a photograph, a brightfield slide -- sharing one pair of contrast limits. A renderer can upload this as a single RGB texture in one pass. Its own kind rather than a three-child blend because the two are **indistinguishable as graphs**, and a three-marker fluorescence acquisition coloured red/green/blue is by far the commoner reading of that shape -- so as a graph the authored fact was destroyed at write time. Never inferred, for the same reason. There is no per-channel colormap here and no per-channel visibility: the channel *is* the colour, and the three are components of one picture rather than three signals to hide and reorder separately. Wanting to do that means wanting three layers, or an ImageLayer. */
 export type RgbLayerPathToWorldArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** Three single-channel lenses, each a crop of `lens`, as the red, green and blue components of one picture -- a photograph, a brightfield slide -- sharing one pair of contrast limits. A renderer can upload this as a single RGB texture in one pass. Its own kind rather than a three-child blend because the two are **indistinguishable as graphs**, and a three-marker fluorescence acquisition coloured red/green/blue is by far the commoner reading of that shape -- so as a graph the authored fact was destroyed at write time. Never inferred, for the same reason. There is no per-channel colormap here and no per-channel visibility: the channel *is* the colour, and the three are components of one picture rather than three signals to hide and reorder separately. Wanting to do that means wanting three layers, or an ImageLayer. */
 export type RgbLayerPlacementArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** Three single-channel lenses, each a crop of `lens`, as the red, green and blue components of one picture -- a photograph, a brightfield slide -- sharing one pair of contrast limits. A renderer can upload this as a single RGB texture in one pass. Its own kind rather than a three-child blend because the two are **indistinguishable as graphs**, and a three-marker fluorescence acquisition coloured red/green/blue is by far the commoner reading of that shape -- so as a graph the authored fact was destroyed at write time. Never inferred, for the same reason. There is no per-channel colormap here and no per-channel visibility: the channel *is* the colour, and the three are components of one picture rather than three signals to hide and reorder separately. Wanting to do that means wanting three layers, or an ImageLayer. */
 export type RgbLayerPlacementInvarianceArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** Three single-channel lenses, each a crop of `lens`, as the red, green and blue components of one picture -- a photograph, a brightfield slide -- sharing one pair of contrast limits. A renderer can upload this as a single RGB texture in one pass. Its own kind rather than a three-child blend because the two are **indistinguishable as graphs**, and a three-marker fluorescence acquisition coloured red/green/blue is by far the commoner reading of that shape -- so as a graph the authored fact was destroyed at write time. Never inferred, for the same reason. There is no per-channel colormap here and no per-channel visibility: the channel *is* the colour, and the three are components of one picture rather than three signals to hide and reorder separately. Wanting to do that means wanting three layers, or an ImageLayer. */
 export type RgbLayerPlacementValidityArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
+};
+
+/** The hardware truth: the recorded electrophysiology rig state pinned to a coordinate anchor */
+export type RigState = {
+  __typename?: 'RigState';
+  id: Scalars['ID']['output'];
+  /** The instrument the state names, null when it names none */
+  instrument?: Maybe<Instrument>;
+  /** The recorded rig state: clamp mode, holding level and the amplifier's measurements as quantities, everything else as per-device named settings */
+  state: RigStateGraph;
+};
+
+/** The recorded electrophysiology rig state: the hardware truth at the moment of acquisition */
+export type RigStateGraph = {
+  __typename?: 'RigStateGraph';
+  components: Array<DeviceComponentState>;
+  devices: Array<DeviceState>;
+  holdingCurrent?: Maybe<Scalars['ElectricCurrent']['output']>;
+  holdingPotential?: Maybe<Scalars['ElectricPotential']['output']>;
+  instrument?: Maybe<Scalars['String']['output']>;
+  membraneCapacitance?: Maybe<Scalars['Capacitance']['output']>;
+  mode?: Maybe<ClampMode>;
+  seriesResistance?: Maybe<Scalars['ElectricalResistance']['output']>;
+  temperature?: Maybe<Scalars['Temperature']['output']>;
+};
+
+/** The recorded electrophysiology rig state: the hardware truth at the moment of acquisition. The common facts (clamp mode, holding level, access and membrane measurements, temperature) are first-class and quantity-typed; everything else is per-device named settings */
+export type RigStateInput = {
+  components?: Array<DeviceComponentStateInput>;
+  devices?: Array<DeviceStateInput>;
+  holdingCurrent?: InputMaybe<Scalars['ElectricCurrent']['input']>;
+  holdingPotential?: InputMaybe<Scalars['ElectricPotential']['input']>;
+  instrument?: InputMaybe<Scalars['String']['input']>;
+  instrumentGraph?: InputMaybe<DeviceGraphInput>;
+  membraneCapacitance?: InputMaybe<Scalars['Capacitance']['input']>;
+  mode?: InputMaybe<ClampMode>;
+  seriesResistance?: InputMaybe<Scalars['ElectricalResistance']['input']>;
+  temperature?: InputMaybe<Scalars['Temperature']['input']>;
+};
+
+/** How a role takes part: IN (taken in: the antibody, the fixative, the brains pooled, the egg; a helper when nothing is made from it), THROUGH (the subject, which carries on: the mouse injected, the slice stained, the patient operated on), OUT (made by the event: the slices cut, the pups) */
+export enum RoleDirection {
+  In = 'IN',
+  Out = 'OUT',
+  Through = 'THROUGH'
+}
+
+/** A role events fill: what goes in (IN), what goes through and carries on (THROUGH) or comes out (OUT), of which kinds, how many, and (OUT, THROUGH) made from which roles */
+export type RoleInput = {
+  categories?: InputMaybe<Array<KindCategory>>;
+  direction?: InputMaybe<RoleDirection>;
+  key: Scalars['String']['input'];
+  kinds?: InputMaybe<Array<Scalars['ID']['input']>>;
+  madeFrom?: InputMaybe<Array<Scalars['String']['input']>>;
+  max?: InputMaybe<Scalars['Int']['input']>;
+  min?: Scalars['Int']['input'];
+  parameters?: InputMaybe<Array<ParameterInput>>;
+  tags?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
 /** What narrows `roots`. A field left out does not narrow */
@@ -10455,15 +16748,21 @@ export type RootFilter = {
   acquiredAfter?: InputMaybe<Scalars['DateTime']['input']>;
   /** Only what was acquired, at least in part, at or before this moment -- the same overlap as `ArrayDatasetFilter.acquiredBefore`. A file is judged by the series converted out of it; kinds with no acquisition time drop out */
   acquiredBefore?: InputMaybe<Scalars['DateTime']['input']>;
-  /** Only what was put in this collaboration. A file counts when it, or a series converted out of it, was put there */
+  /** Only what was made with this app (its identifier, e.g. 'openuc'): through one of its clients, by a task or not, as the creation's provenance record names it -- the app `lineage` names on a node */
+  app?: InputMaybe<Scalars['String']['input']>;
+  /** Only array data whose axes match every one of these, as `ArrayDatasetFilter.axes` reads them: [{type: SPACE, size: {gte: 512}, count: {gte: 2}}]. A file is judged by the series converted out of it, as for `spec`; kinds that are not array data drop out */
+  axes?: InputMaybe<Array<AxisConstraintInput>>;
+  /** Only what is in this collaboration, by its key: put in, or part of what was -- what `inCollaboration` lists. A file counts when it, or a series converted out of it, is in it */
   collaboration?: InputMaybe<Scalars['ID']['input']>;
   /** Only what was created at or after this moment */
   createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
   /** Only what was created at or before this moment */
   createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only roots something was made from along these steps, in order: what `derivedLineage` would find from the root, walked 8 hops deep. Each root is walked until its first match, so a selective path over many roots costs a walk per root */
+  derived?: InputMaybe<Array<LineageStepInput>>;
   /** Only what this user created, by their subject ID. Kinds that record no creator drop out */
   owner?: InputMaybe<Scalars['ID']['input']>;
-  /** Only what is named with this text, anywhere in the name, ignoring case. A file also matches by the name of a series converted out of it. An unnamed mesh or network collection never matches */
+  /** Only what is named with this text, anywhere in the name, ignoring case, or (array and table datasets) whose name and description mean something close to it. A file also matches by the name of a series converted out of it. An unnamed mesh or network collection never matches. Ranked instead of newest first: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning */
   search?: InputMaybe<Scalars['String']['input']>;
   /** Only data satisfying every one of these specs, as `ArrayDatasetFilter.spec` reads them, e.g. [VOLUME, TIMESERIES]. A file is judged by the series converted out of it, and matches only when one series meets both this and the acquisition window; kinds that are not array data drop out */
   spec?: InputMaybe<Array<ArrayDatasetSpec>>;
@@ -10495,10 +16794,16 @@ export type RotationTransformation = Transformation & {
   __typename?: 'RotationTransformation';
   /** The rotation matrix */
   affine: Array<Array<Scalars['Float']['output']>>;
-  /** (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection */
-  annotation?: Maybe<Annotation>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   createdAt: Scalars['DateTime']['output'];
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
+  /** Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes */
+  frameRelation?: Maybe<FrameRelation>;
   id: Scalars['ID']['output'];
   /** The system this edge maps from */
   input: CoordinateSystem;
@@ -10514,8 +16819,12 @@ export type RotationTransformation = Transformation & {
   outputAxes: Array<Scalars['String']['output']>;
   /** Provenance entries for this edge: who authored it, and every refinement since. A refinement rewrites the edge in place, so this audit trail is where the placement's earlier states live -- and counting these rows along a chain is what `CoordinateSystem.transformVersion` reports */
   provenanceEntries: Array<ProvenanceEntry>;
+  /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
+  region?: Maybe<EdgeRegion>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
+  /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
+  shapes: Array<DerivationShape>;
   /** How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world */
   validity: PlacementValidity;
   /** (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces */
@@ -10541,29 +16850,58 @@ export type RowPlan = {
   table: TableDataset;
 };
 
+/** A parameter an event rule needs: this value, on the event or the participant */
+export type RuleCondition = {
+  __typename?: 'RuleCondition';
+  equals: Scalars['JSON']['output'];
+  parameter: Scalars['String']['output'];
+};
+
+/** A value an event rule needs, on the event or on the participant */
+export type RuleConditionInput = {
+  equals: Scalars['JSON']['input'];
+  parameter: Scalars['String']['input'];
+};
+
+/** Whether a curator's declaration suggests or rules */
+export enum RuleMode {
+  Rule = 'RULE',
+  Suggestion = 'SUGGESTION'
+}
+
 /** The sample */
 export type SampleElement = OpticalElement & {
   __typename?: 'SampleElement';
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
+  description?: Maybe<Scalars['String']['output']>;
   id: Scalars['ID']['output'];
   kind: ElementKind;
   label: Scalars['String']['output'];
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   serialNumber?: Maybe<Scalars['String']['output']>;
 };
 
 /** The fields a SAMPLE element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type SampleElementInput = {
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
   description?: InputMaybe<Scalars['String']['input']>;
-  id?: InputMaybe<Scalars['ID']['input']>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
   serialNumber?: InputMaybe<Scalars['String']['input']>;
@@ -10581,12 +16919,118 @@ export type SampleStep = {
   system: CoordinateSystem;
 };
 
-/** Input type for one pyramid level: the array backing it, and how it was downsampled. Its scale factor is derived from its actual shape, never supplied */
+/** One value about one thing: a quantity (magnitude + unit) or a code, in a space of its own with no axes. `derivedFrom` names what it was computed from. Immutable: a correction supersedes it */
+export type ScalarDataset = {
+  __typename?: 'ScalarDataset';
+  /** Who assigned the task it was recorded through, if any */
+  assigner?: Maybe<User>;
+  /** (code) An opaque category a process emitted */
+  code?: Maybe<Scalars['String']['output']>;
+  /** Its own space, with no axes: what its derivation edges set out from */
+  coordinateSystem?: Maybe<CoordinateSystem>;
+  createdAt: Scalars['DateTime']['output'];
+  /** The task it was recorded through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who recorded it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was recorded through */
+  creatorClient?: Maybe<Client>;
+  /** The edges to what it was computed from, in declared order; all UNMAPPABLE. Empty for a value derived from nothing */
+  derivedFrom: Array<Transformation>;
+  /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
+  descriptors: Scalars['JSON']['output'];
+  id: Scalars['ID']['output'];
+  /** What was measured, namespaced by who measured it: `ais_suite/ais_length` */
+  key: Scalars['String']['output'];
+  /** (quantity) The number, in `unit` */
+  magnitude?: Maybe<Scalars['Float']['output']>;
+  name: Scalars['String']['output'];
+  /** The corrections of this scalar; empty for a current one */
+  supersededBy: Array<ScalarDataset>;
+  /** The scalar this one corrects */
+  supersedes?: Maybe<ScalarDataset>;
+  /** (quantity) The unit of `magnitude`, as pint reads it */
+  unit?: Maybe<Scalars['String']['output']>;
+};
+
+
+/** One value about one thing: a quantity (magnitude + unit) or a code, in a space of its own with no axes. `derivedFrom` names what it was computed from. Immutable: a correction supersedes it */
+export type ScalarDatasetSupersededByArgs = {
+  filters?: InputMaybe<ScalarDatasetFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+export type ScalarDatasetFilter = {
+  AND?: InputMaybe<ScalarDatasetFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<ScalarDatasetFilter>;
+  OR?: InputMaybe<ScalarDatasetFilter>;
+  /** Filter by the sub of the user that assigned the creating task */
+  assignedBy?: InputMaybe<Scalars['ID']['input']>;
+  code?: InputMaybe<StrFilterLookup>;
+  /** Filter for items created after this datetime */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter for items created before this datetime */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter by the database ID of the task the item was created through (the `createdThrough { id }` field) */
+  createdThrough?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the database ID of the user that assigned the creating task (the `createdThroughBy { id }` field) */
+  createdThroughBy?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the rekuest task id the item was created through */
+  createdThroughTask?: InputMaybe<Scalars['String']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
+  /** Only the heads: scalars no correction supersedes (default: every scalar) */
+  current?: InputMaybe<Scalars['Boolean']['input']>;
+  /** The scalars computed from this node, one hop: their edge lands in one of its spaces, or names the shape */
+  derivedFrom?: InputMaybe<ScalarSourceInput>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
+  key?: InputMaybe<StrFilterLookup>;
+  /** The scalars measured from this data (its MEASURED derivation edges), and by default from what was made from it */
+  measuredFrom?: InputMaybe<MeasuredFromInput>;
+  /** Filter by the creator's subject ID */
+  owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
+  requires?: InputMaybe<Array<DescriptorConstraintInput>>;
+  /** Search by name (case-insensitive substring) */
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** One value: a quantity (magnitude and unit) or a code, exactly one, and what it was computed from */
+export type ScalarInput = {
+  code?: InputMaybe<Scalars['String']['input']>;
+  derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  key: Scalars['String']['input'];
+  magnitude?: InputMaybe<Scalars['Float']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  supersedes?: InputMaybe<Scalars['ID']['input']>;
+  unit?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A lineage node: what a scalar was derived from */
+export type ScalarSourceInput = {
+  /** Its ID */
+  id: Scalars['ID']['input'];
+  /** Its lineage kind: dataset, tabledataset, sparsedataset, meshcollection, networkcollection, annotationcollection, fixture or annotation */
+  kind: Scalars['String']['input'];
+};
+
+/** Input type for one pyramid level: the array backing it, how it was downsampled, and -- from a writer that knows -- where it sits in level 0's grid. Without `scale` and `translation` the level is read as a resize covering all of level 0 */
 export type ScaleInput = {
   /** The array-like object to create the image from */
   array: Scalars['ArrayLike']['input'];
   level: Scalars['Int']['input'];
+  /** This level's absolute scale per axis, in array order: level voxel i sits at scale * i + translation in level-0 voxels. Stated with `translation` or not at all. Checked against the shapes -- the level must hold floor or ceil of level 0's extent over the scale -- and needed whenever the shapes alone mislead: trimmed halvings (36 -> 18 -> 9 -> 4 is 8, not 36/4) and strides. Omitted, the level is read as a resize: scale shape_0 / shape_level, translation (scale - 1) / 2. A categorical axis takes 1 */
+  scale?: InputMaybe<Array<Scalars['Float']['input']>>;
   scaleMethod?: InputMaybe<ScaleMethod>;
+  /** This level's offset per axis, in level-0 voxels and array order: where its voxel 0's centre sits. 0 for a stride (`[::2]` keeps voxel 0); (scale - 1) / 2 for a block reduction (a mean or max of 2 voxels is centred at 0.5). Stated with `scale` or not at all. A categorical axis takes 0 */
+  translation?: InputMaybe<Array<Scalars['Float']['input']>>;
 };
 
 /** How a pyramid level's voxels were computed from the level above it. Stated, never derived -- nothing about two arrays says whether one was averaged or picked out of the other -- and it matters because over an array of object ids only NEAREST and MODE are allowed: every other method returns numbers that were not in the input, and an invented id is an object that does not exist. */
@@ -10618,10 +17062,16 @@ export type ScaleTransformInput = {
 /** A per-axis multiplication, with one entry per input axis */
 export type ScaleTransformation = Transformation & {
   __typename?: 'ScaleTransformation';
-  /** (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection */
-  annotation?: Maybe<Annotation>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   createdAt: Scalars['DateTime']['output'];
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
+  /** Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes */
+  frameRelation?: Maybe<FrameRelation>;
   id: Scalars['ID']['output'];
   /** The system this edge maps from */
   input: CoordinateSystem;
@@ -10637,10 +17087,14 @@ export type ScaleTransformation = Transformation & {
   outputAxes: Array<Scalars['String']['output']>;
   /** Provenance entries for this edge: who authored it, and every refinement since. A refinement rewrites the edge in place, so this audit trail is where the placement's earlier states live -- and counting these rows along a chain is what `CoordinateSystem.transformVersion` reports */
   provenanceEntries: Array<ProvenanceEntry>;
+  /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
+  region?: Maybe<EdgeRegion>;
   /** The per-axis scale factors, in the axis order of the input system, expressed in the units of the output system's axes (dimensionless between pixel systems, e.g. within a pyramid). Absolute, not relative to another level */
   scale: Array<Scalars['Float']['output']>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
+  /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
+  shapes: Array<DerivationShape>;
   /** How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world */
   validity: PlacementValidity;
   /** (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces */
@@ -10655,6 +17109,23 @@ export type ScaleTransformationProvenanceEntriesArgs = {
   pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
+/** How a point scanner swept */
+export type ScanState = {
+  __typename?: 'ScanState';
+  averaging?: Maybe<Scalars['Int']['output']>;
+  bidirectional?: Maybe<Scalars['Boolean']['output']>;
+  dwellTime?: Maybe<Scalars['Duration']['output']>;
+  zoom?: Maybe<Scalars['Float']['output']>;
+};
+
+/** How a point scanner swept */
+export type ScanStateInput = {
+  averaging?: InputMaybe<Scalars['Int']['input']>;
+  bidirectional?: InputMaybe<Scalars['Boolean']['input']>;
+  dwellTime?: InputMaybe<Scalars['Duration']['input']>;
+  zoom?: InputMaybe<Scalars['Float']['input']>;
+};
+
 /** A composition that shows **where**: every screen axis is an axis of its world -- a place, with a time or space axis -- and each layer is placed there by the graph's edges, so refining a registration moves what is drawn. Values are drawn as appearance: an image's intensity as colour, a table's `area` as the colour or size of its points. The counterpart of a chart, which shows *how much*: there values are drawn as position. The same table lens may be drawn both ways -- nuclei at their `(y, x)` on the image here, at `(area, volume)` in a VALUES chart. If rotating the view makes sense, it is a scene. The scene carries no units of its own -- they are per-axis, on the axes of its world system */
 export type Scene = Visualization & {
   __typename?: 'Scene';
@@ -10662,8 +17133,18 @@ export type Scene = Visualization & {
   animations: Array<Animation>;
   /** The annotation collection minted for this scene as its default drawing surface, or null before the first annotation is drawn on it. Bookkeeping, not placement: what places the collection is its registration edge into this scene's world */
   annotationCollection?: Maybe<AnnotationCollection>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The viewer background, as RGBA. Null lets the viewer use its own */
   backgroundColor?: Maybe<Array<Scalars['Float']['output']>>;
+  /** When this scene was created. Null for a scene made before the time was kept whose history records none */
+  createdAt?: Maybe<Scalars['DateTime']['output']>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The lenses that nominate this scene as the one to open for them, and take their thumbnail from it -- a container's whole lens where the container was nominated for. Several may: a scene staging a plate is a reasonable landing place for every well in it. Not the lenses this scene *shows* -- for that, ask each lens' `scenes`, which the coordinate graph derives */
   defaultFor: Array<Lens>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
@@ -10728,11 +17209,21 @@ export type SceneFilter = {
   NOT?: InputMaybe<SceneFilter>;
   OR?: InputMaybe<SceneFilter>;
   blending?: InputMaybe<BlendingChoices>;
+  /** Filter for items created after this datetime */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter for items created before this datetime */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   /** Filter to the scene this lens nominates as its default -- a container's whole lens for the container. A choice someone made, not the set of scenes that show the lens; for that, ask the lens' `scenes` */
   defaultForLens?: InputMaybe<Scalars['ID']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to the scenes with a layer drawing through this lens or any selection within it, of any kind: the same set the lens' own `scenes` answers */
   lens?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<StrFilterLookup>;
@@ -10740,11 +17231,14 @@ export type SceneFilter = {
   requires?: InputMaybe<Array<DescriptorConstraintInput>>;
   /** Search by name (case-insensitive substring) */
   search?: InputMaybe<Scalars['String']['input']>;
+  /** Filter to the scenes drawing something computed from this annotation: a layer over a container whose derivation names the shape (what its `derivedResidents` lists), or over a selection of one. Where an analysis of a drawn shape put its results; with `ordering: [{createdAt: DESC}]` and a limit of 1, the latest */
+  showsDerivedFromAnnotation?: InputMaybe<Scalars['ID']['input']>;
 };
 
 export type SceneOrder =
-  { id: Ordering; name?: never; }
-  |  { id?: never; name: Ordering; };
+  { createdAt: Ordering; id?: never; name?: never; }
+  |  { createdAt?: never; id: Ordering; name?: never; }
+  |  { createdAt?: never; id?: never; name: Ordering; };
 
 /** The policy createSceneFromCoordinateSystem follows: at most `nchildren` sources, materialized from what lives in or is registered into the space, filtered by source kind and drawn by the recipe in `kind`. A source may become several layers -- a multi-channel image becomes one layer per channel */
 export type ScenePolicyInput = {
@@ -10759,12 +17253,16 @@ export type ScenePolicyInput = {
 /** A pre-rendered picture of a composition: every layer of the scene, blended. Clients use snapshots to preview without compositing the layers themselves. A picture of the scene, not of any one lens in it -- `Lens.latestSnapshot` and `ArrayDataset.latestSnapshot` offer the newest picture of the scene the lens nominates, which may stage other data too */
 export type SceneSnapshot = {
   __typename?: 'SceneSnapshot';
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   createdAt: Scalars['DateTime']['output'];
   /** The task this snapshot was created through, if any */
   createdThrough?: Maybe<Task>;
   /** The assigner of the creating task, if any */
   createdThroughBy?: Maybe<User>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
   descriptors: Scalars['JSON']['output'];
   id: Scalars['ID']['output'];
@@ -10792,9 +17290,15 @@ export type SceneSnapshotFilter = {
   createdThroughBy?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the rekuest task id the item was created through */
   createdThroughTask?: InputMaybe<Scalars['String']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
@@ -10835,6 +17339,8 @@ export type SceneStats = {
   max?: Maybe<Scalars['Float']['output']>;
   /** Minimum */
   min?: Maybe<Scalars['Float']['output']>;
+  /** Time-bucketed stats over a datetime field. */
+  series: Array<TimeBucket>;
   /** Sum */
   sum?: Maybe<Scalars['Float']['output']>;
 };
@@ -10860,9 +17366,102 @@ export type SceneStatsMinArgs = {
 };
 
 
+export type SceneStatsSeriesArgs = {
+  by: Granularity;
+  field: SceneField;
+  timestampField: SceneTimestampField;
+};
+
+
 export type SceneStatsSumArgs = {
   field: SceneField;
 };
+
+/** Datetime fields of Scene for bucketing */
+export enum SceneTimestampField {
+  CreatedAt = 'CREATED_AT'
+}
+
+/** One step of a schedule: a plan, timed after an earlier step or the anchor */
+export type ScheduleStep = {
+  __typename?: 'ScheduleStep';
+  /** The step it follows; null, the anchor (the start, or the event the entity was made by) */
+  after?: Maybe<Scalars['String']['output']>;
+  category: EventCategory;
+  key: Scalars['String']['output'];
+  name?: Maybe<Scalars['String']['output']>;
+  offsetDays: Scalars['Float']['output'];
+  parameters: Scalars['JSON']['output'];
+  participants: Array<ScheduleStepParticipant>;
+  protocol?: Maybe<Scalars['ID']['output']>;
+  setup?: Maybe<Scalars['ID']['output']>;
+};
+
+/** One step of a schedule */
+export type ScheduleStepInput = {
+  /** An earlier step's key; null, the anchor (the start, or the event the entity was made by) */
+  after?: InputMaybe<Scalars['String']['input']>;
+  category?: EventCategory;
+  /** What later steps' `after` names it by */
+  key: Scalars['String']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** Days after what it follows */
+  offsetDays?: Scalars['Float']['input'];
+  parameters?: InputMaybe<Scalars['JSON']['input']>;
+  participants?: InputMaybe<Array<ScheduleStepParticipantInput>>;
+  protocol?: InputMaybe<Scalars['ID']['input']>;
+  setup?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** Who or what a schedule step involves */
+export type ScheduleStepParticipant = {
+  __typename?: 'ScheduleStepParticipant';
+  count: Scalars['Int']['output'];
+  /** Else a kind still to be made, `count` of it */
+  kind?: Maybe<Scalars['ID']['output']>;
+  role: Scalars['String']['output'];
+  /** The entity the schedule is applied to */
+  subject: Scalars['Boolean']['output'];
+};
+
+/** Who or what a step involves: `subject` (the entity the schedule is applied to), or `kind` + `count` still to be made */
+export type ScheduleStepParticipantInput = {
+  count?: Scalars['Int']['input'];
+  kind?: InputMaybe<Scalars['ID']['input']>;
+  role: Scalars['String']['input'];
+  subject?: Scalars['Boolean']['input'];
+};
+
+/** A reusable experiment timeline: `applySchedule` makes it each entity's chain of plans */
+export type ScheduleTemplate = {
+  __typename?: 'ScheduleTemplate';
+  createdAt: Scalars['DateTime']['output'];
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+  /** Its steps, in order */
+  steps: Array<ScheduleStep>;
+};
+
+/** The values at an anchor's coordinates are a segmentation, and of which kind */
+export type Segmentation = {
+  __typename?: 'Segmentation';
+  id: Scalars['ID']['output'];
+  kind: SegmentationKind;
+};
+
+/** The values at the anchor's coordinates are a segmentation of this kind */
+export type SegmentationInput = {
+  kind: SegmentationKind;
+};
+
+/** What the integer values of a segmentation mean, recorded on an anchor */
+export enum SegmentationKind {
+  /** One id per object: two cells, two ids. 0 is background. */
+  Instance = 'INSTANCE',
+  /** One id per class: every nucleus is 1. 0 is background. */
+  Semantic = 'SEMANTIC'
+}
 
 /** Where along one axis a transformation applies */
 export type Selector = {
@@ -10882,10 +17481,16 @@ export type SelectorInput = {
 /** An ordered composition of steps, applied first to last: one edge, carrying its map as `steps`. The ingest writes one for a stepped lens and for a downsampled pyramid level (a scale, then the half-voxel translation) */
 export type SequenceTransformation = Transformation & {
   __typename?: 'SequenceTransformation';
-  /** (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection */
-  annotation?: Maybe<Annotation>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   createdAt: Scalars['DateTime']['output'];
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
+  /** Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes */
+  frameRelation?: Maybe<FrameRelation>;
   id: Scalars['ID']['output'];
   /** The system this edge maps from */
   input: CoordinateSystem;
@@ -10901,8 +17506,12 @@ export type SequenceTransformation = Transformation & {
   outputAxes: Array<Scalars['String']['output']>;
   /** Provenance entries for this edge: who authored it, and every refinement since. A refinement rewrites the edge in place, so this audit trail is where the placement's earlier states live -- and counting these rows along a chain is what `CoordinateSystem.transformVersion` reports */
   provenanceEntries: Array<ProvenanceEntry>;
+  /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
+  region?: Maybe<EdgeRegion>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
+  /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
+  shapes: Array<DerivationShape>;
   /** The steps, applied first to last, each in the axis order of this edge's input. Composing them is composing the edge */
   steps: Array<TransformationStep>;
   /** How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world */
@@ -10926,11 +17535,19 @@ export type SeriesChartLayer = ChartLayer & {
   alongAxis?: Maybe<Scalars['String']['output']>;
   /** This layer's whole `pathToWorld` composed into one affine map: a single row, because the chart's world has a single axis. The coefficient on `alongAxis` is the scale from a step along the data to a step along the chart's axis, in the axis's unit, and the last entry is the offset. Derived on read. Null when `pathToWorld` is null; an error when a path exists but does not condense */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   chart: Chart;
   /** The colour the layer is drawn in, as RGBA. Null lets the viewer choose */
   color?: Maybe<Array<Scalars['Float']['output']>>;
   /** The coordinate column the values are read against: the same name as `alongAxis`, since a table's coordinate columns are its space's axes. Null when the table is no longer placed */
   coordinateColumn?: Maybe<Scalars['String']['output']>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   id: Scalars['ID']['output'];
   kind: ChartLayerKind;
   /** The table lens this series reads through: the rows its windows keep */
@@ -10958,6 +17575,10 @@ export type SeriesChartLayer = ChartLayer & {
   tableDataset: TableDataset;
   /** The numeric attribute column read as the value */
   valueColumn: Scalars['String']['output'];
+  /** The highest value the layer's value scale shows, as last set. Null lets the viewer scale to the data */
+  valueMax?: Maybe<Scalars['Float']['output']>;
+  /** The lowest value the layer's value scale shows, as last set. Null lets the viewer scale to the data */
+  valueMin?: Maybe<Scalars['Float']['output']>;
   /** The unit the value column's values are in, as the table declares it. Null when the column declares none. A chart may hold layers in several units: it commits only to its axis */
   valueUnit?: Maybe<Scalars['Unit']['output']>;
   visible: Scalars['Boolean']['output'];
@@ -11001,12 +17622,60 @@ export type SeriesChartLayerPlacementValidityArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
 };
 
+/** Input for setting how a channel is drawn unless a layer says otherwise */
+export type SetDefaultDisplayInput = {
+  climMax?: InputMaybe<Scalars['Float']['input']>;
+  climMin?: InputMaybe<Scalars['Float']['input']>;
+  color?: InputMaybe<Array<Scalars['Int']['input']>>;
+  colormap?: InputMaybe<ColorMap>;
+  gamma?: InputMaybe<Scalars['Float']['input']>;
+  /** An intensity layer whose look to make the default of its lens' channel */
+  layer?: InputMaybe<Scalars['ID']['input']>;
+  /** The single-channel array lens whose channel to set it for */
+  lens?: InputMaybe<Scalars['ID']['input']>;
+  rgb?: InputMaybe<Array<Scalars['Int']['input']>>;
+  whiteBalance?: InputMaybe<Array<Scalars['Float']['input']>>;
+};
+
 /** Nominate the scene to open for a dataset, and take its thumbnail from: the same write as `setLensDefaultScene` on the dataset's whole lens */
 export type SetDefaultSceneInput = {
   /** The dataset to nominate a scene for */
   dataset: Scalars['ID']['input'];
   /** The scene to nominate, or null to clear the nomination */
   scene?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** Store who an IDENTIFIABLE entity is (a custodian, where the server stores identities); a field left out stays, a null clears it */
+export type SetIdentityInput = {
+  address?: InputMaybe<Scalars['PersonalAddress']['input']>;
+  birthDate?: InputMaybe<Scalars['BirthDate']['input']>;
+  entity: Scalars['ID']['input'];
+  /** All of its identifiers: replaces the stored ones */
+  identifiers?: InputMaybe<Array<PersonIdentifierInput>>;
+  name?: InputMaybe<Scalars['PersonalName']['input']>;
+};
+
+/** Input for putting an instrument in a setup, moving it, or taking it out */
+export type SetInstrumentSetupInput = {
+  instrument: Scalars['ID']['input'];
+  setup?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** What a kind's things may hold, and whether that suggests or rules */
+export type SetKindContainsInput = {
+  /** Structure kinds; walked through them, so a Hippocampus listed here brings what it holds */
+  contains: Array<Scalars['ID']['input']>;
+  kind: Scalars['ID']['input'];
+  /** SUGGESTION: their features are offered first. RULE: nothing else may be part of its things */
+  mode?: RuleMode;
+};
+
+/** Declare a kind's features, replacing the list. A feature links name stays; the links it holds keep fitting it */
+export type SetKindFeaturesInput = {
+  features: Array<KindFeatureInput>;
+  kind: Scalars['ID']['input'];
+  /** Its default measures, replacing the list: what a project's readout of it starts from. Left out, they stay (and must still read declared features) */
+  measures?: InputMaybe<Array<ReadoutMeasureInput>>;
 };
 
 /** Nominate the scene to open for a lens, and take its thumbnail from */
@@ -11017,12 +17686,41 @@ export type SetLensDefaultSceneInput = {
   scene?: InputMaybe<Scalars['ID']['input']>;
 };
 
+/** Say what a thing that is part of nothing is in: a structure marked before anyone said which sample it lies in */
+export type SetPartOfInput = {
+  entity: Scalars['ID']['input'];
+  /** The one thing it is part of from now on */
+  partOf: Scalars['ID']['input'];
+};
+
+/** Skip or cancel a plan (with why), or open it again. Done is recording its event with `plan` */
+export type SetPlannedEventStatusInput = {
+  id: Scalars['ID']['input'];
+  reason?: InputMaybe<Scalars['String']['input']>;
+  status: PlanStatus;
+};
+
 /** Input for naming the positions a lens pins -- the way a lens is named */
 export type SetPositionLabelInput = {
   /** What to call them, or null (or blank) to remove the name */
   label?: InputMaybe<Scalars['String']['input']>;
   /** The lens whose pinned positions to name */
   lens: Scalars['ID']['input'];
+};
+
+/** A new version of a project's readout: its rows (a slot's members) and its measures. Its owner only */
+export type SetProjectReadoutInput = {
+  measures: Array<ReadoutMeasureInput>;
+  project: Scalars['ID']['input'];
+  /** The slot whose members are its rows; the first slot's (or every member) when none */
+  slot?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Give an entity its code, once: a study code from the clinic's key list (`epigliom:EPI-017`), never a patient number */
+export type SetReferenceInput = {
+  entity: Scalars['ID']['input'];
+  /** A URI (`epigliom:EPI-017`) is global per organization, a plain key your app's */
+  reference: Scalars['String']['input'];
 };
 
 /** One named device setting, exactly one value slot filled */
@@ -11044,21 +17742,113 @@ export type SettingInput = {
   text?: InputMaybe<Scalars['String']['input']>;
 };
 
+/** Instruments that are revisions of one physical setup -- an upgraded scanner, a swapped objective, a new headstage -- grouped by hand. A label over content: no instrument's ref changes */
+export type Setup = {
+  __typename?: 'Setup';
+  /** What kind of machine it is: 'vibratome', 'confocal' */
+  category?: Maybe<Scalars['String']['output']>;
+  /** When it was made */
+  createdAt: Scalars['DateTime']['output'];
+  /** How many datasets `datasets` lists */
+  datasetCount: Scalars['Int']['output'];
+  /** The array datasets acquired on any of its revisions. Newest first */
+  datasets: Array<ArrayDataset>;
+  /** Free text about it */
+  description?: Maybe<Scalars['String']['output']>;
+  /** Its own frames (its stage, its bore): they hold whatever was mounted */
+  frames: Array<CoordinateSystem>;
+  id: Scalars['ID']['output'];
+  /** What the facility calls it */
+  name: Scalars['String']['output'];
+  /** Its instruments, oldest revision first: by when their datasets were first acquired, else by when they were stored */
+  revisions: Array<Instrument>;
+};
+
+
+/** Instruments that are revisions of one physical setup -- an upgraded scanner, a swapped objective, a new headstage -- grouped by hand. A label over content: no instrument's ref changes */
+export type SetupDatasetsArgs = {
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+export type SetupFilter = {
+  AND?: InputMaybe<SetupFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<SetupFilter>;
+  OR?: InputMaybe<SetupFilter>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Search by name (case-insensitive substring) */
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type SetupOrder =
+  { createdAt: Ordering; id?: never; name?: never; }
+  |  { createdAt?: never; id: Ordering; name?: never; }
+  |  { createdAt?: never; id?: never; name: Ordering; };
+
+/** One shape and the label value it became */
+export type ShapeLabelInput = {
+  /** The shape, of the collection the entry names */
+  annotation: Scalars['ID']['input'];
+  /** The value its voxels carry in the derived data; positive, 0 being background */
+  label: Scalars['Int']['input'];
+};
+
+/** Put what a workflow created in a collaboration, as it is now */
+export type ShareWorkflowInput = {
+  /** The collaboration's key (lok's) */
+  collaboration: Scalars['ID']['input'];
+  /** Only say what would be put in, and what left out */
+  dryRun?: Scalars['Boolean']['input'];
+  /** The collaboration's name, kept here when this puts the first things in */
+  name?: InputMaybe<Scalars['String']['input']>;
+  /** The workflow: the id of the task a person started, the root of every task it caused */
+  rootTask: Scalars['ID']['input'];
+};
+
+/** An object, by its structure and id */
+export type SharedObject = {
+  __typename?: 'SharedObject';
+  /** The structure the object is known by: @mikro/scene */
+  identifier?: Maybe<Scalars['String']['output']>;
+  /** The object's id */
+  object: Scalars['ID']['output'];
+};
+
+/** A kind a channel shows, and how that is known */
+export type ShownKind = {
+  __typename?: 'ShownKind';
+  /** A stored LABELS says so too (redundant when DERIVED) */
+  asserted: Scalars['Boolean']['output'];
+  /** The events that put it there, oldest first */
+  events: Array<Event>;
+  kind: EntityKind;
+  /** From the fluorophore or stain to the kind: it, then each reagent in the chain */
+  path: Array<EntityKind>;
+  source: ChannelEvidence;
+  /** The fluorophore or stain it shows through */
+  via?: Maybe<EntityKind>;
+};
+
 /** A blocker: open or closed. An AOTF or EOM used purely as a gate is one of these */
 export type ShutterElement = OpticalElement & {
   __typename?: 'ShutterElement';
-  gain?: Maybe<Scalars['Float']['output']>;
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
   id: Scalars['ID']['output'];
-  isOpen?: Maybe<Scalars['Boolean']['output']>;
   /** Element kind */
   kind: ElementKind;
   /** Element label */
   label: Scalars['String']['output'];
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   serialNumber?: Maybe<Scalars['String']['output']>;
   shutterType?: Maybe<Scalars['String']['output']>;
@@ -11066,17 +17856,31 @@ export type ShutterElement = OpticalElement & {
 
 /** The fields a SHUTTER element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type ShutterElementInput = {
-  gain?: InputMaybe<Scalars['Float']['input']>;
-  id?: InputMaybe<Scalars['ID']['input']>;
-  isOpen?: InputMaybe<Scalars['Boolean']['input']>;
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
   serialNumber?: InputMaybe<Scalars['String']['input']>;
   shutterType?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Created in the workflow, but part of something made before it that is not shared: left out */
+export type SkippedObject = {
+  __typename?: 'SkippedObject';
+  /** The structure the object is known by */
+  identifier?: Maybe<Scalars['String']['output']>;
+  /** The object's id */
+  object: Scalars['ID']['output'];
+  /** The id of what it is part of: put that in, and share the workflow again, to bring it */
+  whole: Scalars['ID']['output'];
+  /** The structure of what it is part of */
+  wholeIdentifier?: Maybe<Scalars['String']['output']>;
 };
 
 /** A slice along a named axis, with optional start, stop and step */
@@ -11098,6 +17902,54 @@ export type SliceInput = {
   start?: InputMaybe<Scalars['Int']['input']>;
   step?: InputMaybe<Scalars['Int']['input']>;
   stop?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** A slot of a storage with a layout: zero-based indices, and its `label` written in the storage's labelling (C4) */
+export type Slot = {
+  __typename?: 'Slot';
+  column: Scalars['Int']['output'];
+  /** As the storage writes it: C4, 31, 4,3 */
+  label: Scalars['String']['output'];
+  /** Null in a layout without levels */
+  level?: Maybe<Scalars['Int']['output']>;
+  row: Scalars['Int']['output'];
+};
+
+/** A slot: by its `label` as the storage writes it (C4), or by zero-based `row` and `column` (and `level` with levels) */
+export type SlotInput = {
+  column?: InputMaybe<Scalars['Int']['input']>;
+  label?: InputMaybe<Scalars['String']['input']>;
+  level?: InputMaybe<Scalars['Int']['input']>;
+  row?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** How a storage writes its slots: ALPHANUMERIC (C4: rows as letters, columns as numbers), NUMERIC (row by row from 1), COORDINATES (x,y or x,y,z, from 1) */
+export enum SlotLabelling {
+  Alphanumeric = 'ALPHANUMERIC',
+  Coordinates = 'COORDINATES',
+  Numeric = 'NUMERIC'
+}
+
+/** A slot as the design would fill it */
+export type SlotPreview = {
+  __typename?: 'SlotPreview';
+  count: Scalars['Int']['output'];
+  /** How many its rule brings in */
+  included: Scalars['Int']['output'];
+  key: Scalars['String']['output'];
+  label?: Maybe<Scalars['String']['output']>;
+  max?: Maybe<Scalars['Int']['output']>;
+  min: Scalars['Int']['output'];
+};
+
+/** One slot of a storage, and what is in it: a placement, a storage or nothing */
+export type SlotState = {
+  __typename?: 'SlotState';
+  /** The entity in it, if any */
+  placement?: Maybe<Placement>;
+  slot: Slot;
+  /** The storage in it (a box in a rack), if any */
+  storage?: Maybe<Storage>;
 };
 
 /** One file this container was produced from -- the CZI a converter read to write these arrays, the CSV this table was loaded from. Recorded as a link between bytes and data, deliberately not as a coordinate-graph edge: a file has no space, so there is no map to state and `derivedFrom` is the wrong mechanism */
@@ -11192,16 +18044,24 @@ export type SparseDataset = {
   anchors: Array<CoordinateAnchor>;
   /** The stored layouts, one per axis a store's `indptr` indexes. One is legal and offers one capability */
   arrays: Array<SparseArray>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The matrix's axis names, in the order its stores' `shape` is written */
   axisNames: Array<Scalars['String']['output']>;
   /** The axes identified by a table rather than by a keying source */
   axisReferences: Array<SparseAxisReference>;
   /** The coordinate system whose axes are this matrix's two enumerations. Owned by the dataset, and the space a FIELD edge lands in */
   coordinateSystem: CoordinateSystem;
+  /** When this sparse dataset was created */
+  createdAt: Scalars['DateTime']['output'];
   /** The task this dataset was created through, if any */
   createdThrough?: Maybe<Task>;
   /** Who assigned that task */
   createdThroughBy?: Maybe<User>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** Every edge from this matrix's space back into the data it was computed from, in declared order */
   derivedFrom: Array<Transformation>;
   description?: Maybe<Scalars['String']['output']>;
@@ -11276,12 +18136,18 @@ export type SparseDatasetFilter = {
   createdThroughBy?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the rekuest task id the item was created through */
   createdThroughTask?: InputMaybe<Scalars['String']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   description?: InputMaybe<StrFilterLookup>;
   /** Filter by the folder this sparse dataset is filed in */
   folder?: InputMaybe<Scalars['ID']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to datasets holding a layout indexed on this axis -- the ones that can answer about it in one contiguous read rather than by scanning */
   indexesAxis?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<StrFilterLookup>;
@@ -11395,6 +18261,8 @@ export type SparseLens = Lens & {
   __typename?: 'SparseLens';
   /** The coordinate anchors inside this selection: an anchor global along an axis, or pinned inside the lens' range on it. Empty for a container kind that carries no anchors (meshes, networks, annotation collections) */
   activeAnchors: Array<CoordinateAnchor>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The coordinate system the lens' selection is expressed in. A sliced array lens owns one (the space its slices cut out, with the derived edge recording the shift); every other lens selects within its container's own space and resolves to it */
   coordinateSystem: CoordinateSystem;
   /** When this selection was first asked for; a whole lens, when its container was made */
@@ -11405,6 +18273,8 @@ export type SparseLens = Lens & {
   createdThroughBy?: Maybe<User>;
   /** Who made this selection: the first to ask for it. The container's creator for a whole lens, which exists from the container's creation. Asking for a selection that exists hands back the row and changes nothing */
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The scene to open for this lens: its own nomination (`setLensDefaultScene`, or `createSceneFromLens`), falling back to its container's whole lens' while it has none. A container's nomination is its whole lens', so a whole lens answers for the container. A nomination, not a derivation */
   defaultScene?: Maybe<Scene>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
@@ -11433,6 +18303,13 @@ export type SparseLens = Lens & {
   windows: Array<Window>;
 };
 
+
+/** A selection over a sparse dataset by windows on its axes: the positions kept, never re-indexed. Lives in the dataset's own space */
+export type SparseLensActiveAnchorsArgs = {
+  pagination?: InputMaybe<OffsetPaginationInput>;
+  within?: InputMaybe<Array<WindowInput>>;
+};
+
 /** A sparse matrix stored as an anndata-spelled zarr group behind the S3 datalayer: `data`, `indices` and `indptr`, with the encoding, shape and chunking read from the group itself rather than declared. Its `encoding` says which axis `indptr` indexes, and so which question it answers in one contiguous read -- ask the other and there is no range to read at all. */
 export type SparseStore = {
   __typename?: 'SparseStore';
@@ -11446,12 +18323,18 @@ export type SparseStore = {
   /** The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this */
   maxBytes?: Maybe<Scalars['ByteCount']['output']>;
   path: Scalars['String']['output'];
+  /** The tier its bytes are in now; differs from `tier` while a move is pending */
+  placedTier: StorageTier;
   /** The shape of the matrix, as the root block declares it and every layout agrees. Two axes */
   shape?: Maybe<Array<Scalars['Int']['output']>>;
   /** How many bytes this store actually holds, measured when its upload was finished. Null while unfinished, or for stores written before this was recorded */
   sizeBytes?: Maybe<Scalars['ByteCount']['output']>;
   /** The version of the `sporadik` block this store was accepted under. A spec selects how every byte in the prefix is read, so an unknown one is refused rather than guessed at */
   spec?: Maybe<Scalars['String']['output']>;
+  /** Until when a thawed copy of archived bytes is readable */
+  thawedUntil?: Maybe<Scalars['DateTime']['output']>;
+  /** The tier this store should be in */
+  tier: StorageTier;
 };
 
 /** Temporary S3 credentials for uploading a sparse store. Scoped to the prefix and permitted to read back and delete inside it, because the three arrays are written incrementally. */
@@ -11471,6 +18354,21 @@ export type SparseUploadGrant = {
   store: Scalars['String']['output'];
   uploadContentType?: Maybe<Scalars['String']['output']>;
   uploadFileName: Scalars['String']['output'];
+};
+
+/** A specimen at one time, in 3D: a frame its data of that event is placed in */
+export type SpecimenFrame = {
+  __typename?: 'SpecimenFrame';
+  /** An edge path joins it to the main frame through the specimen's own frames */
+  aligned: Scalars['Boolean']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  entity: Entity;
+  /** When: the session it was measured at */
+  event?: Maybe<Event>;
+  frame: CoordinateSystem;
+  id: Scalars['ID']['output'];
+  /** It is its specimen's main frame */
+  main: Scalars['Boolean']['output'];
 };
 
 /** Spectral window */
@@ -11501,6 +18399,225 @@ export type StageStateInput = {
   z?: InputMaybe<Scalars['Length']['input']>;
 };
 
+/** How it absorbs, at least one of: a transmitted-light channel shows it */
+export type StainsInput = {
+  /** Its absorbance peak, e.g. '540 nm' */
+  absorbance?: InputMaybe<Scalars['Length']['input']>;
+  /** Its reference RGB optical density for colour deconvolution, e.g. hematoxylin [0.65, 0.70, 0.29]; stored unit length */
+  vector?: InputMaybe<Array<Scalars['Float']['input']>>;
+};
+
+/** An estimate, not a count: what a counted entity probably has left */
+export type Stock = {
+  __typename?: 'Stock';
+  /** What it had at `since`: its last check, else its starting amount; null, never said */
+  amount?: Maybe<Scalars['Float']['output']>;
+  /** `amount` less `used`; null, no amount to start from */
+  leftover?: Maybe<Scalars['Float']['output']>;
+  /** Whether the leftover is gone: check it, it may be wrong */
+  probablyEmpty: Scalars['Boolean']['output'];
+  since: Scalars['DateTime']['output'];
+  /** Whether `amount` is a stock check's, not its starting amount */
+  sinceCheck: Scalars['Boolean']['output'];
+  /** Uses that said no amount: the estimate leaves them out */
+  uncountedUses: Scalars['Int']['output'];
+  /** What its kind counts in */
+  unit: Scalars['String']['output'];
+  /** What the uses since say they took */
+  used: Scalars['Float']['output'];
+  /** Its uses since, in events */
+  uses: Scalars['Int']['output'];
+};
+
+/** How much of a counted entity someone found there, and when: later uses draw from it */
+export type StockCheck = {
+  __typename?: 'StockCheck';
+  /** In its kind's unit */
+  amount: Scalars['Float']['output'];
+  at: Scalars['DateTime']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  creator?: Maybe<User>;
+  entity: Entity;
+  id: Scalars['ID']['output'];
+  note?: Maybe<Scalars['String']['output']>;
+};
+
+/** How every one of a kind is kept: at -20 °C, protected from light. Both may be left out: it is stored, no more said */
+export type StorableInput = {
+  note?: InputMaybe<Scalars['String']['input']>;
+  /** In °C */
+  temperature?: InputMaybe<Scalars['Float']['input']>;
+};
+
+/** Where things are kept: a room, a freezer, a rack, a box. A tree; one with a layout has slots (C4). Never an entity: nothing measures it */
+export type Storage = {
+  __typename?: 'Storage';
+  /** How many slots it has: rows × columns × levels; null without a layout */
+  capacity?: Maybe<Scalars['Int']['output']>;
+  /** The storages directly in it */
+  children: Array<Storage>;
+  /** How what is in it is kept */
+  conditions?: Maybe<StorageConditions>;
+  /** What is in it now, newest first; with `deep`, also what is in the storages below it */
+  contents: Array<Placement>;
+  createdAt: Scalars['DateTime']['output'];
+  creator?: Maybe<User>;
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  /** Its slots; null for a place without (a shelf, a drawer, a room) */
+  layout?: Maybe<StorageLayout>;
+  name: Scalars['String']['output'];
+  /** What it holds directly, things and storages: the 34 of `34 / 81` */
+  occupied: Scalars['Int']['output'];
+  /** The storage it is in: a box's rack */
+  parent?: Maybe<Storage>;
+  /** Where in its parent it sits, when the parent has a layout (rack position 3); null otherwise */
+  parentSlot?: Maybe<Slot>;
+  /** The chain from the top of the tree down to it, itself last: Freezer −80 #2 › Rack 3 › Box 12 */
+  path: Array<Storage>;
+  /** Every slot of its layout, row by row (level by level), with what is in it: for drawing a box. Empty without a layout */
+  slots: Array<SlotState>;
+  /** The template it was made from; its layout and conditions were copied, and are its own since */
+  type?: Maybe<StorageType>;
+};
+
+
+/** Where things are kept: a room, a freezer, a rack, a box. A tree; one with a layout has slots (C4). Never an entity: nothing measures it */
+export type StorageChildrenArgs = {
+  filters?: InputMaybe<StorageFilter>;
+  ordering?: Array<StorageOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+/** Where things are kept: a room, a freezer, a rack, a box. A tree; one with a layout has slots (C4). Never an entity: nothing measures it */
+export type StorageContentsArgs = {
+  deep?: Scalars['Boolean']['input'];
+};
+
+/** How something is kept: its temperature and a note */
+export type StorageConditions = {
+  __typename?: 'StorageConditions';
+  /** `keep dark`, `upright`, `protected from light` */
+  note?: Maybe<Scalars['String']['output']>;
+  /** In °C */
+  temperature?: Maybe<Scalars['Float']['output']>;
+};
+
+/** How something is kept */
+export type StorageConditionsInput = {
+  /** `keep dark`, `upright` */
+  note?: InputMaybe<Scalars['String']['input']>;
+  /** In °C */
+  temperature?: InputMaybe<Scalars['Float']['input']>;
+};
+
+export type StorageFilter = {
+  AND?: InputMaybe<StorageFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<StorageFilter>;
+  OR?: InputMaybe<StorageFilter>;
+  /** Filter for items created after this datetime */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter for items created before this datetime */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** True: only storages with slots. False: only places without (shelves, drawers, rooms) */
+  hasLayout?: InputMaybe<Scalars['Boolean']['input']>;
+  /** True: only storages that can take one more thing (a free slot, or no layout to fill). With `hasLayout`, the boxes with a free slot */
+  hasSpace?: InputMaybe<Scalars['Boolean']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Filter by the creator's subject ID */
+  owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Only the storages directly in this one */
+  parent?: InputMaybe<Scalars['ID']['input']>;
+  /** True: only the tops of the tree (in no other storage). False: only those in one */
+  root?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Search by name (case-insensitive substring) */
+  search?: InputMaybe<Scalars['String']['input']>;
+  /** Only storages made from this type */
+  type?: InputMaybe<Scalars['ID']['input']>;
+  /** Only storages under this one, at any depth (itself left out) */
+  within?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** The slots of a storage: rows × columns (× levels) */
+export type StorageLayout = {
+  __typename?: 'StorageLayout';
+  /** rows × columns × levels */
+  capacity: Scalars['Int']['output'];
+  columns: Scalars['Int']['output'];
+  labelling: SlotLabelling;
+  /** For a stack: z; null, one level */
+  levels?: Maybe<Scalars['Int']['output']>;
+  rows: Scalars['Int']['output'];
+};
+
+/** The slots of a storage: rows × columns (× levels) */
+export type StorageLayoutInput = {
+  columns: Scalars['Int']['input'];
+  /** How its slots are written; ALPHANUMERIC (C4) unless said */
+  labelling?: SlotLabelling;
+  /** For a stack: z; omitted, one level */
+  levels?: InputMaybe<Scalars['Int']['input']>;
+  rows: Scalars['Int']['input'];
+};
+
+export type StorageOrder =
+  { createdAt: Ordering; id?: never; name?: never; }
+  |  { createdAt?: never; id: Ordering; name?: never; }
+  |  { createdAt?: never; id?: never; name: Ordering; };
+
+/** How hot a store's bytes are kept. */
+export enum StorageTier {
+  Archive = 'ARCHIVE',
+  Auto = 'AUTO',
+  Cool = 'COOL',
+  Hot = 'HOT'
+}
+
+/** A template for storage (`9×9 cryobox`, `5-shelf rack`): a storage made from it copies its layout and conditions */
+export type StorageType = {
+  __typename?: 'StorageType';
+  /** How what is in it is kept */
+  conditions?: Maybe<StorageConditions>;
+  createdAt: Scalars['DateTime']['output'];
+  creator?: Maybe<User>;
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  /** Its slots; null for a place without (a shelf, a drawer) */
+  layout?: Maybe<StorageLayout>;
+  name: Scalars['String']['output'];
+};
+
+export type StorageTypeFilter = {
+  AND?: InputMaybe<StorageTypeFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<StorageTypeFilter>;
+  OR?: InputMaybe<StorageTypeFilter>;
+  /** Filter for items created after this datetime */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Filter for items created before this datetime */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  id?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by list of IDs */
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Filter by the creator's subject ID */
+  owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Search by name (case-insensitive substring) */
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** A storage, and whether what is in the storages below it counts */
+export type StoredInInput = {
+  /** Through its racks and boxes: everything in Freezer −80 #2 */
+  deep?: Scalars['Boolean']['input'];
+  /** Where it is, is where the nearest of it and what it is part of that is placed is: a cell is where its slide is */
+  inherited?: Scalars['Boolean']['input'];
+  storage: Scalars['ID']['input'];
+};
+
 export type StrFilterLookup = {
   contains?: InputMaybe<Scalars['String']['input']>;
   endsWith?: InputMaybe<Scalars['String']['input']>;
@@ -11519,6 +18636,17 @@ export type StrFilterLookup = {
   range?: InputMaybe<Array<Scalars['String']['input']>>;
   regex?: InputMaybe<Scalars['String']['input']>;
   startsWith?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** An entity some data is about: a MEASURES mention of the data itself, or (`depth` > 0) of something it was made from, named in `via` */
+export type Subject = {
+  __typename?: 'Subject';
+  /** 0 when the data itself says it; else how many lineage hops up the container saying it is */
+  depth: Scalars['Int']['output'];
+  /** The MEASURES mention: the entity, which of its features, the measurement that acquired it */
+  mention: InstanceMention;
+  /** The container the mention is of, when it is not the data itself: the image a mask was segmented from, the image a shape is drawn over */
+  via?: Maybe<LineageRef>;
 };
 
 export type Subscription = {
@@ -11570,21 +18698,36 @@ export type SubscriptionTableDatasetsArgs = {
   folder?: InputMaybe<Scalars['ID']['input']>;
 };
 
+/** Two stored entities trade places, in one transaction */
+export type SwapPlacementsInput = {
+  a: Scalars['ID']['input'];
+  b: Scalars['ID']['input'];
+  note?: InputMaybe<Scalars['String']['input']>;
+};
+
 /** A parquet-backed table whose rows are scientific records (segmented objects, localizations, cells). It owns a coordinate system whose axes are its coordinate columns, which is what makes a localization table placeable; a table with no coordinate columns enumerates its rows and its lineage edge is UNMAPPABLE. Its store, its columns and that coordinate system are fixed at creation -- only `name` and `description` can be updated, and a recomputation is a new table rather than an edit of this one. Read the rows directly from the Parquet store with a datalayer access grant rather than paginating through GraphQL */
 export type TableDataset = {
   __typename?: 'TableDataset';
   /** The coordinate anchors of this table, each pinning metadata spokes -- a microscope state, OME metadata, a channel label -- to values of its coordinate columns keyed by column name, or to the whole table when its coordinates are empty. The same hub an array dataset uses, so a measurement table carries the acquisition facts of the image it was segmented out of */
   anchors: Array<CoordinateAnchor>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The table's axis names, in order. Derived from the coordinate columns */
   axisNames: Array<Scalars['String']['output']>;
   /** The declared column schema, in order. The COORDINATE columns are the axes of this table's coordinate system */
   columns: Array<Column>;
   /** The coordinate system this table owns. Its axes are the table's coordinate columns (or a single INDEX axis for a pure measurement table) */
   coordinateSystem: CoordinateSystem;
+  /** When this table dataset was created */
+  createdAt: Scalars['DateTime']['output'];
   /** The task this table was created through, if any */
   createdThrough?: Maybe<Task>;
   /** The assigner of the creating task, if any */
   createdThroughBy?: Maybe<User>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** Every edge from this table's space back into data it was computed from, in declared order -- the first is the primary parent, the one that places it. UNMAPPABLE where the lineage is recorded but no geometry is claimed; empty for a freestanding table. The same relation a derived dataset's `derivedFrom` records */
   derivedFrom: Array<Transformation>;
   description?: Maybe<Scalars['String']['output']>;
@@ -11610,6 +18753,8 @@ export type TableDataset = {
   provenanceMetadata: Scalars['Any']['output'];
   /** Every column, in any table, that declares this table as its reference target -- the reverse of `Column.references`. This table cannot be deleted while any of them exist */
   referencedBy: Array<Column>;
+  /** How many rows the parquet holds, read off its footer -- never by scanning. Null until the footer was read */
+  rowCount?: Maybe<Scalars['RowCount']['output']>;
   /** The files this table dataset was converted from -- the CZI a converter read to write these arrays, named per series. **Read this alongside `derivedFrom`, not instead of it**: `derivedFrom` says which *data* this was computed from and relates two coordinate systems, while this says which *bytes* it was read out of and relates to no space at all, because a file has none. Both can be non-empty and complete */
   sourceFiles: Array<FileLink>;
   /** What this table structurally is, materialized at creation from its declared columns: the one placement member its SPACE coordinate columns denote (RECORDS for none, then POINTS_1D, POINTS_2D, POINTS_3D, POINTS_ND), then a modifier per declared fact (TIMED, TRACKED, GROUPED, KEYED, NODE_TABLE, EDGE_TABLE), then SERIES for a table that is one value against one measured coordinate. A tracking result is [POINTS_2D, TIMED, TRACKED]; a table of per-object measurements keyed to a label mask is [RECORDS, KEYED]; a readout over time is [RECORDS, TIMED, SERIES]. Declared, not measured: the server never scans the rows, so TIMED says a TIME coordinate column exists, not that the rows span more than one instant */
@@ -11700,6 +18845,10 @@ export type TableDatasetFilter = {
   createdThroughBy?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the rekuest task id the item was created through */
   createdThroughTask?: InputMaybe<Scalars['String']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
   /** Filter by the dataset the table was computed from, following its derivation edge */
   dataset?: InputMaybe<Scalars['ID']['input']>;
   description?: InputMaybe<StrFilterLookup>;
@@ -11714,6 +18863,10 @@ export type TableDatasetFilter = {
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
+  /** The tables measured from this data (its MEASURED derivation edges), and by default from what was made from it */
+  measuredFrom?: InputMaybe<MeasuredFromInput>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
@@ -11721,7 +18874,7 @@ export type TableDatasetFilter = {
   placeableIn?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
   requires?: InputMaybe<Array<DescriptorConstraintInput>>;
-  /** Search by name (case-insensitive substring) or by the meaning of the query against name and description. Substring matches rank first, then by similarity; an explicit `ordering` replaces that ranking */
+  /** Search by name (case-insensitive substring) or by the meaning of the query against name and description. Ranked: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning; an explicit `ordering` replaces that ranking */
   search?: InputMaybe<Scalars['String']['input']>;
   /** Filter to tables satisfying every one of these specs, e.g. [POINTS_3D, TRACKED] for 3D tracks, or [SERIES] for a value against a single measured coordinate, which a chart draws without an axis to choose. Materialized at creation from the declared columns: one placement member (by how many SPACE coordinate columns the table has) plus a modifier per declared fact. Declared, not measured -- TIMED says a TIME coordinate column exists. Two placement members together match nothing. `hasColumnRole` is the raw form */
   spec?: InputMaybe<Array<TableDatasetSpec>>;
@@ -11734,10 +18887,14 @@ export type TableDatasetOrder =
 
 /** What a table structurally is, materialized from its declared columns at creation; a table lens answers the same vocabulary over what its windows leave free -- a coordinate column a window pins to one value (min == max) no longer counts, so one frame of a tracking result is not TIMED. Specs stack: a tracking result is POINTS_2D, TIMED and TRACKED at once. Exactly one placement member (RECORDS/POINTS_1D/POINTS_2D/POINTS_3D/POINTS_ND) ever holds; the others are modifiers, one per fact the schema declares, and SERIES for a table that is one value against one measured coordinate. Declared, not measured: where an array's spec counts an axis only when it has more than one position, a table's is read off its schema alone, because the server never scans the rows. */
 export enum TableDatasetSpec {
+  /** Declares BOUND columns: each row's box in the grid of the mask keying the table, so a label can be cropped to. */
+  Boxed = 'BOXED',
   /** Two INDEX coordinate columns hold node ids of one network collection: one row per edge, (source, target) in column order. */
   EdgeTable = 'EDGE_TABLE',
   /** Declares a GROUP_ID column: rows group into connected objects that are not trajectories -- the nodes of one arbor, the points of one cluster. */
   Grouped = 'GROUPED',
+  /** Declares a PARENT column: the rows form a tree over the table's row key. */
+  Hierarchical = 'HIERARCHICAL',
   /** A column's values identify rows of another table (`Column.references`): a foreign key out of this table, or the table an INDEX coordinate enumerates. */
   Keyed = 'KEYED',
   /** One INDEX coordinate column holds the node ids of a network collection: one row per node. */
@@ -11839,6 +18996,8 @@ export type TableLens = Lens & {
   __typename?: 'TableLens';
   /** The coordinate anchors inside this selection: an anchor global along an axis, or pinned inside the lens' range on it. Empty for a container kind that carries no anchors (meshes, networks, annotation collections) */
   activeAnchors: Array<CoordinateAnchor>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   /** The coordinate system the lens' selection is expressed in. A sliced array lens owns one (the space its slices cut out, with the derived edge recording the shift); every other lens selects within its container's own space and resolves to it */
   coordinateSystem: CoordinateSystem;
   /** When this selection was first asked for; a whole lens, when its container was made */
@@ -11849,6 +19008,8 @@ export type TableLens = Lens & {
   createdThroughBy?: Maybe<User>;
   /** Who made this selection: the first to ask for it. The container's creator for a whole lens, which exists from the container's creation. Asking for a selection that exists hands back the row and changes nothing */
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   /** The scene to open for this lens: its own nomination (`setLensDefaultScene`, or `createSceneFromLens`), falling back to its container's whole lens' while it has none. A container's nomination is its whole lens', so a whole lens answers for the container. A nomination, not a derivation */
   defaultScene?: Maybe<Scene>;
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
@@ -11877,6 +19038,13 @@ export type TableLens = Lens & {
   windows: Array<Window>;
 };
 
+
+/** A selection over a table dataset by value windows on its columns: the rows kept. A window on a coordinate column bounds a region of space; one on a numeric measurement column is a gate (`area >= 50`), which bounds nothing in space. Lives in the table's own space */
+export type TableLensActiveAnchorsArgs = {
+  pagination?: InputMaybe<OffsetPaginationInput>;
+  within?: InputMaybe<Array<WindowInput>>;
+};
+
 /** A validated Rekuest task under which objects were created or changed. */
 export type Task = {
   __typename?: 'Task';
@@ -11888,6 +19056,8 @@ export type Task = {
   argsHash: Scalars['String']['output'];
   /** The args canonicalization algorithm/version */
   argsHashAlgorithm: Scalars['String']['output'];
+  /** The images this task made */
+  arrayDatasets: Array<ArrayDataset>;
   /** The root human causer that assigned the task */
   assigner?: Maybe<User>;
   /** The raw root human causer sub claim */
@@ -11898,16 +19068,53 @@ export type Task = {
   id: Scalars['ID']['output'];
   /** The provenance issuer id */
   issuer: Scalars['String']['output'];
+  /** The mesh collections this task made */
+  meshCollections: Array<MeshCollection>;
   /** The organization the task ran in */
   organization: Organization;
   /** The immediate parent task id, if any */
   parentTaskId?: Maybe<Scalars['String']['output']>;
   /** The root task id of the whole causal tree */
   rootTaskId: Scalars['String']['output'];
+  /** The scenes this task made */
+  scenes: Array<Scene>;
+  /** The tables this task made */
+  tableDatasets: Array<TableDataset>;
   /** The rekuest task id */
   taskId: Scalars['String']['output'];
   /** The unique single-use token id */
   tokenId: Scalars['String']['output'];
+};
+
+
+/** A validated Rekuest task under which objects were created or changed. */
+export type TaskArrayDatasetsArgs = {
+  filters?: InputMaybe<ArrayDatasetFilter>;
+  ordering?: Array<ArrayDatasetOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+/** A validated Rekuest task under which objects were created or changed. */
+export type TaskMeshCollectionsArgs = {
+  filters?: InputMaybe<MeshCollectionFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+/** A validated Rekuest task under which objects were created or changed. */
+export type TaskScenesArgs = {
+  filters?: InputMaybe<SceneFilter>;
+  ordering?: Array<SceneOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+/** A validated Rekuest task under which objects were created or changed. */
+export type TaskTableDatasetsArgs = {
+  filters?: InputMaybe<TableDatasetFilter>;
+  ordering?: Array<TableDatasetOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
 export type TaskFilter = {
@@ -11938,6 +19145,16 @@ export type TaskOrder =
   { createdAt: Ordering; id?: never; }
   |  { createdAt?: never; id: Ordering; };
 
+/** A thing of one kind a place may be of, best first */
+export type ThingOption = {
+  __typename?: 'ThingOption';
+  /** Why it is offered first: linked here, linked lately, made around the acquisition */
+  description?: Maybe<Scalars['String']['output']>;
+  label: Scalars['String']['output'];
+  /** The entity's id */
+  value: Scalars['ID']['output'];
+};
+
 export type TimeBucket = {
   __typename?: 'TimeBucket';
   avg?: Maybe<Scalars['Float']['output']>;
@@ -11956,9 +19173,17 @@ export type TraceChartLayer = ChartLayer & {
   alongAxis?: Maybe<Scalars['String']['output']>;
   /** This layer's whole `pathToWorld` composed into one affine map: a single row, because the chart's world has a single axis. The coefficient on `alongAxis` is the scale from a step along the data to a step along the chart's axis, in the axis's unit, and the last entry is the offset. Derived on read. Null when `pathToWorld` is null; an error when a path exists but does not condense */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   chart: Chart;
   /** The colour the layer is drawn in, as RGBA. Null lets the viewer choose */
   color?: Maybe<Array<Scalars['Float']['output']>>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   id: Scalars['ID']['output'];
   kind: ChartLayerKind;
   /** The array lens whose values are read */
@@ -11984,6 +19209,10 @@ export type TraceChartLayer = ChartLayer & {
   placementValidity: PlacementValidity;
   /** The CHANNEL or INDEX axis the lens leaves free beside `alongAxis`, drawn as one line per position along it. Null when the lens is a single line. Read from the lens' shape, not stored */
   seriesAxis?: Maybe<Scalars['String']['output']>;
+  /** The highest value the layer's value scale shows, as last set. Null lets the viewer scale to the data */
+  valueMax?: Maybe<Scalars['Float']['output']>;
+  /** The lowest value the layer's value scale shows, as last set. Null lets the viewer scale to the data */
+  valueMin?: Maybe<Scalars['Float']['output']>;
   visible: Scalars['Boolean']['output'];
 };
 
@@ -12028,9 +19257,17 @@ export type TrackLayer = Layer & {
   __typename?: 'TrackLayer';
   /** This layer's whole `pathToWorld` composed into one affine map -- the same path, same edges, same order, with the flagged steps inverted. Derived on read and stored nowhere, exactly as the path itself is, so refining one registration moves it. **Null when `pathToWorld` is null** and for the same two reasons; `placement` is what tells them apart. A field map on the path (a times array, a warp) gives its axes as the values of an array: they are in `fields`, not in the matrix, and the rest stays affine. It errors rather than returning null when a path exists but does not compose: a key from pixels to a table's rows places nothing, and a singular step cannot be walked backwards -- the error names the transformation that stopped it. `outputAxes` names only the destination axes the path constrains, so pass `strict: true` to be refused a partial map instead of handed one */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   blending: Blending;
   colorByColumn?: Maybe<Scalars['String']['output']>;
   colormap?: Maybe<ColorMap>;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   id: Scalars['ID']['output'];
   kind: LayerKind;
   /** The table lens this layer draws through: the rows its windows keep, in the table's own space */
@@ -12045,11 +19282,17 @@ export type TrackLayer = Layer & {
   placement: PlacementState;
   /** Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has */
   placementInvariance: TransformInvariance;
+  /** Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up */
+  placementRelation?: Maybe<FrameRelation>;
   /** How much this layer's placement is actually known: the weakest edge on its path to world. UNKNOWN while the path rests on an edge a client marked as guessed, and when there is no path at all; MANUAL once someone authored the registration; VALIDATED once it was checked, and by construction when the path is empty -- data in its own space is placed exactly. A layer placed per index reports one of its scoped routes rather than UNKNOWN; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `validity`: this is the minimum over the whole path */
   placementValidity: PlacementValidity;
+  /** (CONDITIONAL layers) The regions this layer is placed through, one per region-bounded edge, each with the map that holds inside it. A slide whose sections each have their own plane is drawn once per region, clipped to it. Empty for a layer with one placement */
+  regionPlacements: Array<RegionPlacement>;
   scene: Scene;
   /** The table dataset the tracks are drawn from: the container of the lens. Its coordinate and TRACK_ID columns provide the trajectories -- the column fields below are derived from its schema, never stored per layer */
   tableDataset: TableDataset;
+  /** How many timepoints of each track's past are drawn behind the current one; 0 draws the whole track. Null lets the viewer choose */
+  tailWindow?: Maybe<Scalars['Int']['output']>;
   /** The dataset's TRACK_ID column, which groups rows into tracks */
   trackIdColumn?: Maybe<Scalars['String']['output']>;
   visible: Scalars['Boolean']['output'];
@@ -12062,30 +19305,35 @@ export type TrackLayer = Layer & {
 export type TrackLayerAsAffineArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
   strict?: Scalars['Boolean']['input'];
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders trajectories (e.g. particle/cell tracks) from a table dataset, grouped by its TRACK_ID column. */
 export type TrackLayerPathToWorldArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders trajectories (e.g. particle/cell tracks) from a table dataset, grouped by its TRACK_ID column. */
 export type TrackLayerPlacementArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders trajectories (e.g. particle/cell tracks) from a table dataset, grouped by its TRACK_ID column. */
 export type TrackLayerPlacementInvarianceArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A layer that renders trajectories (e.g. particle/cell tracks) from a table dataset, grouped by its TRACK_ID column. */
 export type TrackLayerPlacementValidityArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 /** How a single channel's intensities are mapped to color before compositing */
@@ -12094,6 +19342,7 @@ export type TransferFunction = {
   climMax?: Maybe<Scalars['Float']['output']>;
   climMin?: Maybe<Scalars['Float']['output']>;
   color?: Maybe<Array<Scalars['Int']['output']>>;
+  colorStops?: Maybe<Array<ColorStop>>;
   colormap?: Maybe<ColorMap>;
   gamma?: Maybe<Scalars['Float']['output']>;
   invert?: Maybe<Scalars['Boolean']['output']>;
@@ -12106,6 +19355,7 @@ export type TransferFunctionInput = {
   climMax?: InputMaybe<Scalars['Float']['input']>;
   climMin?: InputMaybe<Scalars['Float']['input']>;
   color?: InputMaybe<Array<Scalars['Int']['input']>>;
+  colorStops?: InputMaybe<Array<ColorStopInput>>;
   colormap?: InputMaybe<ColorMap>;
   gamma?: InputMaybe<Scalars['Float']['input']>;
   invert?: InputMaybe<Scalars['Boolean']['input']>;
@@ -12183,10 +19433,16 @@ export enum TransformKindChoices {
 
 /** A directed edge of the coordinate graph, mapping `input` to `output`. Direction is always forward. The concrete kind (Scale, Translation, Affine, Sequence, ...) carries the parameters */
 export type Transformation = {
-  /** (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection */
-  annotation?: Maybe<Annotation>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   createdAt: Scalars['DateTime']['output'];
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
+  /** Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes */
+  frameRelation?: Maybe<FrameRelation>;
   id: Scalars['ID']['output'];
   /** The system this edge maps from */
   input: CoordinateSystem;
@@ -12202,8 +19458,12 @@ export type Transformation = {
   outputAxes: Array<Scalars['String']['output']>;
   /** Provenance entries for this edge: who authored it, and every refinement since. A refinement rewrites the edge in place, so this audit trail is where the placement's earlier states live -- and counting these rows along a chain is what `CoordinateSystem.transformVersion` reports */
   provenanceEntries: Array<ProvenanceEntry>;
+  /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
+  region?: Maybe<EdgeRegion>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
+  /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
+  shapes: Array<DerivationShape>;
   /** How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world */
   validity: PlacementValidity;
   /** (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces */
@@ -12227,9 +19487,17 @@ export type TransformationFilter = {
   createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
   /** Filter for items created before this datetime */
   createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only what the workflow (its root task id) created */
+  createdUnder?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter by the app it was made with (its identifier, e.g. 'openuc'): through one of the app's clients, by a task or not */
+  createdWithApp?: InputMaybe<Scalars['String']['input']>;
+  /** Only edges that keep this: ACROSS lists every registration joining two specimens directly */
+  frameRelation?: InputMaybe<FrameRelation>;
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only what is in this collaboration (its key): put in, or part of what was */
+  inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the coordinate system this transformation maps from */
   input?: InputMaybe<Scalars['ID']['input']>;
   kind?: InputMaybe<TransformKindChoices>;
@@ -12252,6 +19520,8 @@ export type TransformationPart = {
   __typename?: 'TransformationPart';
   /** (AFFINE, ROTATION) One row per output axis, one column per input axis plus the offset; empty on any other kind */
   affine: Array<Array<Scalars['Float']['output']>>;
+  /** (CONSTANT) The id per output axis every input point keys; empty on any other kind */
+  constant: Array<Scalars['Int']['output']>;
   /** (FIELD) The array whose values are the map; null on any other kind */
   field?: Maybe<FieldPart>;
   /** The input axes this part maps; for a FIELD, the axes its array is read along, in the array's own order */
@@ -12290,10 +19560,16 @@ export type TranslationTransformInput = {
 /** A per-axis offset, with one entry per input axis */
 export type TranslationTransformation = Transformation & {
   __typename?: 'TranslationTransformation';
-  /** (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection */
-  annotation?: Maybe<Annotation>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   createdAt: Scalars['DateTime']['output'];
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
+  /** Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes */
+  frameRelation?: Maybe<FrameRelation>;
   id: Scalars['ID']['output'];
   /** The system this edge maps from */
   input: CoordinateSystem;
@@ -12309,8 +19585,12 @@ export type TranslationTransformation = Transformation & {
   outputAxes: Array<Scalars['String']['output']>;
   /** Provenance entries for this edge: who authored it, and every refinement since. A refinement rewrites the edge in place, so this audit trail is where the placement's earlier states live -- and counting these rows along a chain is what `CoordinateSystem.transformVersion` reports */
   provenanceEntries: Array<ProvenanceEntry>;
+  /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
+  region?: Maybe<EdgeRegion>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
+  /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
+  shapes: Array<DerivationShape>;
   /** The per-axis offsets, in the axis order of the input system */
   translation: Array<Scalars['Float']['output']>;
   /** How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world */
@@ -12325,6 +19605,56 @@ export type TranslationTransformation = Transformation & {
 /** A per-axis offset, with one entry per input axis */
 export type TranslationTransformationProvenanceEntriesArgs = {
   pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+/** Rows trashed together: restorable as one until purged. */
+export type Trash = {
+  __typename?: 'Trash';
+  /** The app it was trashed with. */
+  client?: Maybe<Client>;
+  /** How many rows of each model went with it: {'entity.Entity': 3}. */
+  contents: Scalars['JSON']['output'];
+  /** When it was trashed. */
+  createdAt: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  /** The id of the row that was trashed. */
+  rootId: Scalars['ID']['output'];
+  /** The model of the row that was trashed, as `app.Model`. */
+  rootModel: Scalars['String']['output'];
+  /** The task it was trashed under, if any. */
+  task?: Maybe<Task>;
+  /** Who trashed it. */
+  user?: Maybe<User>;
+};
+
+/** Unarchive a project: writable and listed again */
+export type UnarchiveProjectInput = {
+  id: Scalars['ID']['input'];
+};
+
+/** Make a space no longer a setup's frame */
+export type UnbindSetupFrameInput = {
+  frame: Scalars['ID']['input'];
+};
+
+/** Unbind a frame from its specimen; a main one passes to its earliest other */
+export type UnbindSpecimenFrameInput = {
+  frame: Scalars['ID']['input'];
+};
+
+/** Entities that underwent a protocol (any version of it) */
+export type UnderwentInput = {
+  /** Only events that started at or after this */
+  after?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only events that took in (an IN role) an entity matching this: a lot of a kind carrying Alexa 488 */
+  applied?: InputMaybe<EntityFilter>;
+  /** Only events that started before this (strictly) */
+  before?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Count what an entity is part of: a cell was injected because its mouse was */
+  inherited?: Scalars['Boolean']['input'];
+  /** The protocol, any version; omitted, any event */
+  protocol?: InputMaybe<Scalars['ID']['input']>;
+  role?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Input for deleting a file link by ID */
@@ -12342,10 +19672,16 @@ export type UnmappableTransformInput = {
 /** A declared NON-correspondence: the two systems are related -- one was computed from the other -- and no point of either maps to a point of the other. It has no parameters, no rank and no matrix, and no placement search will walk it, in either direction. This is what a per-object measurement table's relation to the image it was measured from looks like */
 export type UnmappableTransformation = Transformation & {
   __typename?: 'UnmappableTransformation';
-  /** (derivation edges into an annotation collection's space) The shape this data was computed along or within: the ROI a crop was cut to, the path an image was straightened along. Named with the ANNOTATION source of `derivedFrom`. A record of the act and no part of the map -- moving the shape afterwards moves nothing -- and null on every other edge, and once that shape is deleted: the edge then still says which collection */
-  annotation?: Maybe<Annotation>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   createdAt: Scalars['DateTime']['output'];
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
   creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
+  /** Who this edge keeps, from the owners of its two ends (a specimen at a time, a setup, an atlas): WITHIN one owner, MOUNTING, NORMALIZING, CROSSWALK, or ACROSS two specimens. An end with no owner (a grid, a lens) sits in the other's frame, so placements and derivations are WITHIN. Null for a key. Stored: set on save and when an end's owner changes */
+  frameRelation?: Maybe<FrameRelation>;
   id: Scalars['ID']['output'];
   /** The system this edge maps from */
   input: CoordinateSystem;
@@ -12363,8 +19699,12 @@ export type UnmappableTransformation = Transformation & {
   provenanceEntries: Array<ProvenanceEntry>;
   /** Why the geometry does not survive, if the author said. Purely descriptive: the kind is what the graph acts on, and an absent reason does not make the edge any less of a statement */
   reason?: Maybe<Scalars['String']['output']>;
+  /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
+  region?: Maybe<EdgeRegion>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
+  /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
+  shapes: Array<DerivationShape>;
   /** How much this map is actually known: VALIDATED for a map the server derived (or one someone checked), INFERRED for numbers read from metadata, MANUAL for an authored registration, UNKNOWN for one its author marked as a guess. A layer's validity is the weakest edge on its path to world */
   validity: PlacementValidity;
   /** (derivation edges) What the operation this edge records did to the *values*, orthogonal to `kind`: IDENTICAL (a crop -- statistics transfer), TRANSFORMED (a deconvolution -- same quantity, new numbers), CATEGORIZED (a threshold -- values became labels, and a bootstrapped scene renders the data as a label map). Null when unstated, and never present on a registration -- values do not cross a claim between spaces */
@@ -12377,6 +19717,11 @@ export type UnmappableTransformation = Transformation & {
 /** A declared NON-correspondence: the two systems are related -- one was computed from the other -- and no point of either maps to a point of the other. It has no parameters, no rank and no matrix, and no placement search will walk it, in either direction. This is what a per-object measurement table's relation to the image it was measured from looks like */
 export type UnmappableTransformationProvenanceEntriesArgs = {
   pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+/** Input for taking a part out of the one it was merged into */
+export type UnmergePartInput = {
+  id: Scalars['ID']['input'];
 };
 
 /** Unstructured metadata attached to a file. */
@@ -12427,11 +19772,40 @@ export type UpdateAnnotationInput = {
   vectors?: InputMaybe<Array<Scalars['ThreeDVector']['input']>>;
 };
 
+/** Retune how an annotation layer is drawn. A patch: an omitted field keeps its value, an explicit `null` on `activeColorBy` draws no colouring */
+export type UpdateAnnotationLayerInput = {
+  /** Which entry of `colorBys` is drawn. `null` draws none; omit to leave the choice alone. A new, shorter `colorBys` that loses the active entry draws none */
+  activeColorBy?: InputMaybe<Scalars['Int']['input']>;
+  /** Layer-level blend mode */
+  blending?: InputMaybe<Blending>;
+  /** Replaces the published picker wholesale. Pass `[]` to remove every colouring */
+  colorBys?: InputMaybe<Array<LabelColorByInput>>;
+  /** The ID of the annotation layer to update */
+  id: Scalars['ID']['input'];
+  /** Layer alpha, from 0 (transparent) to 1 (opaque) */
+  opacity?: InputMaybe<Scalars['Float']['input']>;
+  /** Explicit z-index for back-to-front compositing */
+  order?: InputMaybe<Scalars['Int']['input']>;
+  /** Whether the layer participates in compositing */
+  visible?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
 /** Input for renaming or redescribing a dataset. These two fields are the whole of what is editable: the arrays, the axes and the coordinate systems built from them are fixed at creation, and a recomputation is a new dataset */
 export type UpdateArrayDatasetInput = {
   description?: InputMaybe<Scalars['String']['input']>;
   id: Scalars['ID']['input'];
   name?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Rename or redescribe an atlas, or say which species it maps */
+export type UpdateAtlasInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+  source?: InputMaybe<Scalars['String']['input']>;
+  /** The kind of specimen it maps; null clears it */
+  species?: InputMaybe<Scalars['ID']['input']>;
+  version?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Input for renaming, re-describing or re-laying-out a chart. Its world is not editable: a chart over another space is another chart */
@@ -12444,6 +19818,7 @@ export type UpdateChartInput = {
 
 /** Input for restyling a chart layer of any kind: view state only. What a layer reads -- its lens and its columns -- is changed by its kind's own update (updateTraceChartLayer, updateSeriesChartLayer, updatePointsChartLayer, updateDistributionChartLayer); where its data sits along the chart's axis is the graph's, changed by editing the registration */
 export type UpdateChartLayerInput = {
+  autoscale?: InputMaybe<Scalars['Boolean']['input']>;
   color?: InputMaybe<Array<Scalars['Float']['input']>>;
   id: Scalars['ID']['input'];
   lineWidth?: InputMaybe<Scalars['Float']['input']>;
@@ -12453,7 +19828,15 @@ export type UpdateChartLayerInput = {
   name?: InputMaybe<Scalars['String']['input']>;
   opacity?: InputMaybe<Scalars['Float']['input']>;
   order?: InputMaybe<Scalars['Int']['input']>;
+  valueMax?: InputMaybe<Scalars['Float']['input']>;
+  valueMin?: InputMaybe<Scalars['Float']['input']>;
   visible?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** A new body for one's own comment */
+export type UpdateCommentInput = {
+  descendants: Scalars['KursivLike']['input'];
+  id: Scalars['ID']['input'];
 };
 
 /** Input for renaming a shared coordinate system, anchoring its clock or giving it a reference. Shared spaces only: every other system is named by the container that owns it */
@@ -12480,6 +19863,62 @@ export type UpdateDistributionChartLayerInput = {
   order?: InputMaybe<Scalars['Int']['input']>;
   valueColumn?: InputMaybe<Scalars['String']['input']>;
   visible?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** Rename an entity, set its frame or attributes (its expiry, what it bears of its own: the columns its kind marks). What it is part of is said once, with `setPartOf` */
+export type UpdateEntityInput = {
+  /** Values to set, merged into what it has; a null removes one */
+  attributes?: InputMaybe<Scalars['JSON']['input']>;
+  frame?: InputMaybe<Scalars['ID']['input']>;
+  id: Scalars['ID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Relabel, redescribe or recategorize a kind. Its key is fixed */
+export type UpdateEntityKindInput = {
+  /** What its entities record; replaces the list. A column left out is archived, its values kept; one declared again is restored. A held value keeps its key's type, unit and choice */
+  attributes?: InputMaybe<Array<ParameterInput>>;
+  /** What it does, for every one or each its own (then marking a column); replaces the list, null clears. A fluorophore channels or reagents rely on keeps fluorescing. Taking away one that is each its own leaves its column and values */
+  behaviours?: InputMaybe<Array<BehaviourInput>>;
+  category?: InputMaybe<KindCategory>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  /** Its entries in public databases (PubChem, UniProt, FPbase, Antibody Registry); replaces the list, null clears */
+  identifiers?: InputMaybe<Array<KindIdentifierInput>>;
+  label?: InputMaybe<Scalars['String']['input']>;
+  /** Its structure as SMILES, for a small molecule: DAPI is 'C1=CC(=CC=C1C2=CC3=C(N2)C=C(C=C3)C(=N)N)C(=N)N'; null clears */
+  smiles?: InputMaybe<Scalars['String']['input']>;
+  /** What it is drawn as: a LOGO blok in BSX (`<Blok kind="agent" context="logo">`); null clears */
+  symbol?: InputMaybe<Scalars['String']['input']>;
+  /** Words it is filed under (`antibody`, `virus`); replaces the list */
+  tags?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
+/** Edit an event: what it leaves out stays, null clears; `participants` replaces the list; a measurement's data stays filed under it */
+export type UpdateEventInput = {
+  end?: InputMaybe<Scalars['DateTime']['input']>;
+  id: Scalars['ID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+  note?: InputMaybe<Scalars['String']['input']>;
+  parameters?: InputMaybe<Scalars['JSON']['input']>;
+  participants?: InputMaybe<Array<ParticipantInput>>;
+  /** The plan it did, linked afterwards: an uploaded measurement that was planned */
+  plan?: InputMaybe<Scalars['ID']['input']>;
+  /** (MEASUREMENT) another recipe, followed as it is today; null, none */
+  protocol?: InputMaybe<Scalars['ID']['input']>;
+  /** The revision you read: refused if someone edited it since */
+  revision?: InputMaybe<Scalars['Int']['input']>;
+  /** The machine it happened on; null, none. A measurement's must be its data's */
+  setup?: InputMaybe<Scalars['ID']['input']>;
+  start?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
+/** Input for renaming a file. The name is the whole of what is editable: the bytes are the store's, and a different file is a new upload */
+export type UpdateFileInput = {
+  /** The ID of the file to rename */
+  id: Scalars['ID']['input'];
+  /** The new name */
+  name: Scalars['String']['input'];
 };
 
 /** Retune how a fixture layer is drawn. A patch: an omitted field keeps its value, and an explicit `null` for `materialColor` returns to the model's own materials. The model and the scene are not editable */
@@ -12517,6 +19956,12 @@ export type UpdateGridLayerInput = {
   opacity?: InputMaybe<Scalars['Float']['input']>;
   order?: InputMaybe<Scalars['Int']['input']>;
   visible?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** Input for naming an instrument. The name is a label: the instrument's ref and optics stay */
+export type UpdateInstrumentInput = {
+  id: Scalars['ID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Update an intensity layer's render settings. Every field is a patch: what is not sent keeps its current value */
@@ -12635,6 +20080,22 @@ export type UpdatePhasorLayerInput = {
   visible?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
+/** Edit an open plan: what it leaves out stays; moving it moves the plans after it */
+export type UpdatePlannedEventInput = {
+  /** Follow another plan from now on; null, follow nothing */
+  afterPlan?: InputMaybe<Scalars['ID']['input']>;
+  assignee?: InputMaybe<Scalars['ID']['input']>;
+  end?: InputMaybe<Scalars['DateTime']['input']>;
+  id: Scalars['ID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+  note?: InputMaybe<Scalars['String']['input']>;
+  offsetDays?: InputMaybe<Scalars['Float']['input']>;
+  parameters?: InputMaybe<Scalars['JSON']['input']>;
+  participants?: InputMaybe<Array<PlannedParticipantInput>>;
+  setup?: InputMaybe<Scalars['ID']['input']>;
+  start?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
 /** Retune a point layer after creation -- above all, switch or republish its colour picker */
 export type UpdatePointLayerInput = {
   activeColorBy?: InputMaybe<Scalars['Int']['input']>;
@@ -12652,6 +20113,7 @@ export type UpdatePointLayerInput = {
 
 /** Retune a points layer: plot other columns, or another table lens' rows, or change how they are drawn */
 export type UpdatePointsChartLayerInput = {
+  autoscale?: InputMaybe<Scalars['Boolean']['input']>;
   clearZColumn?: Scalars['Boolean']['input'];
   color?: InputMaybe<Array<Scalars['Float']['input']>>;
   id: Scalars['ID']['input'];
@@ -12663,10 +20125,42 @@ export type UpdatePointsChartLayerInput = {
   name?: InputMaybe<Scalars['String']['input']>;
   opacity?: InputMaybe<Scalars['Float']['input']>;
   order?: InputMaybe<Scalars['Int']['input']>;
+  valueMax?: InputMaybe<Scalars['Float']['input']>;
+  valueMin?: InputMaybe<Scalars['Float']['input']>;
   visible?: InputMaybe<Scalars['Boolean']['input']>;
   xColumn?: InputMaybe<Scalars['String']['input']>;
   yColumn?: InputMaybe<Scalars['String']['input']>;
   zColumn?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Rename or redescribe a project */
+export type UpdateProjectInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Edit a protocol: the save is its next version; recorded events keep the version they followed */
+export type UpdateProtocolInput = {
+  action?: InputMaybe<Scalars['String']['input']>;
+  change?: InputMaybe<Scalars['String']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  document?: InputMaybe<Scalars['KursivLike']['input']>;
+  id: Scalars['ID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+  parameters?: InputMaybe<Array<ParameterInput>>;
+  roles?: InputMaybe<Array<RoleInput>>;
+  symbol?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Relabel a relation type or change what it may point to (curators) */
+export type UpdateRelationTypeInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  /** Null: it reads the same both ways */
+  inverseLabel?: InputMaybe<Scalars['String']['input']>;
+  label?: InputMaybe<Scalars['String']['input']>;
+  targets?: InputMaybe<Array<Scalars['ID']['input']>>;
 };
 
 /** Update an RGB layer's render settings. Every field is a patch: what is not sent keeps its current value */
@@ -12692,8 +20186,17 @@ export type UpdateSceneInput = {
   preferredView?: InputMaybe<PreferredView>;
 };
 
+/** Edit a schedule; plans made from it stay as they are */
+export type UpdateScheduleTemplateInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+  steps?: InputMaybe<Array<ScheduleStepInput>>;
+};
+
 /** Retune a series: read another value column, or another table lens, against the chart's axis */
 export type UpdateSeriesChartLayerInput = {
+  autoscale?: InputMaybe<Scalars['Boolean']['input']>;
   color?: InputMaybe<Array<Scalars['Float']['input']>>;
   id: Scalars['ID']['input'];
   lens?: InputMaybe<Scalars['ID']['input']>;
@@ -12705,13 +20208,41 @@ export type UpdateSeriesChartLayerInput = {
   opacity?: InputMaybe<Scalars['Float']['input']>;
   order?: InputMaybe<Scalars['Int']['input']>;
   valueColumn?: InputMaybe<Scalars['String']['input']>;
+  valueMax?: InputMaybe<Scalars['Float']['input']>;
+  valueMin?: InputMaybe<Scalars['Float']['input']>;
   visible?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** Input for renaming or describing a setup. Unset fields stay */
+export type UpdateSetupInput = {
+  category?: InputMaybe<Scalars['String']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Input for renaming or redescribing a sparse dataset */
 export type UpdateSparseDatasetInput = {
   description?: InputMaybe<Scalars['String']['input']>;
   id: Scalars['ID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Rename a storage, or change its layout or conditions. A new layout must keep every slot something sits in; null takes the layout away when nothing sits in a slot */
+export type UpdateStorageInput = {
+  conditions?: InputMaybe<StorageConditionsInput>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  layout?: InputMaybe<StorageLayoutInput>;
+  name?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** Change a storage type; the storages made from it keep what they copied. A field left out stays, a `layout` or `conditions` given as null is taken away */
+export type UpdateStorageTypeInput = {
+  conditions?: InputMaybe<StorageConditionsInput>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  layout?: InputMaybe<StorageLayoutInput>;
   name?: InputMaybe<Scalars['String']['input']>;
 };
 
@@ -12724,6 +20255,7 @@ export type UpdateTableDatasetInput = {
 
 /** Retune a trace: draw another array lens along the chart's axis, or change how it is drawn */
 export type UpdateTraceChartLayerInput = {
+  autoscale?: InputMaybe<Scalars['Boolean']['input']>;
   color?: InputMaybe<Array<Scalars['Float']['input']>>;
   id: Scalars['ID']['input'];
   lens?: InputMaybe<Scalars['ID']['input']>;
@@ -12734,6 +20266,8 @@ export type UpdateTraceChartLayerInput = {
   name?: InputMaybe<Scalars['String']['input']>;
   opacity?: InputMaybe<Scalars['Float']['input']>;
   order?: InputMaybe<Scalars['Int']['input']>;
+  valueMax?: InputMaybe<Scalars['Float']['input']>;
+  valueMin?: InputMaybe<Scalars['Float']['input']>;
   visible?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
@@ -12746,6 +20280,7 @@ export type UpdateTrackLayerInput = {
   lineWidth?: InputMaybe<Scalars['Float']['input']>;
   opacity?: InputMaybe<Scalars['Float']['input']>;
   order?: InputMaybe<Scalars['Int']['input']>;
+  tailWindow?: InputMaybe<Scalars['Int']['input']>;
   visible?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
@@ -12820,12 +20355,13 @@ export type ValueHistogramInput = {
   p99?: InputMaybe<Scalars['Float']['input']>;
 };
 
-/** What a derivation did to the values -- the axis the spatial kind says nothing about. A threshold is spatially IDENTITY with categorized values; a crop is value-identical. Stated on the derivation edge (one event, one row, two orthogonal statements); the algorithm and its parameters belong to task provenance, not here. */
+/** What a derivation did to the values -- the axis the spatial kind says nothing about. A threshold is spatially IDENTITY with categorized values; a crop is value-identical; a table of per-object intensities is measured. Stated on the derivation edge (one event, one row, two orthogonal statements); the algorithm and its parameters belong to task provenance, not here. */
 export enum ValueRelation {
   /** The values became labels or classes (a threshold, a segmentation): a different value domain. This is the structural signal that lets a bootstrapped scene render the data as a label map. */
   Categorized = 'CATEGORIZED',
   /** The target's numbers are the source's numbers (a crop, an axis reorder): value statistics -- histograms, contrast limits -- transfer across the edge. */
   Identical = 'IDENTICAL',
+  Measured = 'MEASURED',
   /** The same quantity with new numbers (a deconvolution, a normalization, a denoise): still an intensity, but nothing computed on the source's values transfers. */
   Transformed = 'TRANSFORMED'
 }
@@ -12860,11 +20396,19 @@ export type VectorLayer = Layer & {
   __typename?: 'VectorLayer';
   /** This layer's whole `pathToWorld` composed into one affine map -- the same path, same edges, same order, with the flagged steps inverted. Derived on read and stored nowhere, exactly as the path itself is, so refining one registration moves it. **Null when `pathToWorld` is null** and for the same two reasons; `placement` is what tells them apart. A field map on the path (a times array, a warp) gives its axes as the values of an array: they are in `fields`, not in the matrix, and the rest stays affine. It errors rather than returning null when a path exists but does not compose: a key from pixels to a table's rows places nothing, and a singular step cannot be walked backwards -- the error names the transformation that stopped it. `outputAxes` names only the destination axes the path constrains, so pass `strict: true` to be refused a partial map instead of handed one */
   asAffine?: Maybe<AffinePlacement>;
+  /** Who assigned the task it was made through, if any: who asked for it */
+  assigner?: Maybe<User>;
   blending: Blending;
   climMax?: Maybe<Scalars['Float']['output']>;
   climMin?: Maybe<Scalars['Float']['output']>;
   color?: Maybe<Array<Scalars['Int']['output']>>;
   colormap: ColorMap;
+  /** The task it was made through, if any */
+  createdThrough?: Maybe<Task>;
+  /** The user who made it */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) it was made through: its app, release and device */
+  creatorClient?: Maybe<Client>;
   glyph: VectorGlyph;
   glyphScale?: Maybe<Scalars['Float']['output']>;
   glyphStride?: Maybe<Scalars['Int']['output']>;
@@ -12883,8 +20427,12 @@ export type VectorLayer = Layer & {
   placement: PlacementState;
   /** Which geometric properties survive the whole walk from this layer's data to its scene's world: the weakest edge on its path. ISOMETRY means a distance measured in the data IS that distance in world; SIMILARITY means shapes and angles transfer and every length needs one common factor; AFFINE means only parallelism and area ratios do, so an angle or a distance read in the data means nothing in world; DIFFEOMORPHIC means nothing metric survives anywhere; NONE means there is no path at all. This is what says whether a scalar length in scene units (`pointSize`, `lineWidth`, a stroke width, a camera zoom) is well defined for this layer: it is, from SIMILARITY up. A layer placed per index reports one of its scoped routes rather than NONE; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `invariance`, this being the minimum over the whole path. `placement` says which of the reasons a NONE layer has */
   placementInvariance: TransformInvariance;
+  /** Who this layer shows against whose frame its scene's world is: the first and last owned frames on its placement path compared. WITHIN (the same specimen: its own measurement), NORMALIZING (into an atlas), ACROSS (another specimen). UNKNOWN through a frame no one owns. Null without a path. With `placementInvariance`: a length is the specimen's own only WITHIN and from SIMILARITY up */
+  placementRelation?: Maybe<FrameRelation>;
   /** How much this layer's placement is actually known: the weakest edge on its path to world. UNKNOWN while the path rests on an edge a client marked as guessed, and when there is no path at all; MANUAL once someone authored the registration; VALIDATED once it was checked, and by construction when the path is empty -- data in its own space is placed exactly. A layer placed per index reports one of its scoped routes rather than UNKNOWN; pass `at` for that coordinate's exact answer. Derived, never stored -- and distinct from a single edge's `validity`: this is the minimum over the whole path */
   placementValidity: PlacementValidity;
+  /** (CONDITIONAL layers) The regions this layer is placed through, one per region-bounded edge, each with the map that holds inside it. A slide whose sections each have their own plane is drawn once per region, clipped to it. Empty for a layer with one placement */
+  regionPlacements: Array<RegionPlacement>;
   scene: Scene;
   /** The lens axis whose positions are the vector components: the DISPLACEMENT value axis. Derived from the axis types on every read and stored nowhere, so two layers over one field cannot disagree about it. Component ORDER follows the spatial axes' array order -- position i displaces along the i-th spatial axis, slowest-varying first, so the last component displaces along x. Stated here because a standalone layer has no FIELD edge to name the order per-edge, and a renderer and a writer silently disagreeing about it draws every arrow transposed */
   vectorAxis: Scalars['String']['output'];
@@ -12896,30 +20444,35 @@ export type VectorLayer = Layer & {
 export type VectorLayerAsAffineArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
   strict?: Scalars['Boolean']['input'];
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A vector-valued lens -- an optical flow, a deformation field, an orientation map -- drawn as glyphs sampled from the grid. The sixth lens-backed kind, and the value domain is what earns it one, for LabelLayer's reason: the lens carries a DISPLACEMENT axis whose positions are the components of a per-point offset, so the axis is read as geometry, and none of the intensity vocabulary (a channel, a gamma, a projection) survives that. Which axis holds the components is derived (`vectorAxis`), never stored -- a per-layer copy could disagree with the axes themselves. What the layer carries is honestly view state: a glyph style, a sampling stride, a magnitude scale and a magnitude colormap window, and two layers over one field may disagree about all of it -- a coarse overview beside a dense inset. */
 export type VectorLayerPathToWorldArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A vector-valued lens -- an optical flow, a deformation field, an orientation map -- drawn as glyphs sampled from the grid. The sixth lens-backed kind, and the value domain is what earns it one, for LabelLayer's reason: the lens carries a DISPLACEMENT axis whose positions are the components of a per-point offset, so the axis is read as geometry, and none of the intensity vocabulary (a channel, a gamma, a projection) survives that. Which axis holds the components is derived (`vectorAxis`), never stored -- a per-layer copy could disagree with the axes themselves. What the layer carries is honestly view state: a glyph style, a sampling stride, a magnitude scale and a magnitude colormap window, and two layers over one field may disagree about all of it -- a coarse overview beside a dense inset. */
 export type VectorLayerPlacementArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A vector-valued lens -- an optical flow, a deformation field, an orientation map -- drawn as glyphs sampled from the grid. The sixth lens-backed kind, and the value domain is what earns it one, for LabelLayer's reason: the lens carries a DISPLACEMENT axis whose positions are the components of a per-point offset, so the axis is read as geometry, and none of the intensity vocabulary (a channel, a gamma, a projection) survives that. Which axis holds the components is derived (`vectorAxis`), never stored -- a per-layer copy could disagree with the axes themselves. What the layer carries is honestly view state: a glyph style, a sampling stride, a magnitude scale and a magnitude colormap window, and two layers over one field may disagree about all of it -- a coarse overview beside a dense inset. */
 export type VectorLayerPlacementInvarianceArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 
 /** A vector-valued lens -- an optical flow, a deformation field, an orientation map -- drawn as glyphs sampled from the grid. The sixth lens-backed kind, and the value domain is what earns it one, for LabelLayer's reason: the lens carries a DISPLACEMENT axis whose positions are the components of a per-point offset, so the axis is read as geometry, and none of the intensity vocabulary (a channel, a gamma, a projection) survives that. Which axis holds the components is derived (`vectorAxis`), never stored -- a per-layer copy could disagree with the axes themselves. What the layer carries is honestly view state: a glyph style, a sampling stride, a magnitude scale and a magnitude colormap window, and two layers over one field may disagree about all of it -- a coarse overview beside a dense inset. */
 export type VectorLayerPlacementValidityArgs = {
   at?: InputMaybe<Array<CoordinateInput>>;
+  within?: InputMaybe<Array<RegionInput>>;
 };
 
 /** A composition: something that draws data through lenses, names it by id and owns none of it. A **scene** shows *where* -- every screen axis is an axis of its world, data is placed there by the graph's edges, and values are drawn as appearance (colour, size). A **chart** shows *how much* -- values are drawn as position, and at most one axis is drawn from its world: an AXIS chart draws its one axis (intensity against `t`), a VALUES chart draws its rows at the values of their columns (nuclei at `area` against `volume`), its world saying whose rows. Only what every kind has is here -- the layers differ per kind, so select them on the concrete type */
@@ -12931,6 +20484,34 @@ export type Visualization = {
   /** The space this visualization is laid out over: a scene's place, an AXIS chart's one axis, a VALUES chart's rows (a table's space, not drawn). Never owned by it: several can share the space, it outlives each of them, and deleting one never deletes it */
   worldCoordinateSystem: CoordinateSystem;
 };
+
+/** The composition a space is shown as: a CHART along its one metric, unit-carrying axis, a GRID of two enumerating axes, a SCENE of any other space with a time or space axis */
+export enum VisualizationKind {
+  Chart = 'CHART',
+  Grid = 'GRID',
+  Scene = 'SCENE'
+}
+
+/** One space a lens could be shown in, and what it would be shown as there: its own space or one it is registered into. The same rule `autoVisualize` follows, read without making anything */
+export type VisualizationOption = {
+  __typename?: 'VisualizationOption';
+  /** Whether `autoVisualize` takes this space when it is given the lens and no `world`. At most one option is chosen */
+  chosen: Scalars['Boolean']['output'];
+  /** What the lens would be shown as in this space; null when nothing can be shown there, and `reason` says why */
+  kind?: Maybe<VisualizationKind>;
+  /** Whether this is the lens' own space */
+  own: Scalars['Boolean']['output'];
+  /** Why nothing can be shown in this space, in prose; null when something can */
+  reason?: Maybe<Scalars['String']['output']>;
+  /** The space: the lens' own, or one it is registered into */
+  world: CoordinateSystem;
+};
+
+/** What an atlas volume is: TEMPLATE (to register against) or ANNOTATION (structure indices) */
+export enum VolumeRole {
+  Annotation = 'ANNOTATION',
+  Template = 'TEMPLATE'
+}
 
 /** A lens' voxel size in one physical space it reaches with the edges: one of the first spaces on its way whose axes all carry units, by the best route there. Several can be reached and they can disagree -- an imported pixel size and a later calibration -- so each is listed, and exactly one is `canonical`: the best by the ranking placements use (the weakest `validity` on the route, highest first; then fewest hops; then the oldest edges). So a MANUAL calibration outranks the INFERRED one a converter read from the file, and a VALIDATED one outranks both. Nothing about it is stored: the edges decide */
 export type VoxelSize = {
@@ -12954,7 +20535,10 @@ export type VoxelSize = {
 /** A retarder: a fraction of a wave, at an angle */
 export type WaveplateElement = OpticalElement & {
   __typename?: 'WaveplateElement';
-  angleDeg?: Maybe<Scalars['Float']['output']>;
+  /** What the element looks like: a kulisse model by content (`sha256:<hex>`), matched against `KulisseStore.ref`. It may name a model not uploaded yet; `Instrument.assets` holds those that are */
+  asset?: Maybe<Scalars['String']['output']>;
+  /** Where the model's frame sits in the element's. The model's coordinates are glTF metres */
+  assetPose?: Maybe<Pose3D>;
   designWavelength?: Maybe<Scalars['Length']['output']>;
   id: Scalars['ID']['output'];
   /** Element kind */
@@ -12963,9 +20547,11 @@ export type WaveplateElement = OpticalElement & {
   label: Scalars['String']['output'];
   manufacturer?: Maybe<Scalars['String']['output']>;
   model?: Maybe<Scalars['String']['output']>;
+  /** The part it is, as its converter keyed it; `Instrument.parts` holds the parts */
+  partKey?: Maybe<Scalars['String']['output']>;
   /** List of ports on the element */
   ports: Array<LightPort>;
-  /** 3D pose of the element */
+  /** Where the element sits in the light path's frame. Where both ends of an edge are posed, the poses win over its `pathLength` */
   pose?: Maybe<Pose3D>;
   retardance?: Maybe<Scalars['Float']['output']>;
   serialNumber?: Maybe<Scalars['String']['output']>;
@@ -12973,13 +20559,15 @@ export type WaveplateElement = OpticalElement & {
 
 /** The fields a WAVEPLATE element reads. Published for codegen; the wire type is the flat OpticalElementInput */
 export type WaveplateElementInput = {
-  angleDeg?: InputMaybe<Scalars['Float']['input']>;
+  asset?: InputMaybe<Scalars['String']['input']>;
+  assetPose?: InputMaybe<Pose3DInput>;
   designWavelength?: InputMaybe<Scalars['Length']['input']>;
-  id?: InputMaybe<Scalars['ID']['input']>;
+  id: Scalars['ID']['input'];
   kind?: ElementKind;
   label: Scalars['String']['input'];
   manufacturer?: InputMaybe<Scalars['String']['input']>;
   model?: InputMaybe<Scalars['String']['input']>;
+  partKey?: InputMaybe<Scalars['String']['input']>;
   ports?: InputMaybe<Array<LightPortInput>>;
   pose?: InputMaybe<Pose3DInput>;
   retardance?: InputMaybe<Scalars['Float']['input']>;
@@ -13002,6 +20590,23 @@ export type WindowInput = {
   axis: Scalars['String']['input'];
   max?: InputMaybe<Scalars['Float']['input']>;
   min?: InputMaybe<Scalars['Float']['input']>;
+};
+
+/** What sharing a workflow put in a collaboration here (or, tried, would put in) */
+export type WorkflowShare = {
+  __typename?: 'WorkflowShare';
+  /** Put in, with what each needs to be seen */
+  added: Array<SharedObject>;
+  /** The collaboration's key */
+  collaboration: Scalars['ID']['output'];
+  /** How many parts came along with their whole, without being put in themselves */
+  covered: Scalars['Int']['output'];
+  /** Whether nothing was written */
+  dryRun: Scalars['Boolean']['output'];
+  /** Left out: parts of something made before the workflow and not shared */
+  skipped: Array<SkippedObject>;
+  /** Structures here that cannot say what created their objects: not looked at */
+  unknown: Array<Scalars['String']['output']>;
 };
 
 /** Temporary S3 credentials for reading a Zarr store. */
@@ -13037,12 +20642,18 @@ export type ZarrStore = {
   /** The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this */
   maxBytes?: Maybe<Scalars['ByteCount']['output']>;
   path: Scalars['String']['output'];
+  /** The tier its bytes are in now; differs from `tier` while a move is pending */
+  placedTier: StorageTier;
   shape: Array<Scalars['Int']['output']>;
   /** Shard (outer storage object) shape for zarr v3 sharding_indexed arrays; null when unsharded. Shards exist to cut object count — readers should still treat `chunks` as the brick unit. */
   shards?: Maybe<Array<Scalars['Int']['output']>>;
   /** How many bytes this store actually holds, measured when its upload was finished. Null while unfinished, or for stores written before this was recorded */
   sizeBytes?: Maybe<Scalars['ByteCount']['output']>;
   storageTransformers?: Maybe<Scalars['JSON']['output']>;
+  /** Until when a thawed copy of archived bytes is readable */
+  thawedUntil?: Maybe<Scalars['DateTime']['output']>;
+  /** The tier this store should be in */
+  tier: StorageTier;
   version?: Maybe<Scalars['String']['output']>;
 };
 
@@ -13057,6 +20668,7 @@ export type ZarrUploadGrant = {
   maxBytes: Scalars['ByteCount']['output'];
   originalFileName?: Maybe<Scalars['String']['output']>;
   path: Scalars['String']['output'];
+  region: Scalars['String']['output'];
   secretKey: Scalars['String']['output'];
   sessionToken: Scalars['String']['output'];
   status: Scalars['String']['output'];
@@ -13065,7 +20677,7 @@ export type ZarrUploadGrant = {
   uploadFileName: Scalars['String']['output'];
 };
 
-export type _Entity = AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | Client | Column | CoordinateAnchor | CoordinateSystem | DataArray | DerivationConflict | DistributionChartLayer | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | LightPath | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | Metric | MetricTarget | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | PhasorCalibration | PhasorHistogram | PhasorLayer | PointLayer | PointsChartLayer | PositionLabel | RgbLayer | RotationTransformation | ScaleTransformation | Scene | SceneSnapshot | SequenceTransformation | SeriesChartLayer | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore;
+export type _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore;
 
 export type _Service = {
   __typename?: '_Service';
@@ -13106,9 +20718,9 @@ export type BlokSceneLayerFragment = BlokSceneLayer_AnnotationLayer_Fragment | B
 
 export type BlokSceneFragment = { __typename?: 'Scene', id: string, name: string, worldCoordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, layers: Array<{ __typename: 'AnnotationLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, order: number, annotationCollection: { __typename?: 'AnnotationCollection', id: string, name: string } } | { __typename: 'FixtureLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, order: number } | { __typename: 'ImageLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, order: number, arrayLens: { __typename?: 'ArrayLens', id: string, label: string, dataset: { __typename?: 'ArrayDataset', id: string } } } | { __typename: 'IntensityLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, order: number, arrayLens: { __typename?: 'ArrayLens', id: string, label: string, dataset: { __typename?: 'ArrayDataset', id: string } } } | { __typename: 'LabelLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, order: number, arrayLens: { __typename?: 'ArrayLens', id: string, label: string, dataset: { __typename?: 'ArrayDataset', id: string } } } | { __typename: 'MeshLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, order: number } | { __typename: 'NetworkLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, order: number } | { __typename: 'PhasorLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, order: number, arrayLens: { __typename?: 'ArrayLens', id: string, label: string, dataset: { __typename?: 'ArrayDataset', id: string } } } | { __typename: 'PointLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, order: number } | { __typename: 'RgbLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, order: number, arrayLens: { __typename?: 'ArrayLens', id: string, label: string, dataset: { __typename?: 'ArrayDataset', id: string } } } | { __typename: 'TrackLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, order: number } | { __typename: 'VectorLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, order: number }>, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null };
 
-export type BlokAnnotationFragment = { __typename?: 'Annotation', id: any, name: string, kind: AnnotationKind };
+export type BlokAnnotationFragment = { __typename?: 'Annotation', id: string, name: string, kind: AnnotationKind };
 
-export type BlokAnnotationCollectionFragment = { __typename?: 'AnnotationCollection', id: string, name: string, annotations: Array<{ __typename?: 'Annotation', id: any, name: string, kind: AnnotationKind }> };
+export type BlokAnnotationCollectionFragment = { __typename?: 'AnnotationCollection', id: string, name: string, annotations: Array<{ __typename?: 'Annotation', id: string, name: string, kind: AnnotationKind }> };
 
 export type BlokTableColumnFragment = { __typename?: 'Column', id: string, name: string, longName?: string | null, description?: string | null, dtype: string, role: ColumnRole, unit?: any | null, axisType?: AxisType | null, order: number };
 
@@ -13202,9 +20814,9 @@ export type ListChartFragment = { __typename?: 'Chart', id: string, name: string
 
 export type DetailChartFragment = { __typename?: 'Chart', id: string, name: string, description?: string | null, createdAt: string, worldCoordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, layers: Array<{ __typename: 'AnnotationChartLayer', id: string, name?: string | null } | { __typename: 'DistributionChartLayer', id: string, name?: string | null } | { __typename: 'PointsChartLayer', id: string, name?: string | null } | { __typename: 'SeriesChartLayer', id: string, name?: string | null } | { __typename: 'TraceChartLayer', id: string, name?: string | null }>, axis?: { __typename?: 'Axis', id: string, order: number, name: string, type: AxisType, unit?: any | null, longName?: string | null } | null };
 
-export type ListAnnotationFragment = { __typename?: 'Annotation', id: any, name: string, kind: AnnotationKind, coordinates: Array<{ __typename?: 'Coordinate', name: string, value: number }>, collection: { __typename?: 'AnnotationCollection', id: string, name: string, scene?: { __typename?: 'Scene', id: string, name: string } | null } };
+export type ListAnnotationFragment = { __typename?: 'Annotation', id: string, name: string, kind: AnnotationKind, coordinates: Array<{ __typename?: 'Coordinate', name: string, value: number }>, collection: { __typename?: 'AnnotationCollection', id: string, name: string, scene?: { __typename?: 'Scene', id: string, name: string } | null } };
 
-export type DetailAnnotationFragment = { __typename?: 'Annotation', description?: string | null, strokeColor?: Array<number> | null, fillColor?: Array<number> | null, filled: boolean, id: any, name: string, kind: AnnotationKind, intrinsicBbox?: { __typename?: 'BoundingBox', min: Array<number>, max: Array<number> } | null, collection: { __typename?: 'AnnotationCollection', description?: string | null, id: string, name: string, scene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null }, coordinates: Array<{ __typename?: 'Coordinate', name: string, value: number }> };
+export type DetailAnnotationFragment = { __typename?: 'Annotation', description?: string | null, strokeColor?: Array<number> | null, fillColor?: Array<number> | null, filled: boolean, id: string, name: string, kind: AnnotationKind, intrinsicBbox?: { __typename?: 'BoundingBox', min: Array<number>, max: Array<number> } | null, collection: { __typename?: 'AnnotationCollection', description?: string | null, id: string, name: string, scene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null }, coordinates: Array<{ __typename?: 'Coordinate', name: string, value: number }> };
 
 export type ListSceneFragment = { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null };
 
@@ -13219,6 +20831,40 @@ export type GeneralMediaAccessGrantFragment = { __typename?: 'GeneralMediaAccess
 export type BigFileAccessGrantFragment = { __typename?: 'BigFileAccessGrant', accessKey: string, secretKey: string, sessionToken: string, expiresIn: number, path: string, key: string, bucket: string };
 
 export type BigFileUploadGrantFragment = { __typename?: 'BigFileUploadGrant', accessKey: string, secretKey: string, sessionToken: string, expiresIn: number, region: string, maxBytes: number, bucket: string, key: string, store: string };
+
+export type GeneralZarrAccessGrantFragment = { __typename?: 'GeneralZarrAccessGrant', accessKey: string, secretKey: string, sessionToken: string, expiresIn: number, region: string, bucket: string };
+
+export type ViewerStoreFragment = { __typename?: 'ZarrStore', id: string, key: string, dtype?: string | null };
+
+export type ViewerLensFragment = { __typename?: 'ArrayLens', id: string, name?: string | null, shape: Array<number>, axisNames: Array<string>, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, axes: Array<{ __typename?: 'Axis', name: string, type: AxisType }> }, slices: Array<{ __typename?: 'Slice', axis: string, start?: number | null, stop?: number | null, step?: number | null }>, activeAnchors: Array<{ __typename?: 'CoordinateAnchor', id: string, valueHistogram?: { __typename?: 'ValueHistogram', id: string, min?: number | null, max?: number | null } | null }>, dataset: { __typename?: 'ArrayDataset', id: string, axisNames: Array<string>, shape: Array<number>, dataArrays: Array<{ __typename?: 'DataArray', id: string, level: number, shape: Array<number>, chunkShape: Array<number>, coordinateSystem?: { __typename?: 'CoordinateSystem', id: string } | null, relativeScale?: Array<{ __typename?: 'AxisScaleFactor', axis: string, factor: number }> | null, store: { __typename?: 'ZarrStore', id: string, key: string, dtype?: string | null } }> } };
+
+type ViewerLayer_AnnotationLayer_Fragment = { __typename: 'AnnotationLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null };
+
+type ViewerLayer_FixtureLayer_Fragment = { __typename: 'FixtureLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null };
+
+type ViewerLayer_ImageLayer_Fragment = { __typename: 'ImageLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null };
+
+type ViewerLayer_IntensityLayer_Fragment = { __typename: 'IntensityLayer', color?: Array<number> | null, climMin?: number | null, climMax?: number | null, gamma?: number | null, id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, intensityColormap: ColorMap, lens: { __typename?: 'ArrayLens', id: string, name?: string | null, shape: Array<number>, axisNames: Array<string>, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, axes: Array<{ __typename?: 'Axis', name: string, type: AxisType }> }, slices: Array<{ __typename?: 'Slice', axis: string, start?: number | null, stop?: number | null, step?: number | null }>, activeAnchors: Array<{ __typename?: 'CoordinateAnchor', id: string, valueHistogram?: { __typename?: 'ValueHistogram', id: string, min?: number | null, max?: number | null } | null }>, dataset: { __typename?: 'ArrayDataset', id: string, axisNames: Array<string>, shape: Array<number>, dataArrays: Array<{ __typename?: 'DataArray', id: string, level: number, shape: Array<number>, chunkShape: Array<number>, coordinateSystem?: { __typename?: 'CoordinateSystem', id: string } | null, relativeScale?: Array<{ __typename?: 'AxisScaleFactor', axis: string, factor: number }> | null, store: { __typename?: 'ZarrStore', id: string, key: string, dtype?: string | null } }> } }, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null };
+
+type ViewerLayer_LabelLayer_Fragment = { __typename: 'LabelLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null };
+
+type ViewerLayer_MeshLayer_Fragment = { __typename: 'MeshLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null };
+
+type ViewerLayer_NetworkLayer_Fragment = { __typename: 'NetworkLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null };
+
+type ViewerLayer_PhasorLayer_Fragment = { __typename: 'PhasorLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null };
+
+type ViewerLayer_PointLayer_Fragment = { __typename: 'PointLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null };
+
+type ViewerLayer_RgbLayer_Fragment = { __typename: 'RgbLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null };
+
+type ViewerLayer_TrackLayer_Fragment = { __typename: 'TrackLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null };
+
+type ViewerLayer_VectorLayer_Fragment = { __typename: 'VectorLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null };
+
+export type ViewerLayerFragment = ViewerLayer_AnnotationLayer_Fragment | ViewerLayer_FixtureLayer_Fragment | ViewerLayer_ImageLayer_Fragment | ViewerLayer_IntensityLayer_Fragment | ViewerLayer_LabelLayer_Fragment | ViewerLayer_MeshLayer_Fragment | ViewerLayer_NetworkLayer_Fragment | ViewerLayer_PhasorLayer_Fragment | ViewerLayer_PointLayer_Fragment | ViewerLayer_RgbLayer_Fragment | ViewerLayer_TrackLayer_Fragment | ViewerLayer_VectorLayer_Fragment;
+
+export type ViewerSceneFragment = { __typename?: 'Scene', id: string, name: string, backgroundColor?: Array<number> | null, worldCoordinateSystem: { __typename?: 'CoordinateSystem', id: string, axes: Array<{ __typename?: 'Axis', name: string, type: AxisType }> }, layers: Array<{ __typename: 'AnnotationLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'FixtureLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'ImageLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'IntensityLayer', color?: Array<number> | null, climMin?: number | null, climMax?: number | null, gamma?: number | null, id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, intensityColormap: ColorMap, lens: { __typename?: 'ArrayLens', id: string, name?: string | null, shape: Array<number>, axisNames: Array<string>, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, axes: Array<{ __typename?: 'Axis', name: string, type: AxisType }> }, slices: Array<{ __typename?: 'Slice', axis: string, start?: number | null, stop?: number | null, step?: number | null }>, activeAnchors: Array<{ __typename?: 'CoordinateAnchor', id: string, valueHistogram?: { __typename?: 'ValueHistogram', id: string, min?: number | null, max?: number | null } | null }>, dataset: { __typename?: 'ArrayDataset', id: string, axisNames: Array<string>, shape: Array<number>, dataArrays: Array<{ __typename?: 'DataArray', id: string, level: number, shape: Array<number>, chunkShape: Array<number>, coordinateSystem?: { __typename?: 'CoordinateSystem', id: string } | null, relativeScale?: Array<{ __typename?: 'AxisScaleFactor', axis: string, factor: number }> | null, store: { __typename?: 'ZarrStore', id: string, key: string, dtype?: string | null } }> } }, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'LabelLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'MeshLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'NetworkLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'PhasorLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'PointLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'RgbLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'TrackLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'VectorLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null }> };
 
 export type RequestBigfileUploadMutationVariables = Exact<{
   input: RequestBigFileUploadInput;
@@ -13250,6 +20896,13 @@ export type RequestGeneralMediaAccessMutationVariables = Exact<{
 
 export type RequestGeneralMediaAccessMutation = { __typename?: 'Mutation', requestGeneralMediaAccess: { __typename?: 'GeneralMediaAccessGrant', accessKey: string, secretKey: string, sessionToken: string, expiresIn: number, region: string, bucket: string } };
 
+export type RequestGeneralZarrAccessMutationVariables = Exact<{
+  input: RequestGeneralZarrAccessInput;
+}>;
+
+
+export type RequestGeneralZarrAccessMutation = { __typename?: 'Mutation', requestGeneralZarrAccess: { __typename?: 'GeneralZarrAccessGrant', accessKey: string, secretKey: string, sessionToken: string, expiresIn: number, region: string, bucket: string } };
+
 export type GetBlokSceneQueryVariables = Exact<{
   id: Scalars['ID']['input'];
 }>;
@@ -13263,7 +20916,7 @@ export type GetBlokAnnotationCollectionQueryVariables = Exact<{
 }>;
 
 
-export type GetBlokAnnotationCollectionQuery = { __typename?: 'Query', annotationCollection: { __typename?: 'AnnotationCollection', id: string, name: string, annotations: Array<{ __typename?: 'Annotation', id: any, name: string, kind: AnnotationKind }> } };
+export type GetBlokAnnotationCollectionQuery = { __typename?: 'Query', annotationCollection: { __typename?: 'AnnotationCollection', id: string, name: string, annotations: Array<{ __typename?: 'Annotation', id: string, name: string, kind: AnnotationKind }> } };
 
 export type GetBlokTableQueryVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -13307,7 +20960,7 @@ export type ChildrenQueryVariables = Exact<{
 }>;
 
 
-export type ChildrenQuery = { __typename?: 'Query', children: Array<{ __typename: 'AnnotationCollection' } | { __typename: 'ArrayDataset', id: string, name: string, description?: string | null, axisNames: Array<string>, shape: Array<number>, multiscale: boolean, spec: Array<ArrayDatasetSpec>, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null, fullLens?: { __typename?: 'ArrayLens', id: string } | null } | { __typename: 'File', id: string, name: string, size?: number | null, contentType?: string | null } | { __typename: 'Fixture' } | { __typename: 'Folder', id: string, name: string, description?: string | null, isDefault: boolean } | { __typename: 'MeshCollection' } | { __typename: 'TableDataset', id: string, name: string, description?: string | null, axisNames: Array<string> }> };
+export type ChildrenQuery = { __typename?: 'Query', children: Array<{ __typename: 'AnnotationCollection' } | { __typename: 'ArrayDataset', id: string, name: string, description?: string | null, axisNames: Array<string>, shape: Array<number>, multiscale: boolean, spec: Array<ArrayDatasetSpec>, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null, fullLens?: { __typename?: 'ArrayLens', id: string } | null } | { __typename: 'File', id: string, name: string, size?: number | null, contentType?: string | null } | { __typename: 'Fixture' } | { __typename: 'Folder', id: string, name: string, description?: string | null, isDefault: boolean } | { __typename: 'MeshCollection' } | { __typename: 'NetworkCollection' } | { __typename: 'SparseDataset' } | { __typename: 'TableDataset', id: string, name: string, description?: string | null, axisNames: Array<string> }> };
 
 export type GetFileQueryVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -13349,7 +21002,14 @@ export type GetAnnotationQueryVariables = Exact<{
 }>;
 
 
-export type GetAnnotationQuery = { __typename?: 'Query', annotation: { __typename?: 'Annotation', description?: string | null, strokeColor?: Array<number> | null, fillColor?: Array<number> | null, filled: boolean, id: any, name: string, kind: AnnotationKind, intrinsicBbox?: { __typename?: 'BoundingBox', min: Array<number>, max: Array<number> } | null, collection: { __typename?: 'AnnotationCollection', description?: string | null, id: string, name: string, scene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null }, coordinates: Array<{ __typename?: 'Coordinate', name: string, value: number }> } };
+export type GetAnnotationQuery = { __typename?: 'Query', annotation: { __typename?: 'Annotation', description?: string | null, strokeColor?: Array<number> | null, fillColor?: Array<number> | null, filled: boolean, id: string, name: string, kind: AnnotationKind, intrinsicBbox?: { __typename?: 'BoundingBox', min: Array<number>, max: Array<number> } | null, collection: { __typename?: 'AnnotationCollection', description?: string | null, id: string, name: string, scene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null }, coordinates: Array<{ __typename?: 'Coordinate', name: string, value: number }> } };
+
+export type GetViewerSceneQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type GetViewerSceneQuery = { __typename?: 'Query', scene: { __typename?: 'Scene', id: string, name: string, backgroundColor?: Array<number> | null, worldCoordinateSystem: { __typename?: 'CoordinateSystem', id: string, axes: Array<{ __typename?: 'Axis', name: string, type: AxisType }> }, layers: Array<{ __typename: 'AnnotationLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'FixtureLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'ImageLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'IntensityLayer', color?: Array<number> | null, climMin?: number | null, climMax?: number | null, gamma?: number | null, id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, intensityColormap: ColorMap, lens: { __typename?: 'ArrayLens', id: string, name?: string | null, shape: Array<number>, axisNames: Array<string>, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, axes: Array<{ __typename?: 'Axis', name: string, type: AxisType }> }, slices: Array<{ __typename?: 'Slice', axis: string, start?: number | null, stop?: number | null, step?: number | null }>, activeAnchors: Array<{ __typename?: 'CoordinateAnchor', id: string, valueHistogram?: { __typename?: 'ValueHistogram', id: string, min?: number | null, max?: number | null } | null }>, dataset: { __typename?: 'ArrayDataset', id: string, axisNames: Array<string>, shape: Array<number>, dataArrays: Array<{ __typename?: 'DataArray', id: string, level: number, shape: Array<number>, chunkShape: Array<number>, coordinateSystem?: { __typename?: 'CoordinateSystem', id: string } | null, relativeScale?: Array<{ __typename?: 'AxisScaleFactor', axis: string, factor: number }> | null, store: { __typename?: 'ZarrStore', id: string, key: string, dtype?: string | null } }> } }, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'LabelLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'MeshLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'NetworkLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'PhasorLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'PointLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'RgbLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'TrackLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null } | { __typename: 'VectorLayer', id: string, kind: LayerKind, name?: string | null, visible: boolean, opacity: number, order: number, blending: Blending, pathToWorld?: Array<{ __typename?: 'PlacementStep', inverted: boolean, transformation: { __typename?: 'AffineTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ByDimensionTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'IdentityTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'MapAxisTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'RotationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'ScaleTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'SequenceTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'TranslationTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } | { __typename?: 'UnmappableTransformation', id: string, input: { __typename?: 'CoordinateSystem', id: string }, output: { __typename?: 'CoordinateSystem', id: string } } }> | null, asAffine?: { __typename?: 'AffinePlacement', matrix: Array<Array<number>>, inputAxes: Array<string>, outputAxes: Array<string>, total: boolean } | null }> } };
 
 export type MikroHomeQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -13434,7 +21094,7 @@ export type GetAnnotationsQueryVariables = Exact<{
 }>;
 
 
-export type GetAnnotationsQuery = { __typename?: 'Query', annotations: Array<{ __typename?: 'Annotation', id: any, name: string, kind: AnnotationKind, coordinates: Array<{ __typename?: 'Coordinate', name: string, value: number }>, collection: { __typename?: 'AnnotationCollection', id: string, name: string, scene?: { __typename?: 'Scene', id: string, name: string } | null } }> };
+export type GetAnnotationsQuery = { __typename?: 'Query', annotations: Array<{ __typename?: 'Annotation', id: string, name: string, kind: AnnotationKind, coordinates: Array<{ __typename?: 'Coordinate', name: string, value: number }>, collection: { __typename?: 'AnnotationCollection', id: string, name: string, scene?: { __typename?: 'Scene', id: string, name: string } | null } }> };
 
 export const MediaStoreFragmentDoc = gql`
     fragment MediaStore on MediaStore {
@@ -13932,6 +21592,130 @@ export const BigFileUploadGrantFragmentDoc = gql`
   store
 }
     `;
+export const GeneralZarrAccessGrantFragmentDoc = gql`
+    fragment GeneralZarrAccessGrant on GeneralZarrAccessGrant {
+  accessKey
+  secretKey
+  sessionToken
+  expiresIn
+  region
+  bucket
+}
+    `;
+export const ViewerStoreFragmentDoc = gql`
+    fragment ViewerStore on ZarrStore {
+  id
+  key
+  dtype
+}
+    `;
+export const ViewerLensFragmentDoc = gql`
+    fragment ViewerLens on ArrayLens {
+  id
+  name
+  shape
+  axisNames
+  coordinateSystem {
+    id
+    axes {
+      name
+      type
+    }
+  }
+  slices {
+    axis
+    start
+    stop
+    step
+  }
+  activeAnchors {
+    id
+    valueHistogram {
+      id
+      min
+      max
+    }
+  }
+  dataset {
+    id
+    axisNames
+    shape
+    dataArrays {
+      id
+      level
+      shape
+      chunkShape
+      coordinateSystem {
+        id
+      }
+      relativeScale {
+        axis
+        factor
+      }
+      store {
+        ...ViewerStore
+      }
+    }
+  }
+}
+    ${ViewerStoreFragmentDoc}`;
+export const ViewerLayerFragmentDoc = gql`
+    fragment ViewerLayer on Layer {
+  __typename
+  id
+  kind
+  name
+  visible
+  opacity
+  order
+  blending
+  pathToWorld {
+    inverted
+    transformation {
+      id
+      input {
+        id
+      }
+      output {
+        id
+      }
+    }
+  }
+  asAffine {
+    matrix
+    inputAxes
+    outputAxes
+    total
+  }
+  ... on IntensityLayer {
+    lens {
+      ...ViewerLens
+    }
+    intensityColormap: colormap
+    color
+    climMin
+    climMax
+    gamma
+  }
+}
+    ${ViewerLensFragmentDoc}`;
+export const ViewerSceneFragmentDoc = gql`
+    fragment ViewerScene on Scene {
+  id
+  name
+  backgroundColor
+  worldCoordinateSystem {
+    id
+    axes {
+      name
+      type
+    }
+  }
+  layers {
+    ...ViewerLayer
+  }
+}
+    ${ViewerLayerFragmentDoc}`;
 export const RequestBigfileUploadDocument = gql`
     mutation RequestBigfileUpload($input: RequestBigFileUploadInput!) {
   requestBigfileUpload(input: $input) {
@@ -14066,6 +21850,39 @@ export function useRequestGeneralMediaAccessMutation(baseOptions?: ApolloReactHo
 export type RequestGeneralMediaAccessMutationHookResult = ReturnType<typeof useRequestGeneralMediaAccessMutation>;
 export type RequestGeneralMediaAccessMutationResult = Apollo.MutationResult<RequestGeneralMediaAccessMutation>;
 export type RequestGeneralMediaAccessMutationOptions = Apollo.BaseMutationOptions<RequestGeneralMediaAccessMutation, RequestGeneralMediaAccessMutationVariables>;
+export const RequestGeneralZarrAccessDocument = gql`
+    mutation RequestGeneralZarrAccess($input: RequestGeneralZarrAccessInput!) {
+  requestGeneralZarrAccess(input: $input) {
+    ...GeneralZarrAccessGrant
+  }
+}
+    ${GeneralZarrAccessGrantFragmentDoc}`;
+export type RequestGeneralZarrAccessMutationFn = Apollo.MutationFunction<RequestGeneralZarrAccessMutation, RequestGeneralZarrAccessMutationVariables>;
+
+/**
+ * __useRequestGeneralZarrAccessMutation__
+ *
+ * To run a mutation, you first call `useRequestGeneralZarrAccessMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useRequestGeneralZarrAccessMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [requestGeneralZarrAccessMutation, { data, loading, error }] = useRequestGeneralZarrAccessMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useRequestGeneralZarrAccessMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<RequestGeneralZarrAccessMutation, RequestGeneralZarrAccessMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<RequestGeneralZarrAccessMutation, RequestGeneralZarrAccessMutationVariables>(RequestGeneralZarrAccessDocument, options);
+      }
+export type RequestGeneralZarrAccessMutationHookResult = ReturnType<typeof useRequestGeneralZarrAccessMutation>;
+export type RequestGeneralZarrAccessMutationResult = Apollo.MutationResult<RequestGeneralZarrAccessMutation>;
+export type RequestGeneralZarrAccessMutationOptions = Apollo.BaseMutationOptions<RequestGeneralZarrAccessMutation, RequestGeneralZarrAccessMutationVariables>;
 export const GetBlokSceneDocument = gql`
     query GetBlokScene($id: ID!) {
   scene(id: $id) {
@@ -14579,6 +22396,41 @@ export function useGetAnnotationLazyQuery(baseOptions?: ApolloReactHooks.LazyQue
 export type GetAnnotationQueryHookResult = ReturnType<typeof useGetAnnotationQuery>;
 export type GetAnnotationLazyQueryHookResult = ReturnType<typeof useGetAnnotationLazyQuery>;
 export type GetAnnotationQueryResult = Apollo.QueryResult<GetAnnotationQuery, GetAnnotationQueryVariables>;
+export const GetViewerSceneDocument = gql`
+    query GetViewerScene($id: ID!) {
+  scene(id: $id) {
+    ...ViewerScene
+  }
+}
+    ${ViewerSceneFragmentDoc}`;
+
+/**
+ * __useGetViewerSceneQuery__
+ *
+ * To run a query within a React component, call `useGetViewerSceneQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetViewerSceneQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetViewerSceneQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useGetViewerSceneQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetViewerSceneQuery, GetViewerSceneQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetViewerSceneQuery, GetViewerSceneQueryVariables>(GetViewerSceneDocument, options);
+      }
+export function useGetViewerSceneLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetViewerSceneQuery, GetViewerSceneQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetViewerSceneQuery, GetViewerSceneQueryVariables>(GetViewerSceneDocument, options);
+        }
+export type GetViewerSceneQueryHookResult = ReturnType<typeof useGetViewerSceneQuery>;
+export type GetViewerSceneLazyQueryHookResult = ReturnType<typeof useGetViewerSceneLazyQuery>;
+export type GetViewerSceneQueryResult = Apollo.QueryResult<GetViewerSceneQuery, GetViewerSceneQueryVariables>;
 export const MikroHomeDocument = gql`
     query MikroHome {
   lenses(

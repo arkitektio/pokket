@@ -71,3 +71,9 @@ query GetAnnotation($id: ID!) {
     ...DetailAnnotation
   }
 }
+
+query GetViewerScene($id: ID!) {
+  scene(id: $id) {
+    ...ViewerScene
+  }
+}

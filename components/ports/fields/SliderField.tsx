@@ -12,7 +12,7 @@ const THUMB = 26;
  * A number picked by dragging, for a port whose widget gives a range. Pure
  * JS: a native slider would be a new native module, and new binaries.
  */
-function Slider({ value, min, max, step, onChange }: { value: number | null; min: number; max: number; step: number; onChange: (value: number) => void }) {
+export function Slider({ value, min, max, step, onChange }: { value: number | null; min: number; max: number; step: number; onChange: (value: number) => void }) {
   const track = React.useRef<ViewInstance>(null);
   // Where the track is on the screen, measured when a drag starts: touches report screen positions.
   const frame = React.useRef({ x: 0, width: 1 });
