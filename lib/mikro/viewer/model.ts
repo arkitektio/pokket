@@ -41,15 +41,19 @@ export type Paint =
   | {kind: 'ramp'; lo: number | null; hi: number | null; gamma: number | null; colormap: ColorMap | null; color: number[] | null; invert: boolean}
   /** Three channels of one axis as red, green, blue, through one window. */
   | {kind: 'rgb'; channel: number; indices: [number, number, number]; lo: number | null; hi: number | null; gains: [number, number, number]}
-  /** Object ids hashed to hues, the background clear. */
-  | {kind: 'label'; seed: number; background: number};
+  /** Object ids hashed to hues, the background clear; `outline` voxels wide at object boundaries, or filled at 0. */
+  | {kind: 'label'; seed: number; background: number; outline: number};
 
 export type ViewerLayer = {
   /** Unique per drawn layer: an image layer's channels are `<layer>:<n>`. */
   id: string;
+  /** The scene layer it is drawn for. */
+  source: string;
   name: string;
   order: number;
   opacity: number;
+  /** What `opacity` is besides the scene layer's own: a channel's or a mask's dimmer. */
+  dim: number;
   blending: Blending;
   /** The dataset's axis names; the indices below point into them. */
   axisNames: string[];
@@ -112,10 +116,10 @@ export type SceneModel = {
   layers: ViewerLayer[];
   annotations: ViewerAnnotations[];
   meshes: ViewerMesh[];
-  /** Layers not drawn, and why. */
-  skipped: {name: string; why: string}[];
+  /** Layers not drawn, and why (by scene layer id). */
+  skipped: {id: string; name: string; why: string}[];
   /** Drawn, but not all of it: what was left out. */
-  partial: {name: string; what: string}[];
+  partial: {id: string; name: string; what: string}[];
 };
 
 /** The single-channel lenses image layers name, by id (`GetViewerChannelLenses`). */
@@ -155,7 +159,7 @@ export const worldAxesOf = (scene: ViewerSceneFragment): WorldAxes | null => {
 };
 
 type Placed = Pick<Intensity, 'asAffine' | 'pathToWorld'> & {lens: ViewerLensFragment};
-type Base = Pick<ViewerLayer, 'id' | 'name' | 'order' | 'opacity' | 'blending'>;
+type Base = Pick<ViewerLayer, 'id' | 'source' | 'name' | 'order' | 'opacity' | 'dim' | 'blending'>;
 type Frame = Omit<ViewerLayer, keyof Base | 'paint'>;
 
 const pathStart = (layer: Placed): string | undefined => {
@@ -259,9 +263,11 @@ const frameOf = (layer: Placed, scene: ViewerSceneFragment, pinned: readonly Sli
 
 const baseOf = (layer: ViewerLayerFragment, name: string, suffix = ''): Base => ({
   id: layer.id + suffix,
+  source: layer.id,
   name,
   order: layer.order,
   opacity: layer.opacity,
+  dim: 1,
   blending: layer.blending,
 });
 
@@ -323,6 +329,7 @@ const imageLayers = (layer: Image, scene: ViewerSceneFragment, channels: Channel
     layers.push({
       ...baseOf(layer, `${name} · ${node.label ?? channel?.name ?? `channel ${n + 1}`}`, `:${n}`),
       opacity: layer.opacity * (transfer.opacity ?? 1),
+      dim: transfer.opacity ?? 1,
       blending,
       ...frame,
       paint: {
@@ -338,7 +345,7 @@ const imageLayers = (layer: Image, scene: ViewerSceneFragment, channels: Channel
     });
   }
   if (!layers.length) return 'none of its channels could be read';
-  return {layers, partial: [...dropped].map(what => ({name, what}))};
+  return {layers, partial: [...dropped].map(what => ({id: layer.id, name, what}))};
 };
 
 const rgbLayers = (layer: Rgb, scene: ViewerSceneFragment): Out | string => {
@@ -371,18 +378,23 @@ const labelLayers = (layer: Label, scene: ViewerSceneFragment): Out | string => 
   const render = layer.labelRender;
   const name = layer.name ?? layer.lens.name ?? 'Labels';
   const partial: Out['partial'] = [];
-  if (render?.activeColorBy != null) partial.push({name, what: 'table colours (ids are hashed to hues)'});
-  if (render?.contour) partial.push({name, what: 'contours (masks are filled)'});
+  if (render?.activeColorBy != null) partial.push({id: layer.id, name, what: 'table colours (ids are hashed to hues)'});
   return {
     layers: [
       {
         ...baseOf(layer, name),
         // Two dimmers, as orkestrator: the layer's and the mask's own.
         opacity: layer.opacity * (render?.opacity ?? 1),
+        dim: render?.opacity ?? 1,
         // A mask is laid over what is under it, whatever the layer's blending says.
         blending: Blending.Normal,
         ...frame,
-        paint: {kind: 'label', seed: render?.seed ?? 0, background: render?.background ?? 0},
+        paint: {
+          kind: 'label',
+          seed: render?.seed ?? 0,
+          background: render?.background ?? 0,
+          outline: render?.contour ? Math.max(1, Math.round(render.contourWidth ?? 1)) : 0,
+        },
       },
     ],
     partial,
@@ -437,7 +449,7 @@ const normalizeMesh = (layer: Mesh, scene: ViewerSceneFragment): Out & {mesh?: V
   const name = layer.name ?? 'Meshes';
   return {
     layers: [],
-    partial: layer.clip.length ? [{name, what: 'its lens window (the whole collection is cut)'}] : [],
+    partial: layer.clip.length ? [{id: layer.id, name, what: 'its lens window (the whole collection is cut)'}] : [],
     mesh: {
       id: layer.id,
       name,
@@ -470,7 +482,6 @@ export const sceneModel = (scene: ViewerSceneFragment, channels: ChannelLenses =
   const skipped: SceneModel['skipped'] = [];
   const partial: SceneModel['partial'] = [];
   for (const layer of [...scene.layers].sort((p, q) => p.order - q.order)) {
-    if (!layer.visible) continue;
     const name = layer.name ?? layer.kind.toLowerCase();
     let out: Out | string;
     switch (layer.__typename) {
@@ -494,15 +505,15 @@ export const sceneModel = (scene: ViewerSceneFragment, channels: ChannelLenses =
       }
       case 'AnnotationLayer': {
         const normalized = normalizeAnnotations(layer, scene);
-        if (typeof normalized === 'string') skipped.push({name, why: normalized});
+        if (typeof normalized === 'string') skipped.push({id: layer.id, name, why: normalized});
         else annotations.push(normalized);
         continue;
       }
       default:
-        skipped.push({name, why: 'the phone draws image, intensity, RGB, label, mesh and annotation layers'});
+        skipped.push({id: layer.id, name, why: 'the phone draws image, intensity, RGB, label, mesh and annotation layers'});
         continue;
     }
-    if (typeof out === 'string') skipped.push({name, why: out});
+    if (typeof out === 'string') skipped.push({id: layer.id, name, why: out});
     else {
       layers.push(...out.layers);
       partial.push(...out.partial);

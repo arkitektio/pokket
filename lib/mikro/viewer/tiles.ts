@@ -107,14 +107,32 @@ const colorRgb = (chunk: Chunk, dims: Dims, indices: number[], lo: number, hi: n
   return out;
 };
 
-const colorLabel = (chunk: Chunk, dims: Dims, seed: number, background: number): Uint32Array => {
-  const out = new Uint32Array(chunk.shape[dims.x] * chunk.shape[dims.y]);
+/**
+ * Ids hashed to hues. With `outline` (texels), only texels within that many of
+ * another id along x or y are kept: the boundaries, as orkestrator's contour.
+ * A tile edge counts as the same id, so seams draw no line.
+ */
+const colorLabel = (chunk: Chunk, dims: Dims, seed: number, background: number, outline: number): Uint32Array => {
+  const [w, h, sx, sy] = [chunk.shape[dims.x], chunk.shape[dims.y], chunk.stride[dims.x], chunk.stride[dims.y]];
+  const out = new Uint32Array(w * h);
   const value = reader(chunk.data);
+  const edge = (texel: number, offset: number, id: number) => {
+    const x = texel % w;
+    const y = (texel - x) / w;
+    for (let k = 1; k <= outline; k++) {
+      if (x >= k && value(offset - k * sx) !== id) return true;
+      if (x + k < w && value(offset + k * sx) !== id) return true;
+      if (y >= k && value(offset - k * sy) !== id) return true;
+      if (y + k < h && value(offset + k * sy) !== id) return true;
+    }
+    return false;
+  };
   // Ids repeat across a mask: hash each once.
   const colours = new Map<number, number>();
   eachTexel(chunk, dims, (texel, offset) => {
     const id = value(offset);
     if (id === background) return; // stays 0: clear
+    if (outline && !edge(texel, offset, id)) return;
     let rgba = colours.get(id);
     if (rgba === undefined) {
       rgba = labelRgba(id, seed);
@@ -123,6 +141,12 @@ const colorLabel = (chunk: Chunk, dims: Dims, seed: number, background: number):
     out[texel] = rgba;
   });
   return out;
+};
+
+/** A tile's cache key: its place, and how it is coloured where that can change. */
+const keyOf = (spec: TileSpec) => {
+  const {paint} = spec.layer;
+  return paint.kind === 'label' && paint.outline ? `${spec.key}#o${paint.outline}` : spec.key;
 };
 
 /** Level-0 voxel rect of a tile. */
@@ -174,13 +198,13 @@ export class TileStage {
       for (const target of visible) {
         const chain = fallbacks(target, position);
         const coarsest = chain[chain.length - 1];
-        if (coarsest && !overview.some(tile => tile.key === coarsest.key)) overview.push(coarsest);
-        if (this.tiles.get(target.key)?.state === 'ready') {
-          draws.push({key: target.key, target, source: target});
+        if (coarsest && !overview.some(tile => keyOf(tile) === keyOf(coarsest))) overview.push(coarsest);
+        if (this.tiles.get(keyOf(target))?.state === 'ready') {
+          draws.push({key: keyOf(target), target, source: target});
           continue;
         }
-        const source = chain.find(tile => this.tiles.get(tile.key)?.state === 'ready');
-        if (source) draws.push({key: `${target.key}<${source.key}`, target, source});
+        const source = chain.find(tile => this.tiles.get(keyOf(tile))?.state === 'ready');
+        if (source) draws.push({key: `${keyOf(target)}<${keyOf(source)}`, target, source});
       }
     }
     // Layers take turns, so every channel starts arriving at once; the overview comes first.
@@ -208,10 +232,15 @@ export class TileStage {
     this.drawn = new Set<string>();
     for (const draw of draws) {
       keep.add(draw.key);
-      this.drawn.add(draw.source.key);
-      const tile = this.tiles.get(draw.source.key)!;
+      this.drawn.add(keyOf(draw.source));
+      const tile = this.tiles.get(keyOf(draw.source))!;
       tile.used = now;
-      if (!this.meshes.has(draw.key)) {
+      const kept = this.meshes.get(draw.key);
+      if (kept) {
+        // A look's opacity changes without a new tile.
+        (kept.material as THREE.MeshBasicMaterial).opacity = draw.target.layer.opacity;
+        kept.renderOrder = layers.indexOf(draw.target.layer);
+      } else {
         const mesh = this.mesh(draw, tile.texture!, layers.indexOf(draw.target.layer));
         this.meshes.set(draw.key, mesh);
         this.group.add(mesh);
@@ -274,7 +303,7 @@ export class TileStage {
 
   private pump() {
     while (!this.disposed && this.inFlight < CONCURRENCY) {
-      const next = this.wanted.find(spec => !this.tiles.has(spec.key));
+      const next = this.wanted.find(spec => !this.tiles.has(keyOf(spec)));
       if (!next) return;
       void this.load(next);
     }
@@ -302,7 +331,7 @@ export class TileStage {
 
   private async load(spec: TileSpec) {
     const tile: Tile = {state: 'loading', bytes: 0, used: Date.now()};
-    this.tiles.set(spec.key, tile);
+    this.tiles.set(keyOf(spec), tile);
     this.inFlight += 1;
     try {
       const array = await openArray(spec.level.storeKey, this.client, this.datalayer);
@@ -312,7 +341,11 @@ export class TileStage {
       const {paint} = layer;
       const dims = dimsOf(spec);
       let texels: Uint32Array;
-      if (paint.kind === 'label') texels = colorLabel(chunk, dims, paint.seed, paint.background);
+      if (paint.kind === 'label') {
+        // Outline width is in level-0 voxels; a coarser level draws it at least a texel wide.
+        const outline = paint.outline ? Math.max(1, Math.round(paint.outline / spec.level.fx)) : 0;
+        texels = colorLabel(chunk, dims, paint.seed, paint.background, outline);
+      }
       else {
         const [lo, hi] = this.range(layer, paint.lo, paint.hi, array.dtype, chunk);
         texels =
@@ -351,7 +384,7 @@ export class TileStage {
   /** Drop the least recently drawn tiles nothing shows, down to the budget. */
   private evict() {
     if (this.bytes <= BUDGET_BYTES) return;
-    const wanted = new Set(this.wanted.map(spec => spec.key));
+    const wanted = new Set(this.wanted.map(keyOf));
     const idle = [...this.tiles.entries()]
       .filter(([key, tile]) => tile.state === 'ready' && !this.drawn.has(key) && !wanted.has(key))
       .sort((p, q) => p[1].used - q[1].used);

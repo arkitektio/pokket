@@ -1,0 +1,24 @@
+# Add a derived thing to a scene as a layer, on top.
+mutation AddLabelLayer($input: CreateLabelLayerInput!) {
+  createLabelLayer(input: $input) {
+    id
+  }
+}
+
+mutation AddIntensityLayer($input: CreateIntensityLayerInput!) {
+  createIntensityLayer(input: $input) {
+    id
+  }
+}
+
+mutation AddMeshLayer($input: CreateMeshLayerInput!) {
+  createMeshLayer(input: $input) {
+    id
+  }
+}
+
+mutation AddAnnotationLayer($input: CreateAnnotationLayerInput!) {
+  createAnnotationLayer(input: $input) {
+    id
+  }
+}

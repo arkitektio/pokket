@@ -317,6 +317,12 @@ export class MeshStage {
     this.built = '';
   }
 
+  /** A look from the viewer's sheet: shown or not, and how opaque. */
+  setLook(visible: boolean, opacity: number) {
+    this.group.visible = visible;
+    this.material.opacity = opacity;
+  }
+
   dispose() {
     this.disposed = true;
     this.clear();

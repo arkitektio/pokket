@@ -1,0 +1,53 @@
+# What was made from what a scene draws (orkestrator's ↓ derived), as one walk.
+query GetSceneDerived($starts: [LineageRootInput!]!) {
+  descendants(starts: $starts, down: 3) {
+    root
+    nodes {
+      key
+      kind
+      id
+      name
+      depth
+      parent
+    }
+  }
+}
+
+# The whole lens each derived thing opens on.
+query GetSceneDerivedLenses($datasets: [ID!]!, $meshes: [ID!]!, $annotations: [ID!]!) {
+  arrayDatasets(filters: { ids: $datasets }, pagination: { limit: 100 }) {
+    id
+    fullLens {
+      id
+    }
+  }
+  meshCollections(filters: { ids: $meshes }, pagination: { limit: 100 }) {
+    id
+    fullLens {
+      id
+    }
+  }
+  annotationCollections(filters: { ids: $annotations }, pagination: { limit: 100 }) {
+    id
+    fullLens {
+      id
+    }
+  }
+}
+
+# Which of those lenses the scene's world can show, and as what: the server's
+# gate, so a tap never asks for a layer it refuses.
+query GetPlaceableLenses($space: ID!, $ids: [ID!]!) {
+  labels: lenses(filters: { ids: $ids, placeableIn: { space: $space, asLayer: LABEL } }) {
+    id
+  }
+  intensities: lenses(filters: { ids: $ids, placeableIn: { space: $space, asLayer: INTENSITY } }) {
+    id
+  }
+  meshes: lenses(filters: { ids: $ids, placeableIn: { space: $space, asLayer: MESH } }) {
+    id
+  }
+  annotations: lenses(filters: { ids: $ids, placeableIn: { space: $space, asLayer: ANNOTATION } }) {
+    id
+  }
+}

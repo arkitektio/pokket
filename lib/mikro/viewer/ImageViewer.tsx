@@ -1,6 +1,7 @@
 import {useThree} from '@react-three/fiber';
 import * as React from 'react';
-import {View} from 'react-native';
+import {Layers} from 'lucide-react-native';
+import {Pressable, View} from 'react-native';
 import * as THREE from 'three';
 import {Slider} from '@/components/ports/fields/SliderField';
 import {Text} from '@/components/ui/text';
@@ -8,17 +9,21 @@ import {useDatalayer, type DatalayerEndpoint} from '@/lib/datalayer/useDatalayer
 import {FiberCanvas, useCameraInput} from '@/lib/gpu/FiberCanvas';
 import type {ViewerSceneFragment} from '@/lib/mikro/api/graphql';
 import {useMikroClient} from '@/lib/mikro/media/useMediaUrl';
+import {useThemeColors} from '@/lib/theme/BrandProvider';
 import {AnnotationStage, showing} from './annotations';
 import {MeshStage} from './meshes';
-import {sceneModel, worldToThree, type ChannelLenses, type SceneModel} from './model';
+import {LayerSheet} from './LayerSheet';
+import {lookedLayers, storedLooks, type Look, type Looks} from './looks';
+import {sceneModel, worldToThree, type ChannelLenses, type SceneModel, type ViewerLayer} from './model';
 import {sceneBounds, type Position} from './plan';
 import {TileStage} from './tiles';
 
 /**
  * A scene's image, intensity, RGB, label and annotation layers as one plane: drag to pan, pinch
- * to zoom, step through z and t. `compact` keeps one line of notes, for a
- * page that shows the scene above its facts; `placeholder` stands in for a
- * scene that cannot be drawn.
+ * to zoom, step through z and t, and change how each layer shows from the
+ * Layers sheet. `compact` keeps one line of notes and no sheet, for a page
+ * that shows the scene above its facts; `placeholder` stands in for a scene
+ * that cannot be drawn.
  */
 export function ImageViewer({
   scene,
@@ -33,7 +38,21 @@ export function ImageViewer({
   placeholder?: React.ReactNode;
 }) {
   const datalayer = useDatalayer();
+  const colors = useThemeColors();
   const model = React.useMemo(() => sceneModel(scene, channels), [scene, channels]);
+  // The sheet's changes, over what the scene stores (which a refetch may change).
+  const [edits, setEdits] = React.useState<ReadonlyMap<string, Partial<Look>>>(new Map());
+  const [sheet, setSheet] = React.useState(false);
+  const looks = React.useMemo<Looks>(() => {
+    const stored = storedLooks(scene);
+    return new Map([...stored].map(([id, look]) => [id, {...look, ...edits.get(id)}]));
+  }, [scene, edits]);
+  const onLook = React.useCallback(
+    (id: string, patch: Partial<Look>) => setEdits(prev => new Map(prev).set(id, {...prev.get(id), ...patch})),
+    [],
+  );
+  const shown = (id: string) => looks.get(id)?.visible !== false;
+  const layers = React.useMemo(() => lookedLayers(model.layers, looks), [model.layers, looks]);
   const [position, setPosition] = React.useState<Position>({z: 0, t: 0});
   const [failures, setFailures] = React.useState<ReadonlyMap<string, string>>(new Map());
   const [blank, setBlank] = React.useState(false);
@@ -45,8 +64,8 @@ export function ImageViewer({
 
   const drawn = [...model.layers, ...model.annotations, ...model.meshes];
   const notes = [
-    ...model.skipped.map(({name, why}) => `${name}: not drawn, ${why}.`),
-    ...model.partial.map(({name, what}) => `${name}: ${what} not drawn.`),
+    ...model.skipped.filter(entry => shown(entry.id)).map(({name, why}) => `${name}: not drawn, ${why}.`),
+    ...model.partial.filter(entry => shown(entry.id)).map(({name, what}) => `${name}: ${what} not drawn.`),
     ...drawn.filter(layer => failures.has(layer.id)).map(layer => `${layer.name}: ${failures.get(layer.id)}`),
   ];
 
@@ -66,7 +85,15 @@ export function ImageViewer({
           fallback={reason => placeholder ?? <Message text={`No 3D on this phone: ${reason}`} />}
         >
           <color attach="background" args={[background[0], background[1], background[2]]} />
-          <Plane model={model} position={position} datalayer={datalayer} onNotes={setFailures} onBlank={setBlank} />
+          <Plane
+            model={model}
+            layers={layers}
+            looks={looks}
+            position={position}
+            datalayer={datalayer}
+            onNotes={setFailures}
+            onBlank={setBlank}
+          />
         </FiberCanvas>
       )}
       <View className="gap-2 px-4 py-3">
@@ -77,7 +104,20 @@ export function ImageViewer({
             {note}
           </Text>
         ))}
+        {compact ? null : (
+          <Pressable
+            onPress={() => setSheet(true)}
+            accessibilityRole="button"
+            className="flex-row items-center justify-center gap-2 rounded-full border border-border bg-card py-2.5 active:opacity-70"
+          >
+            <Layers size={16} color={colors.foreground} />
+            <Text className="text-sm font-medium text-foreground">Layers</Text>
+          </Pressable>
+        )}
       </View>
+      {compact ? null : (
+        <LayerSheet open={sheet} onClose={() => setSheet(false)} scene={scene} model={model} looks={looks} onLook={onLook} />
+      )}
     </View>
   );
 }
@@ -103,25 +143,32 @@ type Camera = {cx: number; cy: number; zoom: number};
 
 function Plane({
   model,
+  layers,
+  looks,
   position,
   datalayer,
   onNotes,
   onBlank,
 }: {
   model: SceneModel;
+  /** The tiled layers as their looks say. */
+  layers: ViewerLayer[];
+  looks: Looks;
   position: Position;
   datalayer: DatalayerEndpoint;
   onNotes: (notes: ReadonlyMap<string, string>) => void;
   /** Tiles failed and none ever arrived. */
   onBlank: (blank: boolean) => void;
 }) {
-  const {layers, annotations, meshes} = model;
+  const {annotations, meshes} = model;
+  // Every layer, hidden ones too: the z plane shapes and meshes are cut at must not move when one is hidden.
+  const all = model.layers;
   const client = useMikroClient();
   const get = useThree(state => state.get);
   const size = useThree(state => state.size);
-  const current = React.useRef({layers, position});
+  const current = React.useRef({layers, all, position});
   React.useLayoutEffect(() => {
-    current.current = {layers, position};
+    current.current = {layers, all, position};
   });
 
   const stage = React.useMemo(() => new TileStage(client, datalayer), [client, datalayer]);
@@ -167,6 +214,15 @@ function Plane({
     };
   }, [get]);
 
+  // Shapes and meshes take a look in place: no rebuild, no refetch.
+  React.useEffect(() => {
+    for (const entry of [...shapes, ...surfaces]) {
+      const look = looks.get(entry.model.id);
+      entry.setLook(look?.visible ?? true, look?.opacity ?? entry.model.opacity);
+    }
+    get().invalidate();
+  }, [get, looks, shapes, surfaces]);
+
   const view = React.useRef<Camera | null>(null);
   const zoomRange = React.useRef<[number, number]>([1e-6, 1e6]);
 
@@ -179,10 +235,10 @@ function Plane({
     ortho.position.set(tx, ty, 100);
     ortho.zoom = v.zoom;
     ortho.updateProjectionMatrix();
-    const {layers: now, position: at} = current.current;
+    const {layers: now, all: every, position: at} = current.current;
     const sized = {...v, width: canvas.width, height: canvas.height};
     stage.update(now, sized, at);
-    const show = showing(now, at);
+    const show = showing(every, at);
     for (const entry of shapes) entry.update(show, v.zoom);
     for (const entry of surfaces) entry.update(sized, show.plane);
     invalidate();
