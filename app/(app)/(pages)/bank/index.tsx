@@ -11,7 +11,7 @@ import { useThemeColors } from '@/lib/theme/BrandProvider';
 import * as React from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { X } from 'lucide-react-native';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { usePageTitle } from '@/lib/navigation';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 const PAGE = 30;
@@ -50,7 +50,7 @@ function ViewChips({ active, onSelect }: { active: TransactionView['key']; onSel
 function BankContent() {
   const colors = useThemeColors();
   // The view and any filter are in the URL: the sidebar's links, search hits
-  // (an account, a merchant, a category) and the tab all land here.
+  // (an account, a merchant, a category) and links all land here.
   const params = useLocalSearchParams<{
     view?: string;
     account?: string;
@@ -76,7 +76,7 @@ function BankContent() {
   }, [view, params.account, params.merchant, params.category]);
   const clearScope = () =>
     router.setParams({ account: undefined, merchant: undefined, category: undefined, filterLabel: undefined });
-  useTabTitle(
+  usePageTitle(
     scope && params.filterLabel ? params.filterLabel : view.key === 'recent' ? 'Bank' : `Bank · ${view.label}`,
   );
 

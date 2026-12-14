@@ -9,7 +9,7 @@ import { Guard } from '@/lib/app/App';
 import { TransactionStatus, useGetTransactionQuery } from '@/lib/bank/api/graphql';
 import { formatDay, formatIban, toNumber, transactionTitle } from '@/lib/bank/format';
 import { useLocalSearchParams } from 'expo-router';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { ChevronRight } from 'lucide-react-native';
 import * as React from 'react';
@@ -64,7 +64,7 @@ function EditableFact({
 function TransactionContent({ id }: { id: string }) {
   const { data, loading, error } = useGetTransactionQuery({ variables: { id }, fetchPolicy: 'cache-and-network' });
   const t = data?.transaction;
-  useTabTitle(t ? transactionTitle(t) : null);
+  usePageTitle(t ? transactionTitle(t) : null);
   const [picking, setPicking] = React.useState<'category' | 'merchant' | null>(null);
 
   if (!t) {

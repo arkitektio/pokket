@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { useAlertDialog } from '@/components/ui/alert-dialog';
 import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
-import { showDetail } from '@/lib/navigation';
+import { showDetail, usePageTitle } from '@/lib/navigation';
 import { actionRoute } from '@/lib/rekuest/assign/runOrAsk';
 import { DetailTaskFragment, useDetailTaskQuery } from '@/lib/rekuest/api/graphql';
 import { callFailure, useTaskCalls, type TaskControlKind } from '@/lib/rekuest/session/calls';
@@ -23,7 +23,6 @@ import {
   liveState,
 } from '@/lib/rekuest/taskStatus';
 import { useChildTaskStream, useTaskStream } from '@/lib/rekuest/useTaskStream';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Link, useLocalSearchParams } from 'expo-router';
 import { Ban, CornerLeftUp, LucideIcon, OctagonX, Pause, Play, RotateCw } from 'lucide-react-native';
@@ -192,7 +191,7 @@ function TaskContent({ id }: { id: string }) {
     fetchPolicy: 'cache-and-network',
   });
   const task = data?.task;
-  useTabTitle(task?.action.name ?? null);
+  usePageTitle(task?.action.name ?? null);
   useTaskStream();
   useChildTaskStream(id);
 

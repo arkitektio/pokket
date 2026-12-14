@@ -25,8 +25,7 @@ import { replyerSubject } from '@/lib/alpaka/chat/replyerSubject';
 import { firstMessageAttachments, loadTalkingAbout } from '@/lib/alpaka/chat/talkingAbout';
 import type { ReplyerController } from '@/lib/alpaka/chat/useReplyer';
 import { useMeQuery } from '@/lib/lok/api/graphql';
-import { replacePage } from '@/lib/navigation';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { resetTo, usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import * as Crypto from 'expo-crypto';
 import { Stack } from 'expo-router';
@@ -60,7 +59,7 @@ export function ChatRoom({ id, replyer }: { id: string; replyer: ReplyerControll
   const { data: me } = useMeQuery({ fetchPolicy: 'cache-first' });
   const [send] = useSendMessageMutation();
   const room = data?.room;
-  useTabTitle(room?.title);
+  usePageTitle(room?.title);
 
   React.useEffect(
     () =>
@@ -264,7 +263,7 @@ export function ChatRoom({ id, replyer }: { id: string; replyer: ReplyerControll
         onClose={() => setInfo(false)}
         onDeleted={() => {
           setInfo(false);
-          replacePage('/alpaka');
+          resetTo('/alpaka');
         }}
       />
       <ActionSheet visible={!!held && heldOptions.length > 0} options={heldOptions} onClose={() => setHeld(null)} />

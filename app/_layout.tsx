@@ -8,10 +8,10 @@ import '@/lib/timeline/backgroundBackup';
 
 import { CallBar } from '@/components/calls/CallBar';
 import { DeepLinkGate } from '@/components/deeplink/DeepLinkGate';
+import { NavigationBoot } from '@/components/navigation/NavigationBoot';
 import { ShareGate } from '@/components/share/ShareGate';
 import { AlertDialogProvider } from '@/components/ui/alert-dialog';
 import { ProfileIdentitySync } from '@/components/profile/ProfileIdentitySync';
-import { TabsProvider } from '@/lib/tabs/TabsProvider';
 import { PushRegistration } from '@/lib/push/PushRegistration';
 import { TimelineSync } from '@/lib/timeline/TimelineSync';
 import { LokateBackup } from '@/lib/timeline/LokateBackup';
@@ -113,12 +113,12 @@ export default function RootLayout() {
         <BrandProvider>
           <AlertDialogProvider>
             <StatusBar style={'light'} />
-            <TabsProvider>
-              <AppLayout />
-              {/* Opens the link the app was launched with, in the organization it belongs to. */}
-              <DeepLinkGate />
-              <ShareGate />
-            </TabsProvider>
+            {/* First: its reset lands before the gates open anything. */}
+            <NavigationBoot />
+            <AppLayout />
+            {/* Opens the link the app was launched with, in the organization it belongs to. */}
+            <DeepLinkGate />
+            <ShareGate />
             <ProfileIdentitySync />
             {/* Silent, and only while push is switched on in Settings. */}
             <PushRegistration />

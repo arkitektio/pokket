@@ -2,7 +2,7 @@ import { RekuestUnavailable, TasksEmptyState, TasksLoadingState } from '@/compon
 import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
 import { Ordering, useSpacesQuery } from '@/lib/rekuest/api/graphql';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Link } from 'expo-router';
 import { Box, ChevronRight } from 'lucide-react-native';
@@ -63,7 +63,7 @@ function SpaceList() {
 }
 
 export default function SpacesScreen() {
-  useTabTitle('Spaces');
+  usePageTitle('Spaces');
   return (
     <View className="flex-1 bg-background">
       <Guard.Lok connectingFallback={<TasksLoadingState message="Connecting…" />}>

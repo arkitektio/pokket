@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { isRouteActive, labelForRoute, linkParams, MODULE_CATALOG, moduleByKey, moduleForPath as forPath, routeOf } from "../catalog";
+import { isRouteActive, linkParams, MODULE_CATALOG, moduleByKey, moduleForPath as forPath, routeOf } from "../catalog";
 import { homePageLinks, layoutModuleNav } from "../layout";
 
 const moduleForPath = (path: string) => forPath(path, MODULE_CATALOG)!;
@@ -63,10 +63,4 @@ describe("module links", () => {
     expect(routeOf("/bank", { view: "spends", merchant: "m1" })).toBe("/bank?merchant=m1&view=spends");
   });
 
-  it("labels routes from the module links", () => {
-    expect(labelForRoute("/mail?box=flagged")).toBe("Mail · Flagged");
-    expect(labelForRoute("/bank")).toBe("Bank");
-    expect(labelForRoute("/")).toBe("Home");
-    expect(labelForRoute("/mail/thread/1")).toBe("Mail");
-  });
 });

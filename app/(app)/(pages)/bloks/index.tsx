@@ -4,7 +4,7 @@ import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
 import { Ordering, useListMaterializedBloksQuery } from '@/lib/rekuest/api/graphql';
 import { BLOK_VIEWS, type BlokView, blokView, blokViewContexts } from '@/lib/rekuest/blok/views';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Search, X } from 'lucide-react-native';
@@ -151,11 +151,11 @@ function BloksContent({ view, onView }: { view: BlokView; onView: (key: BlokView
 }
 
 export default function BloksScreen() {
-  // The view is in the URL, so the tab and these chips name the same page.
+  // The view is in the URL, so links and these chips name the same page.
   const { view: key } = useLocalSearchParams<{ view?: string }>();
   const view = blokView(key);
   const setView = (next: BlokView['key']) => router.setParams({ view: next === BLOK_VIEWS[0].key ? undefined : next });
-  useTabTitle(view.key === BLOK_VIEWS[0].key ? 'Bloks' : `Bloks · ${view.label}`);
+  usePageTitle(view.key === BLOK_VIEWS[0].key ? 'Bloks' : `Bloks · ${view.label}`);
 
   return (
     <View className="flex-1 bg-background">

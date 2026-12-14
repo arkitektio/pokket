@@ -7,7 +7,7 @@ import { Guard } from '@/lib/app/App';
 import { useAssignActionQuery, useDetailTaskQuery } from '@/lib/rekuest/api/graphql';
 import { argsFor, useRememberedArgs } from '@/lib/rekuest/assign/rememberedArgs';
 import { parseOn } from '@/lib/rekuest/assign/runOrAsk';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { usePageTitle } from '@/lib/navigation';
 import { useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
@@ -19,7 +19,7 @@ function ActionContent({ id }: { id: string }) {
   const task = useDetailTaskQuery({ variables: { id: params.task ?? '' }, skip: !params.task, fetchPolicy: 'cache-first' });
   const { all, remember } = useRememberedArgs();
   const action = data?.action;
-  useTabTitle(action?.name);
+  usePageTitle(action?.name);
 
   // The form starts once: what it starts from must all be there first.
   const waiting = !action || all === null || (!!params.task && !task.data && task.loading);

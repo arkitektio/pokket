@@ -2,7 +2,7 @@ import { Text } from '@/components/ui/text';
 import { App } from '@/lib/app/App';
 import { MODULE_CATALOG, moduleForPath } from '@/lib/modules/catalog';
 import { useAvailableModules } from '@/lib/modules/useAvailableModules';
-import { showPage } from '@/lib/navigation';
+import { switchPlace } from '@/lib/navigation';
 import { useGlobalSearchParams, usePathname } from 'expo-router';
 import { DrawerContentComponentProps, useDrawerStatus } from 'expo-router/drawer';
 import * as React from 'react';
@@ -12,13 +12,12 @@ import { ModuleGrid } from './ModuleGrid';
 import { ModuleLinks } from './ModuleLinks';
 import { SearchPill } from './SearchPill';
 import { SidebarFooter } from './SidebarFooter';
-import { TabStrip } from './TabStrip';
 
 const hasLinks = (module: { navLinks: { home?: boolean }[] }) => module.navLinks.some((link) => !link.home);
 
 /**
  * The sidebar, top to bottom as orkestrator's rail: search first (the way
- * to anything), the module icons, the chosen module's links, the tabs, and
+ * to anything), the module icons, the chosen module's links, and
  * the organization at the foot. Swiped in from the left edge, or opened from
  * the organization badge in every page's header.
  */
@@ -46,7 +45,7 @@ export function Sidebar({ navigation }: DrawerContentComponentProps) {
   // Navigate first: the page starts mounting while the drawer slides shut,
   // instead of after.
   const go = (route: string) => {
-    showPage(route);
+    switchPlace(route);
     close();
   };
 
@@ -82,7 +81,6 @@ export function Sidebar({ navigation }: DrawerContentComponentProps) {
           </View>
         ) : null}
 
-        <TabStrip onDone={close} />
       </ScrollView>
 
       <SidebarFooter onSettings={() => go('/settings')} />

@@ -2,25 +2,23 @@ import { RunOnButton } from '@/components/actions/RunOnButton';
 import { TalkAboutButton } from '@/components/alpaka/TalkAboutButton';
 import { CallAboutButton } from '@/components/calls/CallAboutButton';
 import { ExitGuard } from '@/components/navigation/ExitGuard';
-import { BackButton, MenuButton, SearchButton, ShareButton } from '@/components/navigation/HeaderButtons';
+import { BackButton, CloseButton, MenuButton, SearchButton, ShareButton } from '@/components/navigation/HeaderButtons';
 import { routeOf } from '@/lib/modules/catalog';
 import { setPageOnShow } from '@/lib/navigation';
-import { useSyncActiveTabRoute } from '@/lib/tabs/TabsProvider';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import type { DrawerNavigationProp } from 'expo-router/drawer';
 import * as React from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 type ParamList = Record<string, object | undefined>;
 
-/** Keeps the active tab on the page on show. Its own component, so that the
- * page Stack does not re-render (and recompute every screen's options) on
- * each navigation — only this does. */
-function TabRouteSync() {
+/** Tells navigation the route on show. Its own component, so that the page
+ * Stack does not re-render (and recompute every screen's options) on each
+ * navigation — only this does. */
+function PageSync() {
   const pathname = usePathname();
   const params = useGlobalSearchParams();
   const route = React.useMemo(() => routeOf(pathname, params), [pathname, params]);
-  useSyncActiveTabRoute(route);
   React.useEffect(() => setPageOnShow(route), [route]);
   return null;
 }
@@ -29,8 +27,8 @@ type Nav = { getParent: () => unknown; canGoBack: () => boolean };
 const drawerOf = (navigation: Nav) => navigation.getParent() as DrawerNavigationProp<ParamList> | undefined;
 
 /**
- * Pages the sidebar, the tabs and search switch between, by screen name. The
- * rest of the stack is details pushed over one.
+ * Pages the sidebar and search switch between, by screen name. The rest of
+ * the stack is details pushed over one.
  */
 const PAGES: Record<string, string> = {
   index: 'Home',
@@ -69,15 +67,13 @@ const PAGES: Record<string, string> = {
 type Screen = { route: { name: string }; navigation: Nav };
 
 /**
- * The left-edge swipe opens the sidebar wherever there is nothing to go back
- * to. On a detail it goes back instead. A page with history keeps the
- * sidebar's swipe, except on iOS, where the same swipe is the system's back.
+ * The left-edge swipe is back wherever there is something to go back to, and
+ * opens the sidebar only where there is not: one meaning per screen.
  */
 // Stable across renders, so the Stack never sees new listener or option factories.
-const screenListeners = ({ route, navigation }: Screen) => ({
+const screenListeners = ({ navigation }: Screen) => ({
   focus: () => {
-    const sidebar = !navigation.canGoBack() || (route.name in PAGES && Platform.OS !== 'ios');
-    drawerOf(navigation)?.setOptions({ swipeEnabled: sidebar });
+    drawerOf(navigation)?.setOptions({ swipeEnabled: !navigation.canGoBack() });
   },
 });
 
@@ -117,14 +113,15 @@ const screenOptions = ({ navigation }: Screen) => {
 const page = (title: string) => ({ title, animation: 'none' as const });
 
 /**
- * The one page view: every page and the details pushed over it, one history.
- * Choosing a page (the sidebar, search, a link) is a step in it like opening
- * a detail, and back undoes either. Every navigation updates the active tab.
+ * The one page view. Choosing a place (the sidebar, search, a link from
+ * outside) starts its history over; what is opened from there is pushed, and
+ * back walks only that. A full-screen viewer comes up from below, closed by
+ * its X rather than walked back through.
  */
 export default function PagesLayout() {
   return (
     <>
-      <TabRouteSync />
+      <PageSync />
       <ExitGuard />
       <Stack screenListeners={screenListeners} screenOptions={screenOptions}>
         {Object.entries(PAGES).map(([name, title]) => (
@@ -145,6 +142,16 @@ export default function PagesLayout() {
         <Stack.Screen name="mikro/folders/[id]" options={{ title: 'Folder' }} />
         <Stack.Screen name="mikro/files/[id]" options={{ title: 'File' }} />
         <Stack.Screen name="mikro/scenes/[id]" options={{ title: 'Scene' }} />
+        <Stack.Screen
+          name="mikro/scenes/view/[id]"
+          options={{
+            title: 'Scene',
+            // Not iOS's sheet: its swipe down would fight the viewer's pan.
+            presentation: 'fullScreenModal',
+            animation: 'slide_from_bottom',
+            headerLeft: () => <CloseButton />,
+          }}
+        />
         <Stack.Screen name="mikro/tabledatasets/[id]" options={{ title: 'Table' }} />
         <Stack.Screen name="mikro/charts/[id]" options={{ title: 'Chart' }} />
         <Stack.Screen name="mikro/annotations/[id]" options={{ title: 'Annotation' }} />

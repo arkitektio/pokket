@@ -6,10 +6,9 @@ import { profileDetail, profileTitle, StoredProfile } from '@/lib/arkitekt/fakts
 import { MODULE_CATALOG, moduleForPath, pathOf } from '@/lib/modules/catalog';
 import { iconFor } from '@/lib/modules/registry';
 import { useAvailableModules } from '@/lib/modules/useAvailableModules';
-import { afterReturningToApp, showDetail, showPage } from '@/lib/navigation';
+import { afterReturningToApp, showDetail, switchPlace } from '@/lib/navigation';
 import { rankByFilter } from '@/lib/search/filter';
 import { loadRecents, RecentEntry, recordRecent } from '@/lib/search/recents';
-import { useTabActions, useTabs } from '@/lib/tabs/TabsProvider';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { router } from 'expo-router';
 import { AppWindow, Building2, History, Search, X } from 'lucide-react-native';
@@ -39,7 +38,7 @@ type Section = { title: string; data: SearchItem[] };
 
 /**
  * Search — orkestrator's ⌘K palette as a full screen, and the way to
- * anything in pokket. With nothing typed: recents, tabs, modules and
+ * anything in pokket. With nothing typed: recents, modules and
  * organizations. Typed: the same, ranked by the palette's own matcher
  * (`lib/search/filter.ts`), plus every module's pages, then what the
  * servers find — mail and finances — last, so late answers never move the
@@ -53,8 +52,6 @@ export default function SearchScreen() {
   const { switchProfile } = App.useProfileActions();
   const connect = App.useConnect();
   const modules = useAvailableModules();
-  const { tabs, activeId } = useTabs();
-  const tabActions = useTabActions();
 
   const [query, setQuery] = React.useState('');
   const filter = useDebounced(query, LOCAL_DEBOUNCE_MS);
@@ -72,7 +69,7 @@ export default function SearchScreen() {
   const openRoute = React.useCallback(
     (route: string, label: string) => {
       void recordRecent(profileId, { kind: 'route', route, label, at: Date.now() });
-      leaveTo(() => showPage(route));
+      leaveTo(() => switchPlace(route));
     },
     [profileId, leaveTo],
   );
@@ -82,7 +79,7 @@ export default function SearchScreen() {
       void recordRecent(profileId, { kind: 'entity', ...pick, at: Date.now() });
       // A bank account, merchant or category opens the filtered bank page;
       // a message or transaction is a detail over the page on show.
-      leaveTo(() => (pick.route.includes('?') ? showPage(pick.route) : showDetail(pick.route)));
+      leaveTo(() => (pick.route.includes('?') ? switchPlace(pick.route) : showDetail(pick.route)));
     },
     [profileId, leaveTo],
   );
@@ -142,14 +139,6 @@ export default function SearchScreen() {
       });
     }
 
-    const tabRows = rankByFilter(tabs, (t) => [t.label, t.route], filter).map((tab) => ({
-      key: `tab:${tab.id}`,
-      title: tab.label,
-      description: tab.id === activeId ? 'This tab' : tab.pinned ? 'Pinned tab' : 'Open tab',
-      icon: AppWindow,
-      onSelect: () => leaveTo(() => tabActions.switchTo(tab.id)),
-    }));
-    if (tabRows.length > 1 || (typed && tabRows.length > 0)) out.push({ title: 'Tabs', data: tabRows });
 
     const moduleRows = rankByFilter(modules, (m) => [m.label, m.key], filter).map((module) => {
       const home = module.navLinks.find((l) => l.home)?.route ?? module.route;
@@ -199,7 +188,7 @@ export default function SearchScreen() {
     if (orgRows.length) out.push({ title: 'Organizations', data: orgRows });
 
     return out;
-  }, [typed, recents, tabs, activeId, filter, modules, profiles, profileId, openRoute, openEntity, askSwitch, tabActions, leaveTo]);
+  }, [typed, recents, filter, modules, profiles, profileId, openRoute, openEntity, askSwitch]);
 
   const first = sections[0]?.data[0];
   const searching = term.length >= MIN_TERM_LENGTH;

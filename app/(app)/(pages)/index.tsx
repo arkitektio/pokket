@@ -4,7 +4,7 @@ import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
 import { useMeQuery, useMyOrganizationQuery } from '@/lib/lok/api/graphql';
 import { useAvailableModules } from '@/lib/modules/useAvailableModules';
-import { showPage } from '@/lib/navigation';
+import { switchPlace } from '@/lib/navigation';
 import { Stack } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 
@@ -16,7 +16,7 @@ function Greeting() {
 
   return (
     <View className="mb-2">
-      {/* The organization names the page, as the old tab header did. */}
+      {/* The organization names the page. */}
       <Stack.Screen options={{ title: organization?.profile?.name ?? organization?.slug ?? 'Home' }} />
       <Text className="text-3xl font-bold text-foreground">Hi, {name ?? (loading ? '…' : 'there')}</Text>
       {!name && error ? (
@@ -27,8 +27,8 @@ function Greeting() {
 }
 
 /**
- * Where a new tab starts, as orkestrator's new-tab page: search first, then
- * the modules. The sidebar holds the same, a swipe away from any page.
+ * Where every organization starts, and back at a place's top leads: search
+ * first, then the modules. The sidebar holds the same, a swipe away from any page.
  */
 export default function HomeScreen() {
   const modules = useAvailableModules().filter((m) => m.key !== 'home');
@@ -47,7 +47,7 @@ export default function HomeScreen() {
           <ModuleGrid
             modules={modules}
             size={56}
-            onSelect={(module) => showPage(module.navLinks.find((l) => l.home)?.route ?? module.route)}
+            onSelect={(module) => switchPlace(module.navLinks.find((l) => l.home)?.route ?? module.route)}
           />
         </View>
 

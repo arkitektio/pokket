@@ -8,7 +8,7 @@ import { ComponentContext, useSpaceQuery } from '@/lib/rekuest/api/graphql';
 import { useRunTask, useTaskActionBlok } from '@/lib/rekuest/run/useRun';
 import { BlokTravelProvider } from '@/lib/rekuest/travel/context';
 import { useBlokTravel } from '@/lib/rekuest/travel/useBlokTravel';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Link, router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { History, X } from 'lucide-react-native';
@@ -37,7 +37,7 @@ function SpaceContent({ id, taskId }: { id: string; taskId: string | null }) {
   const travel = useBlokTravel();
   const { data, loading, error } = useSpaceQuery({ variables: { id }, fetchPolicy: 'cache-and-network' });
   const space = data?.space;
-  useTabTitle(space?.name);
+  usePageTitle(space?.name);
   // Followed here: the run may be someone else's, which no stream of ours carries.
   const { task } = useRunTask(taskId, { follow: true });
   const run = useTaskActionBlok(task, ComponentContext.Scene);

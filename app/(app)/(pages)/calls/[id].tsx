@@ -8,15 +8,14 @@ import { type CallFragment, useGetCallQuery } from '@/lib/lovekit/api/graphql';
 import { JOIN_PARAM } from '@/lib/lovekit/call/links';
 import { callStore } from '@/lib/lovekit/call/store';
 import { useJoinCall } from '@/lib/lovekit/call/useJoinCall';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { usePageTitle } from '@/lib/navigation';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
 import { View } from 'react-native';
 
 /**
  * `?join=1` connects on arrival (a link, "call about this"); once, and the
- * parameter goes. It has to: the tab remembers its route and reopens it on
- * the next launch, and a call must not be rejoined by starting the app.
+ * parameter goes, so coming back to the page never rejoins.
  * An arrival never prompts for the microphone (`useJoinCall`).
  */
 function useJoinOnArrival(call: CallFragment) {
@@ -36,7 +35,7 @@ function useJoinOnArrival(call: CallFragment) {
 }
 
 function Call({ call }: { call: CallFragment }) {
-  useTabTitle(call.title);
+  usePageTitle(call.title);
   useJoinOnArrival(call);
   const [inviting, setInviting] = React.useState(false);
   return (

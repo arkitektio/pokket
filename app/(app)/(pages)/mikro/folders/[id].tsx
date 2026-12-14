@@ -5,7 +5,7 @@ import { MikroEmptyState, MikroLoadingState, MikroMissing, MikroScreen } from '@
 import { Text } from '@/components/ui/text';
 import { useChildrenQuery, useGetFolderQuery, type ChildrenQuery } from '@/lib/mikro/api/graphql';
 import { dayLabel } from '@/lib/mikro/format';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { useLocalSearchParams } from 'expo-router';
 import { Search } from 'lucide-react-native';
@@ -34,7 +34,7 @@ function Contents({ id }: { id: string }) {
     fetchPolicy: 'cache-and-network',
   });
   const item = folder.data?.folder;
-  useTabTitle(item?.name);
+  usePageTitle(item?.name);
   const [refreshing, setRefreshing] = React.useState(false);
   const refresh = async () => {
     setRefreshing(true);

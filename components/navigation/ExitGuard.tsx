@@ -1,4 +1,5 @@
-import { router, useFocusEffect } from 'expo-router';
+import { switchPlace } from '@/lib/navigation';
+import { router, useFocusEffect, usePathname } from 'expo-router';
 import { useDrawerStatus } from 'expo-router/drawer';
 import * as React from 'react';
 import { BackHandler, Platform, ToastAndroid } from 'react-native';
@@ -7,9 +8,10 @@ import { BackHandler, Platform, ToastAndroid } from 'react-native';
 const EXIT_WINDOW_MS = 2000;
 
 /**
- * Android's back button, on the page view's first page, would close the app
- * without a word. The first press only interrupts, with a popout saying so;
- * a second one within two seconds closes it.
+ * Android's back button with nothing to go back to: at a place's top it goes
+ * Home; at Home it would close the app without a word, so the first press
+ * only interrupts, with a popout saying so, and a second within two seconds
+ * closes it.
  *
  * It only speaks when back has nothing else to do: with the sidebar open,
  * back closes it; with a page pushed, back pops it — both left to navigation.
@@ -18,6 +20,7 @@ const EXIT_WINDOW_MS = 2000;
  */
 export function ExitGuard() {
   const drawerStatus = useDrawerStatus();
+  const pathname = usePathname();
   const lastPress = React.useRef(0);
 
   useFocusEffect(
@@ -25,6 +28,10 @@ export function ExitGuard() {
       if (Platform.OS !== 'android') return;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
         if (drawerStatus === 'open' || router.canGoBack()) return false;
+        if (pathname !== '/') {
+          switchPlace('/');
+          return true;
+        }
         const now = Date.now();
         if (now - lastPress.current < EXIT_WINDOW_MS) return false;
         lastPress.current = now;
@@ -34,7 +41,7 @@ export function ExitGuard() {
         return true;
       });
       return () => subscription.remove();
-    }, [drawerStatus]),
+    }, [drawerStatus, pathname]),
   );
 
   return null;

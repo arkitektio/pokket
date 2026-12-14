@@ -5,7 +5,7 @@ import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
 import { Ordering, TaskFilter, useListTasksQuery } from '@/lib/rekuest/api/graphql';
 import { useTaskStream } from '@/lib/rekuest/useTaskStream';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
@@ -123,11 +123,11 @@ function TaskList({ view, chips }: { view: View_; chips: React.ReactNode }) {
 }
 
 export default function TasksScreen() {
-  // The view is in the URL, so the tab and these chips name the same page.
+  // The view is in the URL, so links and these chips name the same page.
   const { view: key } = useLocalSearchParams<{ view?: string }>();
   const view = VIEWS.find((v) => v.key === key) ?? VIEWS[0];
   const setView = (next: View_['key']) => router.setParams({ view: next === 'all' ? undefined : next });
-  useTabTitle(view.key === 'all' ? 'Tasks' : `Tasks · ${view.label}`);
+  usePageTitle(view.key === 'all' ? 'Tasks' : `Tasks · ${view.label}`);
 
   return (
     <View className="flex-1 bg-background">

@@ -12,7 +12,7 @@ import { useMailboxSyncs } from '@/lib/kuvert/useMailboxSyncs';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import * as React from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { usePageTitle } from '@/lib/navigation';
 import { Plus } from 'lucide-react-native';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { toast } from 'sonner-native';
@@ -154,13 +154,13 @@ function ThreadList({ mailbox, chips }: { mailbox: SmartMailbox; chips: React.Re
 }
 
 export default function MailScreen() {
-  // The mailbox is in the URL, so the sidebar's links, these chips and the
-  // tab all name the same page.
+  // The mailbox is in the URL, so the sidebar's links and these chips name
+  // the same page.
   const { box } = useLocalSearchParams<{ box?: string }>();
   const active = (SMART_MAILBOXES.find((m) => m.key === box)?.key ?? 'inbox') as SmartMailbox['key'];
   const setActive = (key: SmartMailbox['key']) => router.setParams({ box: key === 'inbox' ? undefined : key });
   const mailbox = SMART_MAILBOXES.find((m) => m.key === active) ?? SMART_MAILBOXES[0];
-  useTabTitle(mailbox.key === 'inbox' ? 'Mail' : `Mail · ${mailbox.label}`);
+  usePageTitle(mailbox.key === 'inbox' ? 'Mail' : `Mail · ${mailbox.label}`);
 
   return (
     <View className="flex-1 bg-background">

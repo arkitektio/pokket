@@ -405,16 +405,3 @@ export const isRouteActive = (
   return keys.every((key) => params[key] === query[key]);
 };
 
-/** A label for a route, good enough until its page reports a title. */
-export const labelForRoute = (route: string): string => {
-  const path = pathOf(route);
-  for (const module of MODULE_CATALOG) {
-    const link = module.navLinks.find((l) => l.route === route);
-    if (link) return link.home || link.label === module.label ? module.label : `${module.label} · ${link.label}`;
-  }
-  if (path === "/") return "Home";
-  const module = moduleForPath(path, MODULE_CATALOG);
-  if (module && module.key !== "home") return module.label;
-  const segment = path.split("/").filter(Boolean)[0] ?? "";
-  return segment ? segment.charAt(0).toUpperCase() + segment.slice(1).replace(/-/g, " ") : "Home";
-};

@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
-import { showPage } from '@/lib/navigation';
+import { switchPlace } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { useLocalSearchParams } from 'expo-router';
 import { MonitorSmartphone } from 'lucide-react-native';
@@ -31,7 +31,7 @@ export default function NotHereScreen() {
               {path}
             </Text>
           ) : null}
-          <Button onPress={() => showPage('/')} className="mt-2">
+          <Button onPress={() => switchPlace('/')} className="mt-2">
             <Text>Go home</Text>
           </Button>
         </CardContent>

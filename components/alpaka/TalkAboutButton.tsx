@@ -1,8 +1,7 @@
 import { useTalkAbout } from '@/lib/alpaka/chat/useTalkAbout';
 import { App } from '@/lib/app/App';
 import { type CallStructure, objectForRoute, structureLabel } from '@/lib/lovekit/call/structures';
-import { activeTab } from '@/lib/tabs/tabs';
-import { useTabs } from '@/lib/tabs/TabsProvider';
+import { usePageOnShow } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { usePathname } from 'expo-router';
 import { MessageSquareMore } from 'lucide-react-native';
@@ -12,7 +11,7 @@ import { toast } from 'sonner-native';
 
 function TalkButton({ object }: { object: CallStructure }) {
   const colors = useThemeColors();
-  const tab = activeTab(useTabs());
+  const { title } = usePageOnShow();
   const { talk, opening, error } = useTalkAbout();
 
   React.useEffect(() => {
@@ -21,7 +20,7 @@ function TalkButton({ object }: { object: CallStructure }) {
 
   // The page's own title when it has given one (a thread's subject), else
   // "Task 42": what the chat is named after.
-  const label = tab.labelSource === 'page' ? tab.label : structureLabel(object);
+  const label = title ?? structureLabel(object);
 
   return (
     <Pressable

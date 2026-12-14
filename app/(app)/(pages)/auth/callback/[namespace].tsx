@@ -7,7 +7,7 @@ import { finishRedirect } from '@/lib/authflow/inflight';
 import { findPending, forgetPending, PendingAuth } from '@/lib/authflow/pending';
 import { redirectError } from '@/lib/authflow/redirect';
 import { AUTH_FLOWS, useServiceClient } from '@/lib/authflow/registry';
-import { replacePage, showPage } from '@/lib/navigation';
+import { resetTo, switchPlace } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { useLocalSearchParams } from 'expo-router';
 import { Check, KeyRound, ShieldQuestion, TriangleAlert } from 'lucide-react-native';
@@ -114,8 +114,8 @@ export default function AuthCallbackScreen() {
         const label = update.result?.label;
         toast.success(`${label ?? handler.title} linked`);
         setOutcome({ kind: 'done', label });
-        // The code is spent; the tab should not keep it in its path.
-        if (handler.home) replacePage(handler.home);
+        // The code is spent; no history should keep it in its path.
+        if (handler.home) resetTo(handler.home);
       })
       .catch((e) => setOutcome({ kind: 'failed', text: handler.describeError?.(e) ?? messageOf(e) }));
   }, [ready, handler, client, state, code, params.error, params.error_description, refusal]);
@@ -125,11 +125,11 @@ export default function AuthCallbackScreen() {
   const leave = (
     <>
       {home ? (
-        <Button onPress={() => replacePage(home)}>
+        <Button onPress={() => resetTo(home)}>
           <Text>{outcome.kind === 'done' ? 'Continue' : 'Start again'}</Text>
         </Button>
       ) : null}
-      <Button variant="outline" onPress={() => showPage('/')}>
+      <Button variant="outline" onPress={() => switchPlace('/')}>
         <Text>Go home</Text>
       </Button>
     </>

@@ -8,7 +8,7 @@ import { Guard } from '@/lib/app/App';
 import { agentRoute } from '@/lib/rekuest/agents/routes';
 import { useDetailImplementationQuery } from '@/lib/rekuest/api/graphql';
 import { argsFor, useRememberedArgs } from '@/lib/rekuest/assign/rememberedArgs';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { usePageTitle } from '@/lib/navigation';
 import { type Href, Link, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -17,7 +17,7 @@ function ImplementationContent({ id }: { id: string }) {
   const { data, loading, error } = useDetailImplementationQuery({ variables: { id }, fetchPolicy: 'cache-and-network' });
   const { all, remember } = useRememberedArgs();
   const implementation = data?.implementation;
-  useTabTitle(implementation?.action.name);
+  usePageTitle(implementation?.action.name);
 
   // The form starts once: what it starts from must all be there first.
   if (!implementation || all === null) {

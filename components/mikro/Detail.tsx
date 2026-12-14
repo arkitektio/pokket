@@ -1,4 +1,4 @@
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { useQuery } from '@/lib/mikro/funcs';
 import type { DocumentNode } from 'graphql';
@@ -9,7 +9,7 @@ import { MikroMissing, MikroScreen } from './states';
 
 /**
  * The frame of a mikro detail page: the object by the id in the route, its
- * name on the tab, pull to refresh, and the loading and not-found states.
+ * name as the page's title, pull to refresh, and the loading and not-found states.
  */
 export function DetailPage<TData, TItem>({
   document,
@@ -62,7 +62,7 @@ function Body<TData, TItem>({
     fetchPolicy: 'cache-and-network',
   });
   const item = data ? pick(data) : null;
-  useTabTitle(item ? title(item) : null);
+  usePageTitle(item ? title(item) : null);
   const [refreshing, setRefreshing] = React.useState(false);
   const refresh = async () => {
     setRefreshing(true);

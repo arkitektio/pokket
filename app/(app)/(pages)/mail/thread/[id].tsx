@@ -10,7 +10,7 @@ import { markRead, setFlagged, trash, useKuvertClient } from '@/lib/kuvert/mailO
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { SearchButton } from '@/components/navigation/HeaderButtons';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { usePageTitle } from '@/lib/navigation';
 import { Flag, MailMinus, Trash2 } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -25,7 +25,7 @@ function ThreadContent({ id }: { id: string }) {
   });
   const thread = data?.thread;
   const [refreshing, setRefreshing] = React.useState(false);
-  useTabTitle(thread?.subject || null);
+  usePageTitle(thread?.subject || null);
 
   // Opening a conversation reads it — once per visit, as orkestrator's
   // `useMarkThreadRead`; "Mark unread" afterwards is not undone by a refetch.

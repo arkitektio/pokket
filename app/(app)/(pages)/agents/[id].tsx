@@ -9,7 +9,7 @@ import { Guard } from '@/lib/app/App';
 import { implementationRoute } from '@/lib/rekuest/agents/routes';
 import { type AgentImplementationFragment, type DetailAgentFragment, useDetailAgentQuery } from '@/lib/rekuest/api/graphql';
 import { formatTaskTime } from '@/lib/rekuest/taskStatus';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { type Href, Link, useLocalSearchParams } from 'expo-router';
 import { Bot, ChevronRight, Play } from 'lucide-react-native';
@@ -159,7 +159,7 @@ function Agent({ agent, refreshing, onRefresh }: { agent: DetailAgentFragment; r
 function AgentContent({ id }: { id: string }) {
   const { data, loading, error, refetch } = useDetailAgentQuery({ variables: { id }, fetchPolicy: 'cache-and-network' });
   const [refreshing, setRefreshing] = React.useState(false);
-  useTabTitle(data?.agent.name);
+  usePageTitle(data?.agent.name);
 
   if (!data?.agent) {
     if (loading) return <TasksLoadingState message="Loading agent…" />;

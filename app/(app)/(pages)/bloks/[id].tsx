@@ -8,7 +8,7 @@ import { CanvasVisibleContext } from '@/lib/gpu/FiberCanvas';
 import { ComponentContext, useMaterializedBlokQuery } from '@/lib/rekuest/api/graphql';
 import { BlokTravelProvider } from '@/lib/rekuest/travel/context';
 import { useBlokTravel, type BlokTravel } from '@/lib/rekuest/travel/useBlokTravel';
-import { useTabTitle } from '@/lib/tabs/TabsProvider';
+import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { History, Unplug } from 'lucide-react-native';
@@ -39,7 +39,7 @@ function BlokContent({ id }: { id: string }) {
   const [refreshing, setRefreshing] = React.useState(false);
   const { data, loading, error, refetch } = useMaterializedBlokQuery({ variables: { id }, fetchPolicy: 'cache-and-network' });
   const materialized = data?.materializedBlok;
-  useTabTitle(materialized ? materialized.name || materialized.blok.name : undefined);
+  usePageTitle(materialized ? materialized.name || materialized.blok.name : undefined);
   const travel = useBlokTravel();
   const agentNames = React.useMemo(
     () => new Map((materialized?.agentMappings ?? []).map((mapping) => [mapping.agent.id, mapping.agent.name] as const)),

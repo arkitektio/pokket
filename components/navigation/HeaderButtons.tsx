@@ -1,11 +1,10 @@
 import { ProfileAvatar } from '@/components/profile/ProfileAvatar';
 import { App } from '@/lib/app/App';
 import { useShareLink } from '@/lib/deeplink/useShareLink';
-import { activeTab } from '@/lib/tabs/tabs';
-import { useTabs } from '@/lib/tabs/TabsProvider';
+import { usePageOnShow } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { router } from 'expo-router';
-import { ChevronLeft, Menu, Search, Share2 } from 'lucide-react-native';
+import { ChevronLeft, Menu, Search, Share2, X } from 'lucide-react-native';
 import { Pressable } from 'react-native';
 
 /** Opens the sidebar: the live organization's badge, as orkestrator's rail foot. */
@@ -25,7 +24,7 @@ export function MenuButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** Back to the page one came from, beside the sidebar's button on a page that has one. */
+/** Back one step inside the place on show, beside the sidebar's button. */
 export function BackButton() {
   const colors = useThemeColors();
   return (
@@ -37,6 +36,22 @@ export function BackButton() {
       className="mr-2 active:opacity-70"
     >
       <ChevronLeft size={26} color={colors.foreground} />
+    </Pressable>
+  );
+}
+
+/** Closes a full-screen viewer, back to the page it was opened from. */
+export function CloseButton() {
+  const colors = useThemeColors();
+  return (
+    <Pressable
+      onPress={() => router.back()}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel="Close"
+      className="mr-2 active:opacity-70"
+    >
+      <X size={24} color={colors.foreground} />
     </Pressable>
   );
 }
@@ -62,7 +77,7 @@ export function SearchButton() {
  */
 export function ShareButton() {
   const colors = useThemeColors();
-  const route = activeTab(useTabs()).route;
+  const { route } = usePageOnShow();
   const { share } = useShareLink(route);
   return (
     <Pressable

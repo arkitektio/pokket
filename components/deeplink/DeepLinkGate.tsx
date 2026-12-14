@@ -10,8 +10,7 @@ import {
 import { scopeDigest } from '@/lib/deeplink/digest';
 import { clearPendingLink, usePendingLink } from '@/lib/deeplink/pending';
 import { inSmartHome, matchScope, profileScope, ShareRequest } from '@/lib/deeplink/shareScope';
-import { afterReturningToApp } from '@/lib/navigation';
-import { useTabActions, useTabsBootedFor } from '@/lib/tabs/TabsProvider';
+import { afterReturningToApp, switchPlace, useBootedFor } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { usePathname } from 'expo-router';
 import * as React from 'react';
@@ -72,9 +71,8 @@ export function DeepLinkGate() {
   const profiles = App.useProfiles();
   const active = App.useActiveProfile();
   const connected = App.useIsConnected();
-  const bootedFor = useTabsBootedFor();
+  const bootedFor = useBootedFor();
   const pathname = usePathname();
-  const { open } = useTabActions();
   const { switchProfile } = App.useProfileActions();
   const connect = App.useConnect();
 
@@ -96,16 +94,16 @@ export function DeepLinkGate() {
 
   const home = request && resolved?.request === request ? resolved.home : null;
 
-  // The link's organization is live and its tabs are loaded: open the page.
+  // The link's organization is live and its page view reset: open the page, as a place.
   const ready = home?.kind === 'here' && !!active && connected && bootedFor === active.id;
   React.useEffect(() => {
     if (!request || !ready) return;
     clearPendingLink();
     // From a screen over the app frame (search), a navigation would land in
     // the root stack; leave it first.
-    if (pathname === '/search') afterReturningToApp(() => open(request.path));
-    else open(request.path);
-  }, [request, ready, pathname, open]);
+    if (pathname === '/search') afterReturningToApp(() => switchPlace(request.path));
+    else switchPlace(request.path);
+  }, [request, ready, pathname]);
 
   const run = async (work: () => Promise<void>) => {
     if (!request) return;

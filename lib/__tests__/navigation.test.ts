@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, jest } from "@jest/globals";
 
 import { router } from "expo-router";
-import { replacePage, setPageOnShow, showPage } from "../navigation";
+import { setPageOnShow, showPage, switchPlace } from "../navigation";
 
 jest.mock("expo-router", () => ({
   router: {
@@ -13,7 +13,7 @@ jest.mock("expo-router", () => ({
   },
 }));
 
-describe("showing a page", () => {
+describe("moving", () => {
   beforeEach(() => {
     jest.mocked(router.push).mockClear();
     jest.mocked(router.replace).mockClear();
@@ -21,25 +21,24 @@ describe("showing a page", () => {
     setPageOnShow("/");
   });
 
-  it("is a step in the history, so back returns to the page left", () => {
-    showPage("/mail");
-    expect(router.push).toHaveBeenCalledWith("/mail");
+  it("starts the history over at a place, so back never crosses places", () => {
+    switchPlace("/mail");
+    expect(router.dismissAll).toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith("/mail");
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("pushes a step inside a place, so back returns to it", () => {
+    showPage("/mikro/arraydatasets");
+    expect(router.push).toHaveBeenCalledWith("/mikro/arraydatasets");
     expect(router.replace).not.toHaveBeenCalled();
-    expect(router.dismissAll).not.toHaveBeenCalled();
   });
 
   it("does nothing for the page already on show, however its query is spelled", () => {
     setPageOnShow("/bank?view=spending&filterLabel=A");
-    showPage("/bank?filterLabel=A&view=spending");
-    expect(router.push).not.toHaveBeenCalled();
-    showPage("/bank?view=income");
-    expect(router.push).toHaveBeenCalledTimes(1);
-  });
-
-  it("leaves no way back to a page that is gone", () => {
-    replacePage("/alpaka");
-    expect(router.dismissAll).toHaveBeenCalled();
-    expect(router.replace).toHaveBeenCalledWith("/alpaka");
-    expect(router.push).not.toHaveBeenCalled();
+    switchPlace("/bank?filterLabel=A&view=spending");
+    expect(router.replace).not.toHaveBeenCalled();
+    switchPlace("/bank?view=income");
+    expect(router.replace).toHaveBeenCalledTimes(1);
   });
 });
