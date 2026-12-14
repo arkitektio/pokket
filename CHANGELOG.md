@@ -1,3 +1,18 @@
+# [3.4.0](https://github.com/arkitektio/pokket/compare/v3.3.0...v3.4.0) (2026-12-14)
+
+
+### Bug Fixes
+
+* **mikro:** tint colourless image channels and keep mesh sections per cell ([d086d87](https://github.com/arkitektio/pokket/commit/d086d871ae1eecde2c0f4a26fd921ffbf0cd0b68))
+* **navigation:** keep the sidebar button on every screen ([16f2628](https://github.com/arkitektio/pokket/commit/16f26281c67f52eb51c494737615a4c6e32436ce))
+
+
+### Features
+
+* **mikro:** cut mesh layers with the z plane on the phone ([b16348c](https://github.com/arkitektio/pokket/commit/b16348cd1baf6330990d170958e6778ce3ff26b5))
+* **mikro:** draw image, RGB and label layers on the phone ([1162bb2](https://github.com/arkitektio/pokket/commit/1162bb265f892b00ba8205d11ed10b9e1014cfdd))
+* **mikro:** visualize scene-less datasets and browse entities and kinds ([783dc25](https://github.com/arkitektio/pokket/commit/783dc250679dbdccb4c5872c7bcc39403bd0d993))
+
 # [3.3.0](https://github.com/arkitektio/pokket/compare/v3.2.0...v3.3.0) (2026-12-14)
 
 
