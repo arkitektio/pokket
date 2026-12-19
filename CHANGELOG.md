@@ -1,3 +1,10 @@
+## [3.7.1](https://github.com/arkitektio/pokket/compare/v3.7.0...v3.7.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **home:** no crash before every module chip is measured ([d01cbbb](https://github.com/arkitektio/pokket/commit/d01cbbbdd1b148371d22bb4211a588e77a3e85a6))
+
 # [3.7.0](https://github.com/arkitektio/pokket/compare/v3.6.0...v3.7.0) (2026-12-19)
 
 
