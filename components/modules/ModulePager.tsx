@@ -155,7 +155,8 @@ export function ModulePager() {
   const pager = useAnimatedRef<Animated.ScrollView>();
   const strip = useAnimatedRef<Animated.ScrollView>();
   const x = useSharedValue(start * width);
-  const slots = useSharedValue<Slot[]>([]);
+  const slots = useSharedValue<(Slot | null)[]>([]);
+  const count = keys.length;
 
   const settle = React.useCallback(
     (next: number) => {
@@ -184,13 +185,19 @@ export function ModulePager() {
   );
 
   const highlight = useAnimatedStyle(() => {
-    const all = slots.value;
-    if (all.length < 2) return { opacity: 0 };
-    const pages = all.map((_, i) => i * width);
+    // Only once every chip is measured: their layouts come one by one, in no promised order.
+    const all = slots.value.slice(0, count);
+    if (count < 2 || all.length < count) return { opacity: 0 };
+    const measured: Slot[] = [];
+    for (const slot of all) {
+      if (!slot) return { opacity: 0 };
+      measured.push(slot);
+    }
+    const pages = measured.map((_, i) => i * width);
     return {
       opacity: 1,
-      left: interpolate(x.value, pages, all.map((s) => s.x), 'clamp'),
-      width: interpolate(x.value, pages, all.map((s) => s.width), 'clamp'),
+      left: interpolate(x.value, pages, measured.map((s) => s.x), 'clamp'),
+      width: interpolate(x.value, pages, measured.map((s) => s.width), 'clamp'),
     };
   });
 
@@ -201,9 +208,13 @@ export function ModulePager() {
 
   const measure = (i: number) => (event: LayoutChangeEvent) => {
     const { x: left, width: w } = event.nativeEvent.layout;
-    const next = [...slots.value];
-    next[i] = { x: left, width: w };
-    slots.set(next);
+    slots.modify((all) => {
+      'worklet';
+      const next: (Slot | null)[] = [];
+      for (let j = 0; j < Math.max(all.length, i + 1); j++) next.push(all[j] ?? null);
+      next[i] = { x: left, width: w };
+      return next;
+    });
   };
 
   return (

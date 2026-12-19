@@ -48,7 +48,7 @@ jobs:
 
       - name: Make room (Android SDK, Docker images and Gradle share one disk)
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/.ghcup /usr/share/swift || true
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift || true
           df -h /
 
       # --- the APK ---
