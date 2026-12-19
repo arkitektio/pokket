@@ -1,0 +1,137 @@
+name: E2E against a hub
+
+# The app on an Android emulator against a self-contained konstruktor hub, as
+# orkestrator-next does on the desktop (its e2e/hub.setup.ts): launch, sign in
+# through the login screen (scripts/ci/hub-approve.py accepts the code as the
+# hub's user), Home, a relaunch signed in. A crash anywhere fails the run;
+# logcat and screenshots are kept.
+#
+# Two APKs:
+#  - released: the newest GitHub release's pokket.apk, what phones run
+#  - source:   a release build of this commit, before it reaches a phone
+
+on:
+  pull_request:
+  push:
+    branches: [main, "e2e/**"]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release whose APK the 'released' job tests (empty: the newest)"
+        required: false
+      konstruktor_version:
+        description: "konstruktor from PyPI (empty: the newest)"
+        required: false
+
+concurrency:
+  group: e2e-hub-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  HUB_PORT: "18765"
+
+jobs:
+  android:
+    name: android (${{ matrix.apk }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        apk: [released, source]
+        exclude:
+          # A pull request is about its own code.
+          - apk: ${{ github.event_name == 'pull_request' && 'released' || 'none' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make room (Android SDK, Docker images and Gradle share one disk)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/.ghcup /usr/share/swift || true
+          df -h /
+
+      # --- the APK ---
+      - name: Download the released APK
+        if: matrix.apk == 'released'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release download ${TAG:+"$TAG"} -p pokket.apk -D "$RUNNER_TEMP"
+          gh release view ${TAG:+"$TAG"} --json tagName -q .tagName
+          echo "APK=$RUNNER_TEMP/pokket.apk" >> "$GITHUB_ENV"
+
+      - uses: pnpm/action-setup@v4
+        if: matrix.apk == 'source'
+      - uses: actions/setup-node@v4
+        if: matrix.apk == 'source'
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        if: matrix.apk == 'source'
+        with:
+          java-version: "17"
+          distribution: temurin
+      - uses: actions/setup-go@v5
+        if: matrix.apk == 'source'
+        with:
+          go-version-file: modules/pokket-mesh/go/go.mod
+          cache-dependency-path: modules/pokket-mesh/go/go.sum
+      - name: Build a release APK of this commit
+        if: matrix.apk == 'source'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build:mesh:android
+          npx expo prebuild --platform android --no-install --clean
+          cd android
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon \
+            "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g"
+          echo "APK=$GITHUB_WORKSPACE/android/$(ls app/build/outputs/apk/release/app-*.apk | head -n1)" >> "$GITHUB_ENV"
+
+      # --- the hub ---
+      - uses: astral-sh/setup-uv@v6
+      - name: Create and start a hub
+        env:
+          KONSTRUKTOR_VERSION: ${{ inputs.konstruktor_version }}
+        run: |
+          export KONSTRUKTOR_DATA_DIR="$RUNNER_TEMP/konstruktor"
+          hub="$RUNNER_TEMP/hub"
+          k() { uvx "konstruktor${KONSTRUKTOR_VERSION:+==$KONSTRUKTOR_VERSION}" "$@"; }
+          k hub create "$hub" --server local --plain-http --http-port "$HUB_PORT" \
+            --services rekuest,mikro --org demo --user demo --user-password e2e-demo-password \
+            --mandate-keys 1 --no-plugin-engine --no-open --no-start --yes
+          k up "$hub"
+          k wait "$hub" --timeout 600
+          curl -sf "http://localhost:$HUB_PORT/.well-known/fakts" > /dev/null
+          echo "HUB=$hub" >> "$GITHUB_ENV"
+
+      # --- the phone ---
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Sign in on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: scripts/ci/hub-e2e-android.sh "$APK" "$HUB" "$RUNNER_TEMP/e2e"
+
+      - name: Hub logs
+        if: failure()
+        run: cd "$HUB" && docker compose logs --tail 200 lok > "$RUNNER_TEMP/e2e/lok.log" 2>&1 || true
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-hub-${{ matrix.apk }}
+          path: ${{ runner.temp }}/e2e/
+          if-no-files-found: ignore
