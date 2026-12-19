@@ -94,7 +94,8 @@ jobs:
           echo "APK=$RUNNER_TEMP/pokket.apk" >> "$GITHUB_ENV"
           # The emulator's system image and the hub's images still need the disk.
           ./gradlew --stop || true
-          cd .. && rm -rf android node_modules ~/.gradle/caches ~/.cache/go-build ~/go/pkg/mod
+          go clean -modcache || true
+          cd .. && rm -rf android node_modules ~/.gradle/caches ~/.cache/go-build || true
           df -h /
 
       # --- the hub ---
