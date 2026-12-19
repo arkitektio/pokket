@@ -1,0 +1,318 @@
+import { RoomRow } from '@/components/alpaka/RoomRow';
+import { AccountStrip } from '@/components/bank/AccountStrip';
+import { TransactionRow } from '@/components/bank/TransactionRow';
+import { CallRow } from '@/components/calls/CallRow';
+import { InviteRow } from '@/components/calls/InviteRow';
+import { ThreadRow } from '@/components/mail/ThreadRow';
+import { MikroRow, MikroTile } from '@/components/mikro/MikroRow';
+import { describeArrayDataset, describeFile } from '@/components/mikro/rows';
+import { HomeEmpty, HomeError, HomeLoading, ModulePageLinks } from '@/components/navigation/ModuleHome';
+import { TaskRow } from '@/components/tasks/TaskRow';
+import { Text } from '@/components/ui/text';
+import { useRecentRoomsQuery } from '@/lib/alpaka/api/graphql';
+import { rankRecentRooms } from '@/lib/alpaka/chat/recentRooms';
+import { Guard } from '@/lib/app/App';
+import { useListBankAccountsQuery, useListTransactionsQuery } from '@/lib/bank/api/graphql';
+import { TRANSACTION_VIEWS } from '@/lib/bank/views';
+import { type ListThreadFragment, useListThreadsQuery } from '@/lib/kuvert/api/graphql';
+import { markThreadRead, trashThread, useKuvertClient } from '@/lib/kuvert/mailOps';
+import { StreamKind, useListCallsQuery, useListStreamsQuery } from '@/lib/lovekit/api/graphql';
+import { useCallInvites } from '@/lib/lovekit/call/invites';
+import { useMikroHomeQuery } from '@/lib/mikro/api/graphql';
+import { enterRise, layoutSpring } from '@/lib/motion';
+import { switchPlace, showDetail } from '@/lib/navigation';
+import { Ordering, useListTasksQuery } from '@/lib/rekuest/api/graphql';
+import { useTaskStream } from '@/lib/rekuest/useTaskStream';
+import { useThemeColors } from '@/lib/theme/BrandProvider';
+import { Activity, ChevronRight, Mic, Radio } from 'lucide-react-native';
+import * as React from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { toast } from 'sonner-native';
+
+/**
+ * Each module's view on Home: what is going on in it right now — the
+ * phone's take on orkestrator's `slot: "home"` page sections (HomeTasks and
+ * the like), one module per page of Home's pager. Every view is guarded by
+ * its module's service (the pager does that), so its query only runs where
+ * the service is up.
+ */
+
+/** A block of a module's view; "See all" goes to the place, history starting over. */
+export function ModuleSection({ title, more, children }: { title: string; more?: string; children: React.ReactNode }) {
+  const colors = useThemeColors();
+  return (
+    <View>
+      <View className="mb-2 flex-row items-center justify-between px-4">
+        <Text className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</Text>
+        {more ? (
+          <Pressable onPress={() => switchPlace(more)} hitSlop={8} className="flex-row items-center gap-0.5 active:opacity-60">
+            <Text className="text-xs font-medium text-primary">See all</Text>
+            <ChevronRight size={12} color={colors.primary} />
+          </Pressable>
+        ) : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** Rows rising in one after another, and making room when one arrives. */
+function Rows<T>({ items, keyOf, render }: { items: readonly T[]; keyOf: (item: T) => string; render: (item: T) => React.ReactNode }) {
+  return (
+    <View className="mx-4 overflow-hidden rounded-2xl border border-border/60 bg-card">
+      {items.map((item, index) => (
+        <Animated.View key={keyOf(item)} entering={enterRise(index)} layout={layoutSpring}>
+          {render(item)}
+        </Animated.View>
+      ))}
+    </View>
+  );
+}
+
+const failed = (what: string, error: { message: string } | undefined, retry: () => unknown) => (
+  <HomeError what={what} error={error ?? { message: 'No answer.' }} onRetry={() => void retry()} />
+);
+
+// --- tasks -------------------------------------------------------------------
+
+function TasksView() {
+  useTaskStream();
+  const running = useListTasksQuery({
+    variables: { filter: { isDone: false, rootIsnull: true }, ordering: [{ createdAt: Ordering.Desc }], pagination: { limit: 8, offset: 0 } },
+    fetchPolicy: 'cache-and-network',
+  });
+  const done = useListTasksQuery({
+    variables: { filter: { isDone: true, rootIsnull: true }, ordering: [{ createdAt: Ordering.Desc }], pagination: { limit: 4, offset: 0 } },
+    fetchPolicy: 'cache-and-network',
+  });
+  if (!running.data && !done.data) return running.loading ? <HomeLoading /> : failed('tasks', running.error, running.refetch);
+  const live = running.data?.tasks ?? [];
+  const finished = done.data?.tasks ?? [];
+  return (
+    <>
+      <ModuleSection title="Running" more="/tasks?view=running">
+        {live.length ? (
+          <Rows items={live} keyOf={(t) => t.id} render={(t) => <TaskRow task={t} />} />
+        ) : (
+          <HomeEmpty title="Nothing running">Run an action and follow it here.</HomeEmpty>
+        )}
+      </ModuleSection>
+      {finished.length ? (
+        <ModuleSection title="Just finished" more="/tasks?view=finished">
+          <Rows items={finished} keyOf={(t) => t.id} render={(t) => <TaskRow task={t} />} />
+        </ModuleSection>
+      ) : null}
+    </>
+  );
+}
+
+// --- chat --------------------------------------------------------------------
+
+function ChatView() {
+  const { data, loading, error, refetch } = useRecentRoomsQuery({ variables: { pagination: { limit: 6 } }, fetchPolicy: 'cache-and-network' });
+  const rooms = React.useMemo(() => rankRecentRooms(data?.rooms ?? []), [data]);
+  if (!data) return loading ? <HomeLoading /> : failed('chats', error, refetch);
+  return (
+    <ModuleSection title="Recent rooms" more="/alpaka">
+      {rooms.length ? (
+        <Rows items={rooms} keyOf={(r) => r.id} render={(r) => <RoomRow room={r} />} />
+      ) : (
+        <HomeEmpty title="No chats yet">Start one from Chat.</HomeEmpty>
+      )}
+    </ModuleSection>
+  );
+}
+
+// --- calls -------------------------------------------------------------------
+
+function CallsView() {
+  const { data, loading, error, refetch } = useListCallsQuery({
+    variables: { filter: { live: true }, pagination: { limit: 10 } },
+    pollInterval: 15_000,
+    fetchPolicy: 'cache-and-network',
+  });
+  const invites = useCallInvites();
+  if (!data) return loading ? <HomeLoading /> : failed('calls', error, refetch);
+  return (
+    <>
+      {invites.length ? (
+        <ModuleSection title="Asked to join">
+          <Rows items={invites} keyOf={(i) => i.id} render={(i) => <InviteRow invite={i} />} />
+        </ModuleSection>
+      ) : null}
+      <ModuleSection title="In progress" more="/calls">
+        {data.calls.length ? (
+          <Rows items={data.calls} keyOf={(c) => c.id} render={(c) => <CallRow call={c} />} />
+        ) : (
+          <HomeEmpty title="No calls right now">A call about a task or a thread starts from its “…”.</HomeEmpty>
+        )}
+      </ModuleSection>
+    </>
+  );
+}
+
+// --- mail --------------------------------------------------------------------
+
+function MailView() {
+  const client = useKuvertClient();
+  const { data, loading, error, refetch } = useListThreadsQuery({
+    variables: { filters: { unread: true }, pagination: { limit: 6, offset: 0 } },
+    fetchPolicy: 'cache-and-network',
+  });
+  const onTrash = React.useCallback(
+    (thread: ListThreadFragment) => void trashThread(client, thread.id).then(() => toast.success('Moved to Trash'), () => undefined),
+    [client],
+  );
+  const onToggleRead = React.useCallback(
+    (thread: ListThreadFragment) =>
+      void markThreadRead(client, thread.id, thread.unreadCount > 0 || thread.unread).catch(() => undefined),
+    [client],
+  );
+  if (!data) return loading ? <HomeLoading /> : failed('mail', error, refetch);
+  return (
+    <ModuleSection title="Unread" more="/mail?box=unread">
+      {data.threads.length ? (
+        <Rows
+          items={data.threads}
+          keyOf={(t) => t.id}
+          render={(t) => <ThreadRow thread={t} onTrash={onTrash} onToggleRead={onToggleRead} />}
+        />
+      ) : (
+        <HomeEmpty title="All caught up">Nothing unread in any mailbox.</HomeEmpty>
+      )}
+    </ModuleSection>
+  );
+}
+
+// --- bank --------------------------------------------------------------------
+
+const RECENT_BOOKINGS = TRANSACTION_VIEWS.find((view) => view.key === 'recent') ?? TRANSACTION_VIEWS[0];
+
+function BankView() {
+  const accounts = useListBankAccountsQuery({ fetchPolicy: 'cache-and-network' });
+  const { data, loading, error, refetch } = useListTransactionsQuery({
+    variables: { ...RECENT_BOOKINGS.variables(), pagination: { limit: 6, offset: 0 } },
+    fetchPolicy: 'cache-and-network',
+  });
+  if (!data) return loading ? <HomeLoading /> : failed('bookings', error, refetch);
+  return (
+    <>
+      {accounts.data?.bankAccounts.length ? <AccountStrip accounts={accounts.data.bankAccounts} /> : null}
+      <ModuleSection title="Latest bookings" more="/bank">
+        {data.transactions.length ? (
+          <Rows items={data.transactions} keyOf={(t) => t.id} render={(t) => <TransactionRow transaction={t} />} />
+        ) : (
+          <HomeEmpty title="No bookings yet">Link a bank from Bank.</HomeEmpty>
+        )}
+      </ModuleSection>
+    </>
+  );
+}
+
+// --- mikro -------------------------------------------------------------------
+
+function MikroView() {
+  const { data, loading, error, refetch } = useMikroHomeQuery({ fetchPolicy: 'cache-and-network' });
+  if (!data) return loading ? <HomeLoading /> : failed('mikro', error, refetch);
+  if (!data.arrayDatasets.length && !data.files.length) {
+    return <HomeEmpty title="No data yet">Upload or acquire data from the desktop and it shows up here.</HomeEmpty>;
+  }
+  return (
+    <>
+      {data.arrayDatasets.length ? (
+        <ModuleSection title="Recent data" more="/mikro/arraydatasets">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 px-4">
+            {data.arrayDatasets.map((dataset, index) => (
+              <Animated.View key={dataset.id} entering={enterRise(index)}>
+                <MikroTile {...describeArrayDataset(dataset)} />
+              </Animated.View>
+            ))}
+          </ScrollView>
+        </ModuleSection>
+      ) : null}
+      {data.files.length ? (
+        <ModuleSection title="Recent files" more="/mikro/files">
+          <Rows items={data.files} keyOf={(f) => f.id} render={(f) => <MikroRow {...describeFile(f)} />} />
+        </ModuleSection>
+      ) : null}
+    </>
+  );
+}
+
+// --- streams -----------------------------------------------------------------
+
+function StreamsView() {
+  const colors = useThemeColors();
+  const { data, loading, error, refetch } = useListStreamsQuery({ variables: { pagination: { limit: 50 } }, fetchPolicy: 'cache-and-network' });
+  if (!data) return loading ? <HomeLoading /> : failed('streams', error, refetch);
+  const live = data.streams.filter((stream) => stream.live);
+  return (
+    <ModuleSection title="Live" more="/streams">
+      {live.length ? (
+        <Rows
+          items={live}
+          keyOf={(s) => s.id}
+          render={(stream) => {
+            const Icon = stream.kind === StreamKind.Audio ? Mic : stream.kind === StreamKind.Data ? Activity : Radio;
+            return (
+              <Pressable
+                onPress={() => showDetail(`/stream/${stream.id}`)}
+                className="flex-row items-center gap-3 border-b border-border/60 px-4 py-3 active:bg-muted"
+              >
+                <Icon size={18} color={colors.primary} />
+                <View className="flex-1">
+                  <Text numberOfLines={1} className="text-base text-foreground">
+                    {stream.title}
+                  </Text>
+                  <Text numberOfLines={1} className="text-xs text-muted-foreground">
+                    {stream.agent.user.preferredUsername ?? stream.agent.user.sub} · {stream.agent.name}
+                  </Text>
+                </View>
+                <ChevronRight size={16} color={colors.mutedForeground} />
+              </Pressable>
+            );
+          }}
+        />
+      ) : (
+        <HomeEmpty title="Nothing live">No agent is streaming right now.</HomeEmpty>
+      )}
+    </ModuleSection>
+  );
+}
+
+// --- the registry ------------------------------------------------------------
+
+/** What a module needs up before its view may query, outermost first. */
+type Guarded = { view: React.ComponentType; guards: ((props: { fallback?: React.ReactNode; children: React.ReactNode }) => React.ReactNode)[] };
+
+const VIEWS: Record<string, Guarded> = {
+  tasks: { view: TasksView, guards: [Guard.Rekuest] },
+  chat: { view: ChatView, guards: [Guard.Alpaka] },
+  calls: { view: CallsView, guards: [Guard.Lovekit, Guard.Livekit] },
+  mail: { view: MailView, guards: [Guard.Kuvert] },
+  bank: { view: BankView, guards: [Guard.Bank] },
+  mikro: { view: MikroView, guards: [Guard.Mikro] },
+  streams: { view: StreamsView, guards: [Guard.Lovekit] },
+};
+
+/**
+ * A module's view, inside its guards. A module without one of its own
+ * (lokate, the phone) shows its pages, so every page of the pager leads somewhere.
+ */
+export function ModuleView({ moduleKey }: { moduleKey: string }) {
+  const entry = VIEWS[moduleKey];
+  const pages = (
+    <ModuleSection title="Pages">
+      <ModulePageLinks moduleKey={moduleKey} />
+    </ModuleSection>
+  );
+  if (!entry) return pages;
+  const unavailable = <HomeEmpty title="Not connected">This organization’s server for it is not answering. Long-press it in Places for details.</HomeEmpty>;
+  const View_ = entry.view;
+  const guarded = entry.guards.reduceRight<React.ReactNode>(
+    (inner, G) => <G fallback={unavailable}>{inner}</G>,
+    <View_ />,
+  );
+  return <Guard.Lok>{guarded}</Guard.Lok>;
+}

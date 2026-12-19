@@ -1,29 +1,10 @@
-import { ProfileAvatar } from '@/components/profile/ProfileAvatar';
-import { App } from '@/lib/app/App';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { switchPlace } from '@/lib/navigation';
 import { router } from 'expo-router';
-import { ChevronLeft, Menu, Search, X } from 'lucide-react-native';
+import { ChevronLeft, Search, X } from 'lucide-react-native';
 import { Pressable } from 'react-native';
 
-/** Opens the sidebar: the live organization's badge, as orkestrator's rail foot. */
-export function MenuButton({ onPress }: { onPress: () => void }) {
-  const colors = useThemeColors();
-  const active = App.useActiveProfile();
-  return (
-    <Pressable
-      onPress={onPress}
-      hitSlop={10}
-      accessibilityRole="button"
-      accessibilityLabel="Open navigation"
-      className="mr-3 active:opacity-70"
-    >
-      {active ? <ProfileAvatar profile={active} size={30} /> : <Menu size={24} color={colors.foreground} />}
-    </Pressable>
-  );
-}
-
-/** Back one step inside the place on show, beside the sidebar's button. */
+/** Back one step inside the place on show. */
 export function BackButton() {
   const colors = useThemeColors();
   return (
@@ -55,6 +36,7 @@ export function CloseButton({ fallback }: { fallback: string }) {
   );
 }
 
+/** Search, in the header of a page that has no dock (a chat room). */
 export function SearchButton() {
   const colors = useThemeColors();
   return (

@@ -1,6 +1,5 @@
 import { switchPlace } from '@/lib/navigation';
 import { router, useFocusEffect, usePathname } from 'expo-router';
-import { useDrawerStatus } from 'expo-router/drawer';
 import * as React from 'react';
 import { BackHandler, Platform, ToastAndroid } from 'react-native';
 
@@ -13,13 +12,12 @@ const EXIT_WINDOW_MS = 2000;
  * only interrupts, with a popout saying so, and a second within two seconds
  * closes it.
  *
- * It only speaks when back has nothing else to do: with the sidebar open,
- * back closes it; with a page pushed, back pops it — both left to navigation.
+ * It only speaks when back has nothing else to do: with a page pushed, back
+ * pops it, and search closes itself — both left to navigation.
  * Registered while the page view has focus, and after React Navigation's own
  * handler, so it is asked first (BackHandler calls the newest first).
  */
 export function ExitGuard() {
-  const drawerStatus = useDrawerStatus();
   const pathname = usePathname();
   const lastPress = React.useRef(0);
 
@@ -27,7 +25,7 @@ export function ExitGuard() {
     React.useCallback(() => {
       if (Platform.OS !== 'android') return;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        if (drawerStatus === 'open' || router.canGoBack()) return false;
+        if (router.canGoBack()) return false;
         if (pathname !== '/') {
           switchPlace('/');
           return true;
@@ -41,7 +39,7 @@ export function ExitGuard() {
         return true;
       });
       return () => subscription.remove();
-    }, [drawerStatus, pathname]),
+    }, [pathname]),
   );
 
   return null;

@@ -3,17 +3,29 @@ import { SearchItem, SearchRow, SearchSectionHeader } from '@/components/search/
 import { Text } from '@/components/ui/text';
 import { App } from '@/lib/app/App';
 import { profileDetail, profileTitle, StoredProfile } from '@/lib/arkitekt/fakts/profileStorageSchema';
-import { MODULE_CATALOG, moduleForPath, pathOf } from '@/lib/modules/catalog';
-import { iconFor } from '@/lib/modules/registry';
+import { MODULE_CATALOG, moduleByKey, moduleForPath, pathOf } from '@/lib/modules/catalog';
+import { homePageLinks } from '@/lib/modules/layout';
+import { iconFor, NamedIcon } from '@/lib/modules/registry';
 import { useAvailableModules } from '@/lib/modules/useAvailableModules';
-import { afterReturningToApp, showDetail, switchPlace } from '@/lib/navigation';
+import { DOCK_HEIGHT, useDockStore } from '@/lib/dock';
+import { enterRise, GROW, selectHaptic, SHRINK } from '@/lib/motion';
+import { afterReturningToApp, showDetail, switchPlace, usePageOnShow } from '@/lib/navigation';
 import { rankByFilter } from '@/lib/search/filter';
 import { loadRecents, RecentEntry, recordRecent } from '@/lib/search/recents';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { router } from 'expo-router';
-import { AppWindow, Building2, History, Search, X } from 'lucide-react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { usePreventRemove } from 'expo-router/react-navigation';
+import { Building2, History, Search, X } from 'lucide-react-native';
 import * as React from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, SectionList, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, SectionList, TextInput, useWindowDimensions, View } from 'react-native';
+import Animated, {
+  interpolate,
+  runOnJS,
+  useAnimatedKeyboard,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { toast } from 'sonner-native';
 
@@ -36,10 +48,17 @@ const useDebounced = <T,>(value: T, ms: number): T => {
 
 type Section = { title: string; data: SearchItem[] };
 
+/** What the panel is laid out to, once grown. */
+const PANEL_INSET = 8;
+
 /**
- * Search — orkestrator's ⌘K palette as a full screen, and the way to
- * anything in pokket. With nothing typed: recents, modules and
- * organizations. Typed: the same, ranked by the palette's own matcher
+ * Search — orkestrator's ⌘K palette, and the way to anything in pokket. It
+ * grows out of the dock, as orkestrator's palette grows out of its search
+ * pill (`usePaletteGrow`: same curves, same times), with the field where the
+ * dock was, under the thumb, and shrinks back into the dock on its way out.
+ * From the dock's place (`?places=1`) it opens without the keyboard, on the
+ * places. With nothing typed: what you opened lately, the places, the pages
+ * of the place you are in, other organizations. Typed: the same, ranked by the palette's own matcher
  * (`lib/search/filter.ts`), plus every module's pages, then what the
  * servers find — mail and finances — last, so late answers never move the
  * rows already under the thumb.
@@ -192,59 +211,236 @@ export default function SearchScreen() {
 
   const first = sections[0]?.data[0];
   const searching = term.length >= MIN_TERM_LENGTH;
+  const params = useLocalSearchParams<{ places?: string }>();
+  const placesFirst = params.places === '1';
 
-  return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={{ paddingTop: insets.top + 6 }}
-      className="flex-1 bg-background"
-    >
-      <View className="flex-row items-center gap-2 px-3 pb-2">
-        <View className="flex-1 flex-row items-center gap-2 rounded-xl border border-border bg-card px-3">
-          <Search size={18} color={colors.mutedForeground} />
-          <TextInput
-            autoFocus
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search mail, bank, pages…"
-            placeholderTextColor={colors.mutedForeground}
-            returnKeyType="go"
-            autoCorrect={false}
-            autoCapitalize="none"
-            clearButtonMode="never"
-            onSubmitEditing={() => first?.onSelect()}
-            style={{ color: colors.foreground }}
-            className="flex-1 py-3 text-base"
-          />
-          {query ? (
-            <Pressable hitSlop={8} onPress={() => setQuery('')} accessibilityLabel="Clear">
-              <X size={16} color={colors.mutedForeground} />
-            </Pressable>
-          ) : null}
+  // --- the unfold -----------------------------------------------------------
+  const window = useWindowDimensions();
+  const dock = useDockStore((state) => state.rect);
+  const keyboard = useAnimatedKeyboard();
+  const progress = useSharedValue(0);
+  const [grown, setGrown] = React.useState(false);
+
+  // Where it starts: the dock, or (before the dock ever measured) where it stands.
+  const from = dock ?? {
+    x: 12,
+    y: window.height - insets.bottom - 8 - DOCK_HEIGHT,
+    width: window.width - 24,
+    height: DOCK_HEIGHT,
+  };
+  const dockBottom = window.height - (from.y + from.height);
+  const top = insets.top + PANEL_INSET;
+
+  React.useEffect(() => {
+    progress.set(withTiming(1, GROW, (finished) => {
+      if (finished) runOnJS(setGrown)(true);
+    }));
+  }, [progress]);
+
+  // Every way out — Cancel, back, a pick — shrinks it into the dock first.
+  const [leaving, setLeaving] = React.useState(false);
+  usePreventRemove(!leaving, ({ repeat }) => {
+    const go = () => {
+      setLeaving(true);
+      // Once the prevention is lifted, on the render after.
+      requestAnimationFrame(repeat);
+    };
+    progress.set(withTiming(0, SHRINK, () => runOnJS(go)()));
+  });
+
+  const backdrop = useAnimatedStyle(() => ({ opacity: progress.value }));
+  const panel = useAnimatedStyle(() => {
+    const p = progress.value;
+    const bottom = Math.max(dockBottom, keyboard.height.value + PANEL_INSET);
+    return {
+      left: interpolate(p, [0, 1], [from.x, PANEL_INSET]),
+      right: interpolate(p, [0, 1], [window.width - from.x - from.width, PANEL_INSET]),
+      bottom,
+      top: interpolate(p, [0, 1], [window.height - bottom - from.height, top]),
+      borderRadius: interpolate(p, [0, 1], [22, 28]),
+    };
+  });
+
+  // --- what it holds with nothing typed --------------------------------------
+  const { route: onShow } = usePageOnShow();
+  const shownKey = useDockStore((state) => state.shownKey);
+  const here = React.useMemo(() => {
+    const path = pathOf(onShow);
+    if (path === '/') return shownKey ? moduleByKey(shownKey) : undefined;
+    return moduleForPath(path, MODULE_CATALOG);
+  }, [onShow, shownKey]);
+  const herePages = React.useMemo(() => (here ? homePageLinks(here).flatMap((group) => group.links) : []), [here]);
+  const recentSection = sections.find((section) => section.title === 'Recent');
+  const orgSection = sections.find((section) => section.title === 'Organizations');
+
+  const pick = (route: string, label: string) => {
+    selectHaptic();
+    openRoute(route, label);
+  };
+
+  const idle = (
+    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerClassName="gap-5 px-4 pb-4 pt-5">
+      {recentSection ? (
+        <Animated.View entering={enterRise(0)} className="gap-2">
+          <Heading>Continue</Heading>
+          <View className="flex-row flex-wrap gap-1.5">
+            {recentSection.data.map((item) => (
+              <Pressable
+                key={item.key}
+                onPress={item.onSelect}
+                className="max-w-full flex-row items-center gap-1.5 rounded-full border border-border/60 bg-background/40 px-3 py-2 active:border-primary/40 active:bg-primary/10"
+              >
+                <Text numberOfLines={1} className="text-sm text-foreground">
+                  {item.title}
+                </Text>
+                {item.description ? (
+                  <Text numberOfLines={1} className="text-xs text-muted-foreground">
+                    {item.description}
+                  </Text>
+                ) : null}
+              </Pressable>
+            ))}
+          </View>
+        </Animated.View>
+      ) : null}
+
+      <View className="gap-2">
+        <Animated.View entering={enterRise(1)}>
+          <Heading>Places</Heading>
+        </Animated.View>
+        <View className="flex-row flex-wrap">
+          {modules.map((module, index) => {
+            const home = module.navLinks.find((l) => l.home)?.route ?? module.route;
+            const on = module.key === here?.key;
+            return (
+              <Animated.View key={module.key} entering={enterRise(index + 2)} className="w-1/4 p-1">
+                <Pressable
+                  onPress={() => pick(home, module.label)}
+                  accessibilityRole="button"
+                  accessibilityLabel={module.label}
+                  accessibilityState={{ selected: on }}
+                  className={`items-center gap-1.5 rounded-2xl py-2.5 active:bg-primary/10 ${
+                    module.status === 'invalid' ? 'opacity-35' : ''
+                  } ${on ? 'bg-background/80' : ''}`}
+                >
+                  {/* orkestrator's rail tile: recessed, the one you are in lifted out with a brand ring. */}
+                  <View
+                    className={`h-12 w-12 items-center justify-center rounded-xl border ${
+                      on ? 'border-primary/40 bg-primary/15' : 'border-border/40 bg-background/30'
+                    }`}
+                  >
+                    <NamedIcon name={module.icon} size={21} color={on ? colors.primary : colors.foreground} />
+                  </View>
+                  <Text numberOfLines={1} className={`text-xs ${on ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>
+                    {module.label}
+                  </Text>
+                </Pressable>
+              </Animated.View>
+            );
+          })}
         </View>
-        <Pressable onPress={() => router.back()} hitSlop={8} className="px-1 py-2">
-          <Text className="text-base text-primary">Cancel</Text>
-        </Pressable>
       </View>
 
-      <SectionList
-        sections={sections}
-        keyExtractor={(item) => item.key}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        stickySectionHeadersEnabled={false}
-        renderSectionHeader={({ section }) => <SearchSectionHeader title={section.title} />}
-        renderItem={({ item }) => <SearchRow item={item} first={item === first && typed} />}
-        ListEmptyComponent={
-          typed && !searching ? (
-            <Text className="px-6 pt-8 text-center text-sm text-muted-foreground">No results for “{filter.trim()}”</Text>
-          ) : undefined
-        }
-        ListFooterComponent={
-          searching ? <EntitySearch term={term} onPick={openEntity} /> : <View style={{ height: insets.bottom + 24 }} />
-        }
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-      />
-    </KeyboardAvoidingView>
+      {here && herePages.length ? (
+        <Animated.View entering={enterRise(8)} className="gap-2">
+          <Heading>In {here.label}</Heading>
+          <View className="flex-row flex-wrap gap-1.5">
+            {herePages.map((link) => (
+              <Pressable
+                key={link.route}
+                onPress={() => pick(link.route, `${here.label} · ${link.label}`)}
+                className="h-9 flex-row items-center gap-1.5 rounded-full border border-border/50 bg-muted/20 px-3 active:border-primary/30 active:bg-muted/50"
+              >
+                <NamedIcon name={link.icon ?? here.icon} size={14} color={colors.mutedForeground} />
+                <Text className="text-sm text-foreground">{link.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </Animated.View>
+      ) : null}
+
+      {orgSection ? (
+        <Animated.View entering={enterRise(9)} className="-mx-3">
+          <View className="px-3">
+            <Heading>Organizations</Heading>
+          </View>
+          {orgSection.data.map((item) => (
+            <SearchRow key={item.key} item={item} />
+          ))}
+        </Animated.View>
+      ) : null}
+    </ScrollView>
   );
+
+  const results = (
+    <SectionList
+      sections={sections}
+      keyExtractor={(item) => item.key}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      stickySectionHeadersEnabled={false}
+      renderSectionHeader={({ section }) => <SearchSectionHeader title={section.title} />}
+      renderItem={({ item }) => <SearchRow item={item} first={item === first} />}
+      ListEmptyComponent={
+        !searching ? (
+          <Text className="px-6 pt-8 text-center text-sm text-muted-foreground">No results for “{filter.trim()}”</Text>
+        ) : undefined
+      }
+      ListFooterComponent={searching ? <EntitySearch term={term} onPick={openEntity} /> : undefined}
+      contentContainerStyle={{ paddingBottom: 12, paddingTop: 4 }}
+    />
+  );
+
+  return (
+    <View className="flex-1">
+      <Animated.View style={backdrop} className="absolute inset-0 bg-black/60">
+        <Pressable className="flex-1" onPress={() => router.back()} accessibilityLabel="Close search" />
+      </Animated.View>
+
+      <Animated.View
+        style={[panel, { position: 'absolute', elevation: 12 }]}
+        className="overflow-hidden border border-border bg-card shadow-2xl shadow-black"
+      >
+        {/* What it holds comes in once it has grown: nothing lays out while it moves. */}
+        <View className="flex-1">{grown ? (typed ? results : idle) : null}</View>
+
+        <View style={{ height: DOCK_HEIGHT }} className="flex-row items-center gap-1.5 border-t border-border/60 p-1.5">
+          <View className="h-12 flex-1 flex-row items-center gap-2 rounded-2xl bg-background/60 px-3">
+            <Search size={19} color={colors.mutedForeground} />
+            <TextInput
+              autoFocus={!placesFirst}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Search or go to…"
+              placeholderTextColor={colors.mutedForeground}
+              returnKeyType="go"
+              autoCorrect={false}
+              autoCapitalize="none"
+              clearButtonMode="never"
+              onSubmitEditing={() => first?.onSelect()}
+              style={{ color: colors.foreground }}
+              className="flex-1 py-2 text-base"
+            />
+            {query ? (
+              <Pressable hitSlop={8} onPress={() => setQuery('')} accessibilityLabel="Clear">
+                <X size={16} color={colors.mutedForeground} />
+              </Pressable>
+            ) : null}
+          </View>
+          <Pressable
+            onPress={() => router.back()}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            className="h-12 w-12 items-center justify-center rounded-2xl active:bg-muted"
+          >
+            <X size={20} color={colors.foreground} />
+          </Pressable>
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
+
+function Heading({ children }: { children: React.ReactNode }) {
+  return <Text className="px-0.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{children}</Text>;
 }

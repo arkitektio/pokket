@@ -1,4 +1,3 @@
-import { MoreButton } from '@/components/navigation/MoreButton';
 import { MessageCard } from '@/components/mail/MessageCard';
 import { KuvertUnavailable, MailLoadingState } from '@/components/mail/states';
 import { Text } from '@/components/ui/text';
@@ -7,7 +6,6 @@ import { useGetThreadQuery } from '@/lib/kuvert/api/graphql';
 import { markRead, setFlagged, trash, useKuvertClient } from '@/lib/kuvert/mailOps';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
-import { SearchButton } from '@/components/navigation/HeaderButtons';
 import { usePageTitle } from '@/lib/navigation';
 import { Flag, MailMinus, Trash2 } from 'lucide-react-native';
 import * as React from 'react';
@@ -75,8 +73,6 @@ function ThreadContent({ id }: { id: string }) {
       >
         <Trash2 size={20} color={colors.destructive} />
       </Pressable>
-      <MoreButton />
-      <SearchButton />
     </View>
   );
 

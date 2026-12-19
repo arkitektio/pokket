@@ -63,10 +63,11 @@ export const AppLayout = () => {
   return (
     <Stack>
       <Stack.Protected guard={isLoggedIn}>
-        {/* The sidebar and the one page view (app/(app)). */}
+        {/* The page view and its dock (app/(app)). */}
         <Stack.Screen name="(app)" options={{ headerShown: false, title: "Orkestrator" }} />
-        {/* Search: the palette, over everything. */}
-        <Stack.Screen name="search" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
+        {/* Search: the palette and the place switcher, over everything. */}
+        {/* It draws its own way in: a panel growing out of the dock (app/search.tsx). */}
+        <Stack.Screen name="search" options={{ headerShown: false, presentation: 'transparentModal', animation: 'none' }} />
         {/* Files shared to the app from another one, over everything. */}
         <Stack.Screen name="share" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
       </Stack.Protected>

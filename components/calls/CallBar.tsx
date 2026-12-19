@@ -1,4 +1,5 @@
 import { Text } from '@/components/ui/text';
+import { DOCK_HEIGHT, DOCK_MARGIN, useDockShown } from '@/lib/dock';
 import { callRoute } from '@/lib/lovekit/call/links';
 import { showCall } from '@/lib/lovekit/call/openCall';
 import { callClock } from '@/lib/lovekit/call/lobby';
@@ -33,10 +34,12 @@ function Bar({ id, title }: { id: string; title: string }) {
   const room = useCallState((state) => state.room);
   const joinedAt = useCallState((state) => state.joinedAt);
   const now = useNow();
+  // Over the dock where there is one, not on it.
+  const dock = useDockShown();
 
   return (
     <View
-      style={{ bottom: insets.bottom + 8, height: CALL_BAR_HEIGHT }}
+      style={{ bottom: insets.bottom + 8 + (dock ? DOCK_HEIGHT + DOCK_MARGIN : 0), height: CALL_BAR_HEIGHT }}
       className="absolute left-3 right-3 z-40 flex-row items-center gap-3 rounded-2xl border border-border bg-card px-3 shadow-lg"
     >
       <Pressable

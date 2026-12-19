@@ -234,13 +234,26 @@ export const MODULE_CATALOG: ModuleDecl[] = [
         description: "Shapes drawn on scenes",
         keywords: ["roi", "shapes", "regions"],
       },
+    ],
+  },
+  /* A module of mikro's, as orkestrator's rail has it: one service can make
+     several modules. The things data is about lives in mikro, but is its own
+     place, with its own page on Home. */
+  {
+    key: "knowledge",
+    label: "Knowledge",
+    icon: "network",
+    description: "The things your data is about, and what kinds of things there are.",
+    serviceKey: "mikro",
+    route: "/mikro/entities",
+    navLinks: [
       {
         label: "Entities",
         route: "/mikro/entities",
-        group: "Knowledge",
+        home: true,
         icon: "box",
         description: "Animals, slices, cells: the things data is about",
-        keywords: ["specimens", "samples", "animals", "things"],
+        keywords: ["knowledge", "specimens", "samples", "animals", "things"],
       },
       {
         label: "Kinds",
@@ -248,7 +261,7 @@ export const MODULE_CATALOG: ModuleDecl[] = [
         group: "Knowledge",
         icon: "tag",
         description: "What kinds of things there are",
-        keywords: ["entity kinds", "types", "categories"],
+        keywords: ["knowledge", "entity kinds", "types", "categories"],
       },
     ],
   },

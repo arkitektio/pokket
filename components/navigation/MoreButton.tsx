@@ -29,7 +29,15 @@ const AFTER_MENU_MS = 400;
  * mounted only where it applies and reports itself; the icon spins while one
  * is starting.
  */
-export function MoreButton() {
+export function MoreButton({
+  variant = 'header',
+  empty = null,
+}: {
+  /** `dock`: a square button of the dock's size, instead of a header icon. */
+  variant?: 'header' | 'dock';
+  /** Shown in its place while the page offers nothing. */
+  empty?: React.ReactNode;
+} = {}) {
   const colors = useThemeColors();
   const [items, setItems] = React.useState<Record<string, MoreItem>>({});
   const [open, setOpen] = React.useState(false);
@@ -64,11 +72,17 @@ export function MoreButton() {
           hitSlop={10}
           accessibilityRole="button"
           accessibilityLabel="More"
-          className="ml-3 active:opacity-70"
+          className={
+            variant === 'dock'
+              ? 'h-12 w-12 items-center justify-center rounded-2xl active:bg-muted'
+              : 'ml-3 active:opacity-70'
+          }
         >
           {busy ? <ActivityIndicator size="small" color={colors.foreground} /> : <Ellipsis size={22} color={colors.foreground} />}
         </Pressable>
-      ) : null}
+      ) : (
+        empty
+      )}
       <ActionSheet
         visible={open}
         onClose={() => setOpen(false)}
