@@ -1,3 +1,10 @@
+# [3.7.0](https://github.com/arkitektio/pokket/compare/v3.6.0...v3.7.0) (2026-12-19)
+
+
+### Features
+
+* **navigation:** a dock instead of the sidebar, search that unfolds from it, Home as a pager of modules ([cf2e27a](https://github.com/arkitektio/pokket/commit/cf2e27a4f0e8cff807d49d670710f4daa1ed3fd2))
+
 # [3.6.0](https://github.com/arkitektio/pokket/compare/v3.5.0...v3.6.0) (2026-12-14)
 
 
