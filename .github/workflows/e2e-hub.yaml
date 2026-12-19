@@ -48,7 +48,9 @@ jobs:
 
       - name: Make room (Android SDK, Docker images and Gradle share one disk)
         run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift || true
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /usr/local/share/boost \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/powershell /usr/local/lib/node_modules /opt/microsoft /opt/google || true
+          docker image prune -af > /dev/null || true
           df -h /
 
       # --- the APK ---
@@ -88,7 +90,12 @@ jobs:
           cd android
           ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon \
             "-Dorg.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g"
-          echo "APK=$GITHUB_WORKSPACE/android/$(ls app/build/outputs/apk/release/app-*.apk | head -n1)" >> "$GITHUB_ENV"
+          cp "$(ls app/build/outputs/apk/release/app-*.apk | head -n1)" "$RUNNER_TEMP/pokket.apk"
+          echo "APK=$RUNNER_TEMP/pokket.apk" >> "$GITHUB_ENV"
+          # The emulator's system image and the hub's images still need the disk.
+          ./gradlew --stop || true
+          cd .. && rm -rf android node_modules ~/.gradle/caches ~/.cache/go-build ~/go/pkg/mod
+          df -h /
 
       # --- the hub ---
       - uses: astral-sh/setup-uv@v6
