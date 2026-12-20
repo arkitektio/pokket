@@ -11,6 +11,8 @@ import * as React from "react";
 export type PageAction = {
   key: string;
   label: string;
+  /** Its word in the dock ("New" for "New Brain"); else derived (`shortLabel`). */
+  short?: string;
   description?: string;
   icon?: LucideIcon;
   /** Opened over the page (back returns to it). */

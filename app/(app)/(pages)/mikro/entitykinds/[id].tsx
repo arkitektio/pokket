@@ -137,15 +137,16 @@ function KindContext({ kind }: { kind: Kind }) {
     kind: 'Kind',
     title: kind.label,
     actions: [
-      { key: 'new', label: `New ${kind.label}`, description: 'Record one more', icon: Plus, run: make },
+      { key: 'new', label: `New ${kind.label}`, short: 'New', description: 'Record one more', icon: Plus, run: make },
       {
         key: 'all',
         label: `All ${kind.label}`,
+        short: 'All',
         description: `${kind.entityCount} recorded`,
         icon: List,
         route: `/mikro/entities?kind=${kind.id}&kindLabel=${encodeURIComponent(kind.label)}`,
       },
-      { key: 'kinds', label: 'Every kind', description: 'Knowledge', icon: Tags, route: '/mikro/entitykinds' },
+      { key: 'kinds', label: 'Every kind', short: 'Kinds', description: 'Knowledge', icon: Tags, route: '/mikro/entitykinds' },
     ],
   });
   return <NewEntitySheet kind={kind} visible={making} onClose={() => setMaking(false)} />;
