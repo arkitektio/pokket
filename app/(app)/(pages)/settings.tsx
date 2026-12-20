@@ -4,6 +4,7 @@ import { App } from '@/lib/app/App';
 import { TESTED, wanted } from '@/lib/arkitekt/tested';
 import { profileTitle } from '@/lib/arkitekt/fakts/profileStorageSchema';
 import { useAvailableModules } from '@/lib/modules/useAvailableModules';
+import { useDebugMode } from '@/lib/debug/debugMode';
 import { showPage } from '@/lib/navigation';
 import { disablePush, enablePush, PushStatus, pushUnavailableReason, reregisterPush, usePush } from '@/lib/push/push';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
@@ -211,6 +212,23 @@ function Row({ icon: Icon, label, onPress }: { icon: typeof Bug; label: string; 
   );
 }
 
+/** Debug mode: raw values (a task's inputs and results as JSON) where pages otherwise summarize them. */
+function DebugModeRow() {
+  const colors = useThemeColors();
+  const debug = useDebugMode((state) => state.debug);
+  const setDebug = useDebugMode((state) => state.setDebug);
+  return (
+    <View className="flex-row items-center gap-3 border-b border-border px-4 py-3">
+      <Bug size={18} color={colors.mutedForeground} />
+      <View className="flex-1">
+        <Text className="text-base text-foreground">Debug mode</Text>
+        <Text className="text-xs text-muted-foreground">Show raw values, such as a task’s inputs and results as JSON.</Text>
+      </View>
+      <Switch value={debug} onValueChange={setDebug} trackColor={{ true: colors.primary, false: colors.muted }} />
+    </View>
+  );
+}
+
 /** The backup lives with its service now; from here, a way there when this organization has it. */
 function LokateLink() {
   const lokate = useAvailableModules().some((m) => m.key === 'lokate');
@@ -244,6 +262,7 @@ export default function SettingsScreen() {
         <View className="gap-2">
           <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Advanced</Text>
           <Card className="overflow-hidden border-border bg-card">
+            <DebugModeRow />
             <Row icon={Bug} label="Debug" onPress={() => showPage('/debug')} />
           </Card>
         </View>
