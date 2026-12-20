@@ -6,7 +6,11 @@ import { NamedIcon } from '@/lib/modules/registry';
 import { showPage } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { router, usePathname } from 'expo-router';
-import { Bell, ChevronLeft, Search } from 'lucide-react-native';
+import { Bell, ChevronLeft, Search, UserRound } from 'lucide-react-native';
+import { OrgSwitcherSheet } from '@/components/profile/OrgSwitcherSheet';
+import { ProfileAvatar } from '@/components/profile/ProfileAvatar';
+import { App } from '@/lib/app/App';
+import { profileTitle } from '@/lib/arkitekt/fakts/profileStorageSchema';
 import * as React from 'react';
 import { ActivityIndicator, Pressable, View, type ViewInstance } from 'react-native';
 import Animated, { FadeIn, FadeOut, ReduceMotion, SlideInDown, SlideOutDown, ZoomIn } from 'react-native-reanimated';
@@ -25,6 +29,34 @@ function usePlace() {
   return module ? { label: module.label, icon: module.icon, sub: null } : { label: 'Home', icon: 'home', sub: null };
 }
 
+/** You, as the organization you are acting in: opens the switcher. */
+function AccountButton() {
+  const active = App.useActiveProfile();
+  const switching = App.useSwitchingProfileId();
+  const colors = useThemeColors();
+  const [open, setOpen] = React.useState(false);
+  return (
+    <>
+      <PressableScale
+        haptic
+        onPress={() => setOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={active ? `${profileTitle(active)}. Switch organization` : 'Switch organization'}
+        className="h-12 w-12 items-center justify-center rounded-2xl"
+      >
+        {switching ? (
+          <ActivityIndicator size="small" color={colors.primary} />
+        ) : active ? (
+          <ProfileAvatar profile={active} size={34} />
+        ) : (
+          <UserRound size={20} color={colors.foreground} />
+        )}
+      </PressableScale>
+      <OrgSwitcherSheet visible={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
 /**
  * Back: one step in the page's history; with none left (a place's own page,
  * a module's page of Home), Home's first page, the last stop.
@@ -37,8 +69,9 @@ const goBack = () => {
 /**
  * The bottom of every page, direction B of the redesign: Back at the left,
  * search in the middle, and at the right what the page on show is for (its
- * `useDockAction`: Assign on an action), else its "…". Home's first page,
- * the last stop, has notifications where Back would be.
+ * `useDockAction`: Assign on an action, a module's own on its page of Home),
+ * else its "…". Home's first page, the last stop, has notifications where
+ * Back would be, and your account at the right.
  * Search names the place you are in and lists the places when nothing is
  * typed; it grows out of the dock (`app/search.tsx`), so the dock tells it
  * where it stands. Hold it to go straight to the places.
@@ -161,8 +194,8 @@ export function Dock() {
             </PressableScale>
           </Animated.View>
         ) : (
-          // Notifications live on Home's first page only; elsewhere the slot waits for the page's own.
-          <MoreButton variant="dock" empty={<View className="w-12" />} />
+          // Home's first page: who you are, and the other organizations. Elsewhere the page's "…".
+          home ? <AccountButton /> : <MoreButton variant="dock" empty={<View className="w-12" />} />
         )}
       </View>
     </Animated.View>

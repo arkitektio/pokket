@@ -4,7 +4,8 @@ import { Aurora } from '@/components/ui/aurora';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
-import { useDockStore } from '@/lib/dock';
+import { useDockAction, useDockStore } from '@/lib/dock';
+import { MODULE_ACTIONS } from './moduleActions';
 import { useMeQuery, useMyOrganizationQuery } from '@/lib/lok/api/graphql';
 import { NamedIcon } from '@/lib/modules/registry';
 import { type AvailableModule, useAvailableModules } from '@/lib/modules/useAvailableModules';
@@ -198,6 +199,11 @@ export function ModulePager() {
       }),
     [],
   );
+
+  // The module on show puts its own action in the dock; Home's first page has the account there.
+  const shownModule = keys[index];
+  const action = shownModule ? MODULE_ACTIONS[shownModule] : undefined;
+  useDockAction(action ? { label: action.label, icon: action.icon, run: () => showPage(action.route) } : null);
 
   const onScroll = useAnimatedScrollHandler({ onScroll: (event) => x.set(event.contentOffset.x) });
 
