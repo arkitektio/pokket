@@ -60,7 +60,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.release_tag }}
         run: |
-          gh release download ${TAG:+"$TAG"} -p pokket.apk -D "$RUNNER_TEMP"
+          # A release is published before its APK is uploaded: wait for it.
+          for i in $(seq 1 40); do
+            gh release download ${TAG:+"$TAG"} -p pokket.apk -D "$RUNNER_TEMP" --clobber && break
+            [ "$i" = 40 ] && exit 1
+            sleep 15
+          done
           gh release view ${TAG:+"$TAG"} --json tagName -q .tagName
           echo "APK=$RUNNER_TEMP/pokket.apk" >> "$GITHUB_ENV"
 
