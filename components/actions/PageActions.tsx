@@ -70,10 +70,10 @@ function Chip({
       accessibilityRole="button"
       accessibilityLabel={label}
       style={{ opacity: disabled ? 0.45 : 1 }}
-      className={`h-12 flex-row items-center gap-1.5 rounded-2xl px-3.5 ${primary ? 'bg-primary' : 'border border-border bg-background'}`}
+      className={`h-10 flex-row items-center gap-1.5 rounded-xl px-3 ${primary ? 'bg-primary' : 'border border-border bg-background'}`}
     >
-      {busy ? <ActivityIndicator size="small" color={tint} /> : icon ? React.createElement(icon, { size: 16, color: tint }) : null}
-      <Text numberOfLines={1} className={`max-w-[110px] text-[14px] font-semibold ${primary ? 'text-primary-foreground' : 'text-foreground'}`}>
+      {busy ? <ActivityIndicator size="small" color={tint} /> : icon ? React.createElement(icon, { size: 14, color: tint }) : null}
+      <Text numberOfLines={1} className={`max-w-[96px] text-[13px] font-semibold ${primary ? 'text-primary-foreground' : 'text-foreground'}`}>
         {label}
       </Text>
     </PressableScale>
@@ -118,17 +118,19 @@ export function DockActions({
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      className="min-w-0 flex-1"
-      contentContainerStyle={{ gap: 6, alignItems: 'center' }}
+      // Clipped to the dock's own curve, with room at both ends.
+      style={{ height: 48 }}
+      className="min-w-0 flex-1 overflow-hidden rounded-2xl"
+      contentContainerStyle={{ gap: 6, alignItems: 'center', paddingHorizontal: 4 }}
     >
       <PressableScale
         haptic
         onPress={onSearch}
         accessibilityRole="search"
         accessibilityLabel="Search, starting with what to do here"
-        className="h-12 w-12 items-center justify-center rounded-2xl border border-primary/35 bg-primary/10"
+        className="h-10 w-10 items-center justify-center rounded-xl border border-primary/35 bg-primary/10"
       >
-        <Search size={18} color={colors.foreground} />
+        <Search size={16} color={colors.foreground} />
       </PressableScale>
       {main ? (
         <Chip primary icon={main.icon} label={main.label} busy={main.busy} disabled={main.disabled} onPress={main.run} />
