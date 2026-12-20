@@ -1,3 +1,10 @@
+## [3.15.1](https://github.com/arkitektio/pokket/compare/v3.15.0...v3.15.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* **dock:** the action row fits the dock ([0308506](https://github.com/arkitektio/pokket/commit/0308506391a1a927e65b52be8b10413a1fcf1da3))
+
 # [3.15.0](https://github.com/arkitektio/pokket/compare/v3.14.0...v3.15.0) (2026-12-20)
 
 
