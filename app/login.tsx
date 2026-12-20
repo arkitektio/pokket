@@ -9,9 +9,10 @@ import { discover } from '@/lib/arkitekt/fakts/discover';
 import { profileTitle } from '@/lib/arkitekt/fakts/profileStorageSchema';
 import { enterRise } from '@/lib/motion';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
+import { useUpdateInfo } from '@/lib/updates/useUpdateInfo';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Check, ChevronDown, ExternalLink, Globe, HelpCircle, Lock, Plus, RotateCcw, TriangleAlert, X } from 'lucide-react-native';
+import { Check, ChevronDown, ExternalLink, Globe, HelpCircle, Lock, Plus, RefreshCw, RotateCcw, TriangleAlert, X } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -247,8 +248,42 @@ function MoreOptions({ open, onToggle, onOther }: { open: boolean; onToggle: () 
           <OptionRow icon={Globe} title="Another server" detail="Your lab’s own Arkitekt" onPress={onOther} />
           <View className="h-px bg-border" />
           <OptionRow icon={HelpCircle} title="What is Arkitekt?" detail="arkitekt.live" onPress={() => void Linking.openURL(ABOUT)} />
+          <View className="h-px bg-border" />
+          <UpdateRow />
         </Animated.View>
       ) : null}
+    </View>
+  );
+}
+
+/** What is running, and a check for a newer one: download it, then restart into it. */
+function UpdateRow() {
+  const colors = useThemeColors();
+  const { info, check, checkNow, restart } = useUpdateInfo();
+  const detail =
+    check.kind === 'checking'
+      ? 'Looking for a newer one…'
+      : check.kind === 'current'
+        ? `Up to date · ${info.version}`
+        : check.kind === 'downloaded'
+          ? 'A newer one is ready: restart to use it'
+          : check.kind === 'unavailable'
+            ? check.reason
+            : check.kind === 'error'
+              ? `Could not check: ${check.message}`
+              : `Version ${info.version}${info.updatedAt ? `, updated ${info.updatedAt.toLocaleDateString()}` : ''}`;
+  const ready = check.kind === 'downloaded';
+  return (
+    <View className="flex-row items-center">
+      <View className="flex-1">
+        <OptionRow
+          icon={ready ? RotateCcw : RefreshCw}
+          title={ready ? 'Restart' : 'Check for updates'}
+          detail={detail}
+          onPress={() => void (ready ? restart() : checkNow())}
+        />
+      </View>
+      {check.kind === 'checking' ? <ActivityIndicator className="mr-4" size="small" color={colors.primary} /> : null}
     </View>
   );
 }
