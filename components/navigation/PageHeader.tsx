@@ -1,9 +1,8 @@
-import { BackButton } from '@/components/navigation/HeaderButtons';
 import { Aurora } from '@/components/ui/aurora';
 import { Text } from '@/components/ui/text';
 import { MODULE_CATALOG, moduleForPath } from '@/lib/modules/catalog';
 import { NamedIcon } from '@/lib/modules/registry';
-import { switchPlace } from '@/lib/navigation';
+import { switchPlace, usePageTitleOf } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { usePathname } from 'expo-router';
 import { type NativeStackHeaderProps } from 'expo-router/native-stack';
@@ -67,15 +66,18 @@ function Crumbs({ crumbs }: { crumbs: Crumb[] }) {
 /**
  * A page's top, in Home's look: the brand's faint light, and where Home has
  * its modules the way here — Home, the module, then each page of this
- * place's history, the one on show last. A crumb goes back to its page.
- * Under it the page's name, large, with back and whatever the page adds.
+ * place's history, the one on show last, by its own name. A crumb goes back
+ * to its page; there is no title row and no back arrow of its own. What the
+ * page adds (a close, its buttons) sits at the ends of the same row.
  */
 export function PageHeader({ navigation, route, options, back }: NativeStackHeaderProps) {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const titles = useTitles((state) => state.titles);
   const remember = useTitles((state) => state.set);
-  const title = typeof options.title === 'string' ? options.title : '';
+  // The page's own name once it has loaded (an agent's, a thread's), else the stack's word for it.
+  const own = usePageTitleOf(pathname);
+  const title = (navigation.isFocused() ? own : null) || (typeof options.title === 'string' ? options.title : '');
 
   React.useEffect(() => {
     if (title) remember(route.key, title);
@@ -109,13 +111,12 @@ export function PageHeader({ navigation, route, options, back }: NativeStackHead
   return (
     <View style={{ paddingTop: insets.top + 6 }} className="overflow-hidden bg-background">
       <Aurora id={`aurora-${route.key}`} />
-      <Crumbs crumbs={crumbs} />
-      <View className="min-h-[52px] flex-row items-center gap-1 px-4 pb-2">
-        {options.headerLeft ? left : back ? <BackButton /> : null}
-        <Text numberOfLines={1} className="flex-1 text-2xl font-semibold tracking-tight text-foreground">
-          {title}
-        </Text>
-        {right ? <View className="flex-row items-center">{right}</View> : null}
+      <View className="flex-row items-center pb-2">
+        {left ? <View className="pl-3">{left}</View> : null}
+        <View className="min-w-0 flex-1">
+          <Crumbs crumbs={crumbs} />
+        </View>
+        {right ? <View className="flex-row items-center pr-4">{right}</View> : null}
       </View>
     </View>
   );

@@ -87,6 +87,12 @@ export const usePageTitle = (title: string | null | undefined) => {
 
 const pageTitle = () => titles.get(pathOf(onShow)) ?? null;
 
+/** The title the page at `pathname` gave itself (`usePageTitle`), once it did. */
+export const usePageTitleOf = (pathname: string): string | null => {
+  const read = () => titles.get(pathname) ?? null;
+  return React.useSyncExternalStore(subscribe, read, read);
+};
+
 /** The route on show, and its page's own title when it gave one. */
 export const usePageOnShow = () => {
   const route = React.useSyncExternalStore(subscribe, () => onShow, () => onShow);
