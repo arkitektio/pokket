@@ -1,4 +1,4 @@
-import { EntityPick, EntitySearch } from '@/components/search/EntitySearch';
+import { EntityPick, EntitySearch, searchesModule } from '@/components/search/EntitySearch';
 import { SearchItem, SearchRow, SearchSectionHeader } from '@/components/search/SearchRow';
 import { Text } from '@/components/ui/text';
 import { App } from '@/lib/app/App';
@@ -7,15 +7,17 @@ import { MODULE_CATALOG, moduleByKey, moduleForPath, pathOf } from '@/lib/module
 import { homePageLinks } from '@/lib/modules/layout';
 import { iconFor, NamedIcon } from '@/lib/modules/registry';
 import { useAvailableModules } from '@/lib/modules/useAvailableModules';
-import { DOCK_HEIGHT, useDockStore } from '@/lib/dock';
+import { DOCK_HEIGHT, goToModule, useDockStore } from '@/lib/dock';
+import { type PageAction, usePageContextOf } from '@/lib/pageContext';
+import { searchScope } from '@/lib/search/scope';
 import { enterRise, GROW, selectHaptic, SHRINK } from '@/lib/motion';
-import { afterReturningToApp, showDetail, switchPlace, usePageOnShow } from '@/lib/navigation';
+import { afterReturningToApp, showDetail, showPage, switchPlace, usePageOnShow } from '@/lib/navigation';
 import { rankByFilter } from '@/lib/search/filter';
 import { loadRecents, RecentEntry, recordRecent } from '@/lib/search/recents';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { router, useLocalSearchParams } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
-import { Building2, History, Search, X } from 'lucide-react-native';
+import { Building2, ChevronRight, Globe, History, Search, X } from 'lucide-react-native';
 import * as React from 'react';
 import { Alert, Pressable, ScrollView, SectionList, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -72,6 +74,17 @@ export default function SearchScreen() {
   const connect = App.useConnect();
   const modules = useAvailableModules();
 
+  // --- where it was opened from ---------------------------------------------
+  const { route: onShow } = usePageOnShow();
+  const shownKey = useDockStore((state) => state.shownKey);
+  const onShowPath = pathOf(onShow);
+  const page = usePageContextOf(onShowPath);
+  const opened = React.useMemo(() => searchScope(onShowPath, shownKey, !!page), [onShowPath, shownKey, page]);
+  // The chip in the field takes the scope away: everything again.
+  const [wide, setWide] = React.useState(false);
+  const scope = React.useMemo(() => (wide ? ({ kind: 'everything' } as const) : opened), [wide, opened]);
+  const scoped = scope.kind === 'everything' ? null : scope.module;
+
   const [query, setQuery] = React.useState('');
   const filter = useDebounced(query, LOCAL_DEBOUNCE_MS);
   const term = useDebounced(filter.trim(), REMOTE_DEBOUNCE_MS);
@@ -91,6 +104,21 @@ export default function SearchScreen() {
       leaveTo(() => switchPlace(route));
     },
     [profileId, leaveTo],
+  );
+
+  /** A module's home is its page on Home. */
+  const openModule = React.useCallback(
+    (key: string, label: string) => {
+      leaveTo(() => goToModule(key));
+      void label;
+    },
+    [leaveTo],
+  );
+
+  /** What the page on show offers: opened over it, or done there. */
+  const runAction = React.useCallback(
+    (action: PageAction) => leaveTo(() => (action.route ? showPage(action.route) : action.run?.())),
+    [leaveTo],
   );
 
   const openEntity = React.useCallback(
@@ -134,11 +162,25 @@ export default function SearchScreen() {
   const sections = React.useMemo<Section[]>(() => {
     const out: Section[] = [];
     const moduleLabel = (route: string) => moduleForPath(pathOf(route), MODULE_CATALOG)?.label;
+    const inScope = (route: string) => !scoped || moduleForPath(pathOf(route), MODULE_CATALOG)?.key === scoped.key;
 
-    if (!typed && recents.length > 0) {
+    // The page's own first: what can be done with the thing on show.
+    if (scope.kind === 'page' && page) {
+      const actionRows = rankByFilter(page.actions, (a) => [a.label, a.description ?? '', page.kind], filter).map((action) => ({
+        key: `action:${action.key}`,
+        title: action.label,
+        description: action.description,
+        icon: action.icon ?? ChevronRight,
+        onSelect: () => runAction(action),
+      }));
+      if (actionRows.length) out.push({ title: page.title ? `${page.kind} · ${page.title}` : page.kind, data: actionRows });
+    }
+
+    const scopedRecents = recents.filter((entry) => inScope(entry.route));
+    if (!typed && scopedRecents.length > 0) {
       out.push({
         title: 'Recent',
-        data: recents.slice(0, RECENTS_SHOWN).map((entry) => ({
+        data: scopedRecents.slice(0, RECENTS_SHOWN).map((entry) => ({
           key: `recent:${entry.kind === 'entity' ? `entity:${entry.identifier}:${entry.id}` : `route:${entry.route}`}`,
           title: entry.label,
           description:
@@ -159,20 +201,19 @@ export default function SearchScreen() {
     }
 
 
-    const moduleRows = rankByFilter(modules, (m) => [m.label, m.key], filter).map((module) => {
-      const home = module.navLinks.find((l) => l.home)?.route ?? module.route;
-      return {
-        key: `module:${module.key}`,
-        title: module.label,
-        description: module.status === 'invalid' ? 'Not connected' : undefined,
-        icon: iconFor(module.icon),
-        onSelect: () => openRoute(home, module.label),
-      };
-    });
+    const moduleRows = scoped
+      ? []
+      : rankByFilter(modules, (m) => [m.label, m.key], filter).map((module) => ({
+          key: `module:${module.key}`,
+          title: module.label,
+          description: module.status === 'invalid' ? 'Not connected' : undefined,
+          icon: iconFor(module.icon),
+          onSelect: () => openModule(module.key, module.label),
+        }));
     if (moduleRows.length) out.push({ title: 'Go to', data: moduleRows });
 
     if (typed) {
-      const links = modules.flatMap((module) =>
+      const links = modules.filter((module) => !scoped || module.key === scoped.key).flatMap((module) =>
         module.navLinks
           .filter((link) => !link.home)
           .map((link) => ({ module, link })),
@@ -189,8 +230,11 @@ export default function SearchScreen() {
         icon: iconFor(link.icon ?? module.icon),
         onSelect: () => openRoute(link.route, `${module.label} · ${link.label}`),
       }));
-      if (pageRows.length) out.push({ title: 'Pages', data: pageRows });
+      if (pageRows.length) out.push({ title: scoped ? `In ${scoped.label}` : 'Pages', data: pageRows });
     }
+
+    // Inside a module: its own, and "Search everything" at the bottom (`wideRow`).
+    if (scoped) return out;
 
     const others = profiles.filter((p) => p.id !== profileId);
     const orgRows = rankByFilter(
@@ -207,7 +251,7 @@ export default function SearchScreen() {
     if (orgRows.length) out.push({ title: 'Organizations', data: orgRows });
 
     return out;
-  }, [typed, recents, filter, modules, profiles, profileId, openRoute, openEntity, askSwitch]);
+  }, [typed, recents, filter, modules, profiles, profileId, openRoute, openEntity, openModule, askSwitch, scope, scoped, page, runAction]);
 
   const first = sections[0]?.data[0];
   const searching = term.length >= MIN_TERM_LENGTH;
@@ -262,24 +306,79 @@ export default function SearchScreen() {
   });
 
   // --- what it holds with nothing typed --------------------------------------
-  const { route: onShow } = usePageOnShow();
-  const shownKey = useDockStore((state) => state.shownKey);
-  const here = React.useMemo(() => {
-    const path = pathOf(onShow);
-    if (path === '/') return shownKey ? moduleByKey(shownKey) : undefined;
-    return moduleForPath(path, MODULE_CATALOG);
-  }, [onShow, shownKey]);
+  const here = scoped ?? (onShowPath === '/' ? (shownKey ? moduleByKey(shownKey) : undefined) : moduleForPath(onShowPath, MODULE_CATALOG));
   const herePages = React.useMemo(() => (here ? homePageLinks(here).flatMap((group) => group.links) : []), [here]);
   const recentSection = sections.find((section) => section.title === 'Recent');
   const orgSection = sections.find((section) => section.title === 'Organizations');
+  const pageSection = scope.kind === 'page' && page ? sections[0] : undefined;
 
   const pick = (route: string, label: string) => {
     selectHaptic();
     openRoute(route, label);
   };
 
+  // A module's pages, as rows: where to go from here, its own page on Home first.
+  const herePagesBlock =
+    here && scoped ? (
+      <Animated.View entering={enterRise(1)} className="-mx-3">
+        <View className="px-3">
+          <Heading>In {here.label}</Heading>
+        </View>
+        <SearchRow
+          item={{
+            key: 'here:home',
+            title: `${here.label} on Home`,
+            description: 'What is going on in it',
+            icon: iconFor(here.icon),
+            onSelect: () => openModule(here.key, here.label),
+          }}
+        />
+        {herePages.map((link) => (
+          <SearchRow
+            key={link.route}
+            item={{
+              key: `here:${link.route}`,
+              title: link.label,
+              description: link.description,
+              icon: iconFor(link.icon ?? here.icon),
+              onSelect: () => pick(link.route, `${here.label} · ${link.label}`),
+            }}
+          />
+        ))}
+      </Animated.View>
+    ) : null;
+
+  // Never stuck inside a module: everything is one row away, under what it found.
+  const wideRow = scoped ? (
+    <View className="pt-2">
+      <SearchSectionHeader title="Elsewhere" />
+      <SearchRow
+        item={{
+          key: 'wide',
+          title: typed ? `Search everywhere for “${filter.trim()}”` : 'Search everything',
+          description: 'Every module and organization',
+          icon: Globe,
+          onSelect: () => setWide(true),
+        }}
+      />
+    </View>
+  ) : null;
+
   const idle = (
     <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerClassName="gap-5 px-4 pb-4 pt-5">
+      {pageSection ? (
+        <Animated.View entering={enterRise(0)} className="-mx-3">
+          <View className="px-3">
+            <Heading>{pageSection.title}</Heading>
+          </View>
+          {pageSection.data.map((item) => (
+            <SearchRow key={item.key} item={item} />
+          ))}
+        </Animated.View>
+      ) : null}
+
+      {herePagesBlock}
+
       {recentSection ? (
         <Animated.View entering={enterRise(0)} className="gap-2">
           <Heading>Continue</Heading>
@@ -310,12 +409,14 @@ export default function SearchScreen() {
         </Animated.View>
         <View className="flex-row flex-wrap">
           {modules.map((module, index) => {
-            const home = module.navLinks.find((l) => l.home)?.route ?? module.route;
             const on = module.key === here?.key;
             return (
               <Animated.View key={module.key} entering={enterRise(index + 2)} className="w-1/4 p-1">
                 <Pressable
-                  onPress={() => pick(home, module.label)}
+                  onPress={() => {
+                    selectHaptic();
+                    openModule(module.key, module.label);
+                  }}
                   accessibilityRole="button"
                   accessibilityLabel={module.label}
                   accessibilityState={{ selected: on }}
@@ -341,7 +442,7 @@ export default function SearchScreen() {
         </View>
       </View>
 
-      {here && herePages.length ? (
+      {here && !scoped && herePages.length ? (
         <Animated.View entering={enterRise(8)} className="gap-2">
           <Heading>In {here.label}</Heading>
           <View className="flex-row flex-wrap gap-1.5">
@@ -358,6 +459,8 @@ export default function SearchScreen() {
           </View>
         </Animated.View>
       ) : null}
+
+      {wideRow ? <View className="-mx-3">{wideRow}</View> : null}
 
       {orgSection ? (
         <Animated.View entering={enterRise(9)} className="-mx-3">
@@ -386,7 +489,12 @@ export default function SearchScreen() {
           <Text className="px-6 pt-8 text-center text-sm text-muted-foreground">No results for “{filter.trim()}”</Text>
         ) : undefined
       }
-      ListFooterComponent={searching ? <EntitySearch term={term} onPick={openEntity} /> : undefined}
+      ListFooterComponent={
+        <>
+          {searching && (!scoped || searchesModule(scoped.key)) ? <EntitySearch term={term} onPick={openEntity} only={scoped?.key} /> : null}
+          {wideRow}
+        </>
+      }
       contentContainerStyle={{ paddingBottom: 12, paddingTop: 4 }}
     />
   );
@@ -407,11 +515,23 @@ export default function SearchScreen() {
         <View style={{ height: DOCK_HEIGHT }} className="flex-row items-center gap-1.5 border-t border-border/60 p-1.5">
           <View className="h-12 flex-1 flex-row items-center gap-2 rounded-2xl bg-background/60 px-3">
             <Search size={19} color={colors.mutedForeground} />
+            {scoped ? (
+              <Pressable
+                onPress={() => setWide(true)}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={`Searching in ${scoped.label}. Search everything instead`}
+                className="flex-row items-center gap-1 rounded-full border border-primary/35 bg-primary/15 py-1 pl-2.5 pr-2"
+              >
+                <Text className="text-xs font-semibold text-foreground">{scoped.label}</Text>
+                <X size={12} color={colors.mutedForeground} />
+              </Pressable>
+            ) : null}
             <TextInput
               autoFocus={!placesFirst}
               value={query}
               onChangeText={setQuery}
-              placeholder="Search or go to…"
+              placeholder={scoped ? 'Search here…' : 'Search or go to…'}
               placeholderTextColor={colors.mutedForeground}
               returnKeyType="go"
               autoCorrect={false}

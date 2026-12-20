@@ -16,7 +16,8 @@ import { dayLabel, humanize, mikroRoute } from '@/lib/mikro/format';
 import { attributeText, CATEGORY_LABEL, entityGraphRoute } from '@/lib/mikro/knowledge';
 import { showDetail, showPage } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { ChevronRight, ClipboardList, FileText, History, type LucideIcon, Network, ScanLine, Sparkles } from 'lucide-react-native';
+import { Box, ChevronRight, ClipboardList, FileText, History, type LucideIcon, Network, ScanLine, Sparkles, Tag } from 'lucide-react-native';
+import { usePageContext } from '@/lib/pageContext';
 import * as React from 'react';
 import { Pressable, Switch, View } from 'react-native';
 
@@ -171,6 +172,23 @@ function GraphButton({ icon, label, onPress }: { icon: LucideIcon; label: string
 }
 
 /** One thing in the world: its kind and whole, its attributes, its story, its relations and parts. */
+/** What search offers on an entity: its graphs, its kind, what it is part of. */
+function EntityContext({ entity }: { entity: Entity }) {
+  usePageContext({
+    kind: entity.kind.label,
+    title: entity.name,
+    actions: [
+      { key: 'relations', label: 'Relations', description: 'What it is part of, and related to', icon: Network, route: entityGraphRoute(entity.id, 'relations') },
+      { key: 'lineage', label: 'Lineage', description: 'What happened to it, what it was made from', icon: History, route: entityGraphRoute(entity.id, 'lineage') },
+      ...(entity.partOf
+        ? [{ key: 'whole', label: entity.partOf.name, description: 'What it is part of', icon: Box, route: mikroRoute.entity(entity.partOf.id) }]
+        : []),
+      { key: 'kind', label: `All ${entity.kind.label}`, description: 'Its kind', icon: Tag, route: mikroRoute.entityKind(entity.kind.id) },
+    ],
+  });
+  return null;
+}
+
 export default function EntityScreen() {
   const colors = useThemeColors();
   return (
@@ -184,6 +202,7 @@ export default function EntityScreen() {
         const storage = entity.placement?.storage?.name;
         return (
           <View className="pb-10">
+            <EntityContext entity={entity} />
             <KnowledgeHeader
               kind={entity.kind}
               title={entity.name}

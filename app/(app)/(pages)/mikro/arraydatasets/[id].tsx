@@ -7,6 +7,8 @@ import { VisualizeBackdrop } from '@/components/mikro/VisualizeBackdrop';
 import { GetArrayDatasetDocument, type GetArrayDatasetQuery } from '@/lib/mikro/api/graphql';
 import { humanize, mikroRoute, shapeLabel } from '@/lib/mikro/format';
 import { SceneView } from '@/lib/mikro/viewer/SceneView';
+import { usePageContext } from '@/lib/pageContext';
+import { GitFork } from 'lucide-react-native';
 import { useWindowDimensions, View } from 'react-native';
 
 type Dataset = NonNullable<GetArrayDatasetQuery['arrayDataset']>;
@@ -32,6 +34,34 @@ function Hero({ dataset }: { dataset: Dataset }) {
   );
 }
 
+/** What search offers on a dataset: what was computed from it first, then the ways around it. */
+function DatasetContext({ dataset }: { dataset: Dataset }) {
+  const scene = sceneOf(dataset);
+  const derived = dataset.derivedDatasets.length;
+  usePageContext({
+    kind: 'Dataset',
+    title: dataset.name,
+    actions: [
+      ...(derived
+        ? [
+            {
+              key: 'derived',
+              label: 'Show derived',
+              description: `${derived} computed from it`,
+              icon: GitFork,
+              route: `/mikro/arraydatasets?derivedFrom=${dataset.id}&fromLabel=${encodeURIComponent(dataset.name)}`,
+            },
+          ]
+        : []),
+      ...(scene ? [{ key: 'view', label: 'Open full screen', description: 'Its scene', icon: MIKRO_ICONS.scene, route: mikroRoute.sceneViewer(scene) }] : []),
+      ...(dataset.fullLens ? [{ key: 'lens', label: 'Whole lens', description: 'Everything in it', icon: MIKRO_ICONS.lens, route: mikroRoute.lens(dataset.fullLens.id) }] : []),
+      ...(dataset.folder ? [{ key: 'folder', label: dataset.folder.name, description: 'The folder it is in', icon: MIKRO_ICONS.folder, route: mikroRoute.folder(dataset.folder.id) }] : []),
+      ...dataset.scenes.slice(0, 3).map((s) => ({ key: `scene:${s.id}`, label: s.name || 'Scene', description: 'A scene of it', icon: MIKRO_ICONS.scene, route: mikroRoute.scene(s.id) })),
+    ],
+  });
+  return null;
+}
+
 /** A dataset: its scene (or a way to make one), what it is, and the lenses and scenes made of it. */
 export default function ArrayDatasetScreen() {
   return (
@@ -44,6 +74,7 @@ export default function ArrayDatasetScreen() {
     >
       {(dataset) => (
         <>
+          <DatasetContext dataset={dataset} />
           {sceneOf(dataset) ? (
             <MikroRow
               href={mikroRoute.sceneViewer(sceneOf(dataset)!)}

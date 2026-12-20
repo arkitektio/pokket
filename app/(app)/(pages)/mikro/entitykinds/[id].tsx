@@ -14,7 +14,8 @@ import { dayLabel, humanize, mikroRoute } from '@/lib/mikro/format';
 import { attributeText, CATEGORY_LABEL } from '@/lib/mikro/knowledge';
 import { showDetail, showPage } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { ArrowDown, ChevronRight } from 'lucide-react-native';
+import { ArrowDown, ChevronRight, List, Tags } from 'lucide-react-native';
+import { usePageContext } from '@/lib/pageContext';
 import * as React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -124,6 +125,25 @@ function KindTable({ kind }: { kind: Kind }) {
 }
 
 /** A kind of thing: what it records about each one, what it may hold, and its things as a table. */
+/** What search offers on a kind: its things, and the kinds' list. */
+function KindContext({ kind }: { kind: Kind }) {
+  usePageContext({
+    kind: 'Kind',
+    title: kind.label,
+    actions: [
+      {
+        key: 'all',
+        label: `All ${kind.label}`,
+        description: `${kind.entityCount} recorded`,
+        icon: List,
+        route: `/mikro/entities?kind=${kind.id}&kindLabel=${encodeURIComponent(kind.label)}`,
+      },
+      { key: 'kinds', label: 'Every kind', description: 'Knowledge', icon: Tags, route: '/mikro/entitykinds' },
+    ],
+  });
+  return null;
+}
+
 export default function EntityKindScreen() {
   return (
     <DetailPage
@@ -134,6 +154,7 @@ export default function EntityKindScreen() {
     >
       {(kind) => (
         <View className="pb-10">
+          <KindContext kind={kind} />
           <KnowledgeHeader
             kind={kind}
             title={kind.label}

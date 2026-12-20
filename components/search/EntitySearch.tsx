@@ -3,7 +3,10 @@ import { Guard } from '@/lib/app/App';
 import { useBankPaletteSearchQuery } from '@/lib/bank/api/graphql';
 import { formatDay, formatIban, formatMoney } from '@/lib/bank/format';
 import { useKuvertPaletteSearchQuery } from '@/lib/kuvert/api/graphql';
-import { useMikroSearchQuery } from '@/lib/mikro/api/graphql';
+import { useGetEntitiesQuery, useGetEntityKindsQuery, useMikroSearchQuery } from '@/lib/mikro/api/graphql';
+import { mikroRoute } from '@/lib/mikro/format';
+import { kindIcon } from '@/lib/mikro/knowledge';
+import { entityLine } from '@/components/mikro/knowledge/KnowledgeCards';
 import { useActionSearchQuery } from '@/lib/rekuest/api/graphql';
 import { actionRoute } from '@/lib/rekuest/assign/runOrAsk';
 import { describeArrayDataset, describeFile, describeFolder, describeLens } from '@/components/mikro/rows';
@@ -176,27 +179,47 @@ function ActionHits({ term, onPick }: Props) {
   return <Group title="Actions" items={items} loading={loading} />;
 }
 
+/** Knowledge hits: the things recorded, then the kinds of thing. */
+function KnowledgeHits({ term, onPick }: Props) {
+  const entities = useGetEntitiesQuery({ variables: { filters: { search: term }, pagination: { limit: PER_TYPE_LIMIT } }, fetchPolicy: 'cache-first' });
+  const kinds = useGetEntityKindsQuery({ variables: { filters: { search: term }, pagination: { limit: PER_TYPE_LIMIT } }, fetchPolicy: 'cache-first' });
+  const items: SearchItem[] = [
+    ...(entities.data?.entities ?? []).map((entity) =>
+      toItem(
+        { identifier: '@mikro/entity', id: entity.id, label: entity.name || 'Unnamed', description: entityLine(entity), route: mikroRoute.entity(entity.id) },
+        kindIcon(entity.kind ?? {}),
+        onPick,
+      ),
+    ),
+    ...(kinds.data?.entityKinds ?? []).map((kind) =>
+      toItem(
+        { identifier: '@mikro/entitykind', id: kind.id, label: kind.label, description: 'Kind', route: mikroRoute.entityKind(kind.id) },
+        kindIcon(kind),
+        onPick,
+      ),
+    ),
+  ];
+  return <Group title="Knowledge" items={items} loading={entities.loading || kinds.loading} />;
+}
+
+/** Which module each search belongs to, so a module's search runs its own only. */
+const HITS: { module: string; render: (props: Props) => React.ReactNode }[] = [
+  { module: 'mail', render: (props) => <Guard.Kuvert key="mail"><MailHits {...props} /></Guard.Kuvert> },
+  { module: 'bank', render: (props) => <Guard.Bank key="bank"><BankHits {...props} /></Guard.Bank> },
+  { module: 'mikro', render: (props) => <Guard.Mikro key="mikro"><MikroHits {...props} /></Guard.Mikro> },
+  { module: 'knowledge', render: (props) => <Guard.Mikro key="knowledge"><KnowledgeHits {...props} /></Guard.Mikro> },
+  { module: 'tasks', render: (props) => <Guard.Rekuest key="tasks"><ActionHits {...props} /></Guard.Rekuest> },
+];
+
+/** Whether a module has a server search of its own. */
+export const searchesModule = (module: string) => HITS.some((hit) => hit.module === module);
+
 /**
  * The server-side searches — orkestrator's `ApplicableEntitySearch`: each
  * inside its service's guard, so no query runs without its client, and the
  * lot after every synchronous group, so late answers never move the rows
  * under the thumb.
  */
-export function EntitySearch(props: Props) {
-  return (
-    <View>
-      <Guard.Kuvert>
-        <MailHits {...props} />
-      </Guard.Kuvert>
-      <Guard.Bank>
-        <BankHits {...props} />
-      </Guard.Bank>
-      <Guard.Mikro>
-        <MikroHits {...props} />
-      </Guard.Mikro>
-      <Guard.Rekuest>
-        <ActionHits {...props} />
-      </Guard.Rekuest>
-    </View>
-  );
+export function EntitySearch({ only, ...props }: Props & { only?: string }) {
+  return <View>{HITS.filter((hit) => !only || hit.module === only).map((hit) => hit.render(props))}</View>;
 }
