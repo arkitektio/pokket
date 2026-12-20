@@ -3,6 +3,7 @@ import { useShallow } from "zustand/react/shallow";
 import { useArkitektStore } from "../arkitekt/hooks";
 import { ServiceHealthStatus } from "../arkitekt/types";
 import { MODULE_CATALOG as MODULES, ModuleDecl } from "./catalog";
+import { sortByOrder, useModuleOrder } from "./order";
 
 export type ModuleAvailability = "ready" | "checking" | "invalid";
 
@@ -12,7 +13,8 @@ const availabilityOf = (status: ServiceHealthStatus | undefined): ModuleAvailabi
   status === "ready" ? "ready" : status === "checking" ? "checking" : "invalid";
 
 /**
- * The modules this organization has, in rail order — as orkestrator's rail:
+ * The modules this organization has, in your order (`./order`), else in
+ * rail order — as orkestrator's rail:
  * a service module is hidden unless its service is in the fakts, and shown
  * greyed (but still reachable, to say what is wrong) when it is not healthy.
  * Device modules are always there.
@@ -31,13 +33,18 @@ export const useAvailableModules = (): AvailableModule[] => {
     ),
   );
 
+  const order = useModuleOrder((state) => state.order);
+
   return useMemo(
     () =>
-      MODULES.flatMap((module, index) => {
-        const status = statuses[index];
-        if (status === "hidden") return [];
-        return [{ ...module, status: status === "local" ? "ready" : status } as AvailableModule];
-      }),
-    [statuses],
+      sortByOrder(
+        MODULES.flatMap((module, index) => {
+          const status = statuses[index];
+          if (status === "hidden") return [];
+          return [{ ...module, status: status === "local" ? "ready" : status } as AvailableModule];
+        }),
+        order,
+      ),
+    [statuses, order],
   );
 };
