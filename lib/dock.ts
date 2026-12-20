@@ -1,4 +1,5 @@
-import { usePathname } from "expo-router";
+import { useIsFocused, usePathname } from "expo-router";
+import type { LucideIcon } from "lucide-react-native";
 import * as React from "react";
 import { Keyboard, Platform } from "react-native";
 import { create } from "zustand";
@@ -11,11 +12,22 @@ export const DOCK_MARGIN = 8;
 /** Where the dock is on screen, in window coordinates. */
 export type DockRect = { x: number; y: number; width: number; height: number };
 
+/** The one thing the page on show is for (run an action: Assign), at the dock's right. */
+export type DockAction = {
+  label: string;
+  icon?: LucideIcon;
+  busy?: boolean;
+  disabled?: boolean;
+  run: () => void;
+};
+
 type DockState = {
   /** Measured by the dock itself; search grows out of it, and shrinks back into it. */
   rect: DockRect | null;
   /** On Home: the module whose page is swiped to, which the dock names. `null` is Home's own first page. */
   shownKey: string | null;
+  /** The focused page's action, and which mounted page it belongs to. */
+  action: (DockAction & { owner: string }) | null;
   setRect: (rect: DockRect) => void;
   setShownKey: (key: string | null) => void;
 };
@@ -27,6 +39,7 @@ type DockState = {
 export const useDockStore = create<DockState>((set) => ({
   rect: null,
   shownKey: null,
+  action: null,
   setRect: (rect) => set({ rect }),
   setShownKey: (shownKey) => set({ shownKey }),
 }));
@@ -61,4 +74,34 @@ export const useDockShown = () => {
   const pathname = usePathname();
   const keyboard = useKeyboardShown();
   return dockShownOn(pathname) && !keyboard;
+};
+
+/**
+ * Put the page's action in the dock while the page is the one on show. The
+ * pages under it in the stack stay mounted, so it follows focus, not mount:
+ * a page below never keeps the slot, and the one on top never fights it.
+ * `run` may change on every render; the dock calls the latest.
+ */
+export const useDockAction = (action: DockAction | null) => {
+  const owner = React.useId();
+  const focused = useIsFocused();
+  const latest = React.useRef(action?.run);
+  React.useEffect(() => {
+    latest.current = action?.run;
+  });
+  const label = action?.label;
+  const icon = action?.icon;
+  const busy = action?.busy;
+  const disabled = action?.disabled;
+  React.useEffect(() => {
+    const clear = () => {
+      if (useDockStore.getState().action?.owner === owner) useDockStore.setState({ action: null });
+    };
+    if (!focused || !label) {
+      clear();
+      return;
+    }
+    useDockStore.setState({ action: { owner, label, icon, busy, disabled, run: () => latest.current?.() } });
+    return clear;
+  }, [owner, focused, label, icon, busy, disabled]);
 };

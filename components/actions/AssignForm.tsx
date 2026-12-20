@@ -28,6 +28,7 @@ export function AssignForm({
   remembered,
   onRemember,
   implementation,
+  docked = false,
 }: {
   action: AssignActionFragment;
   on: ReturnType<typeof parseOn>;
@@ -35,6 +36,8 @@ export function AssignForm({
   remembered: Record<string, unknown> | null;
   onRemember: (args: Record<string, unknown>) => void;
   implementation?: ChosenImplementation;
+  /** The form is the page: its Assign goes in the dock. */
+  docked?: boolean;
 }) {
   const colors = useThemeColors();
   const ports = React.useMemo(() => action.args.filter(notEmpty) as FormPort[], [action.args]);
@@ -73,6 +76,7 @@ export function AssignForm({
       busy={assigning}
       error={error}
       onSubmit={submit}
+      docked={docked ? 'Assign' : undefined}
     >
       {implementation ? null : <RunOnRow hash={action.hash} chosen={chosen} onChange={setChosen} />}
     </ActionForm>

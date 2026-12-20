@@ -5,6 +5,8 @@ import { portLabel } from '@/lib/ports/presentation';
 import { blockingPorts } from '@/lib/ports/supported';
 import type { FormPort, PortGroup } from '@/lib/ports/types';
 import { usePortForm } from '@/lib/ports/usePortForm';
+import { useDockAction } from '@/lib/dock';
+import { Play } from 'lucide-react-native';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
@@ -25,6 +27,7 @@ export function ActionForm({
   error,
   icon,
   children,
+  docked,
   onSubmit,
 }: {
   ports: readonly FormPort[];
@@ -38,6 +41,8 @@ export function ActionForm({
   icon?: React.ReactNode;
   /** Between the arguments and the button: e.g. which agent runs it. */
   children?: React.ReactNode;
+  /** Its button in the dock, under this label (the page's one action), instead of under the form. Only for a form that is a page. */
+  docked?: string;
   onSubmit: (args: Record<string, unknown>) => void | Promise<void>;
 }) {
   const colors = useThemeColors();
@@ -45,6 +50,8 @@ export function ActionForm({
   // Ports pokket cannot edit never change in the form, so what they start with decides.
   const blocking = React.useMemo(() => blockingPorts(ports, start), [ports, start]);
   const invalid = state.form.formState.submitCount > 0 && !state.form.formState.isValid;
+  const send = () => void state.submit(onSubmit)();
+  useDockAction(docked ? { label: docked, icon: Play, busy, disabled: blocking.length > 0, run: send } : null);
 
   return (
     <View className="gap-3">
@@ -58,10 +65,12 @@ export function ActionForm({
       ) : null}
       {error ? <Text className="text-sm text-destructive">{error}</Text> : null}
       {invalid && !error ? <Text className="text-sm text-destructive">Some fields above need a look.</Text> : null}
-      <Button disabled={busy || blocking.length > 0} onPress={() => void state.submit(onSubmit)()} className="flex-row gap-2">
-        {busy ? <ActivityIndicator color={colors.primaryForeground} /> : icon}
-        <Text>{submitLabel}</Text>
-      </Button>
+      {docked ? null : (
+        <Button disabled={busy || blocking.length > 0} onPress={send} className="flex-row gap-2">
+          {busy ? <ActivityIndicator color={colors.primaryForeground} /> : icon}
+          <Text>{submitLabel}</Text>
+        </Button>
+      )}
     </View>
   );
 }

@@ -49,6 +49,7 @@ function ActionContent({ id }: { id: string }) {
         <Card className="border-border bg-card">
           <CardContent className="py-3">
             <AssignForm
+              docked
               action={action}
               on={on}
               taskArgs={task.data?.task.args}

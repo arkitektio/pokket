@@ -65,6 +65,7 @@ function ImplementationContent({ id }: { id: string }) {
         <Card className="border-border bg-card">
           <CardContent className="py-3">
             <AssignForm
+              docked
               action={action}
               on={null}
               taskArgs={undefined}
