@@ -1,5 +1,7 @@
 import { ModuleView } from '@/components/modules/ModuleViews';
+import { ReorderModules } from '@/components/modules/ReorderModules';
 import { SearchPill } from '@/components/navigation/SearchPill';
+import { Aurora } from '@/components/ui/aurora';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
@@ -11,7 +13,7 @@ import { type AvailableModule, useAvailableModules } from '@/lib/modules/useAvai
 import { enterRise, selectHaptic } from '@/lib/motion';
 import { switchPlace } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { ChevronRight } from 'lucide-react-native';
+import { ChevronRight, Menu } from 'lucide-react-native';
 import * as React from 'react';
 import { type LayoutChangeEvent, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -24,25 +26,8 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 const homeOf = (module: ModuleDecl) => module.navLinks.find((l) => l.home)?.route ?? module.route;
-
-/** orkestrator's rail backdrop, "Aurora", turned down: the brand as a faint light from the top corner. */
-function Aurora() {
-  const colors = useThemeColors();
-  return (
-    <Svg pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 320 }}>
-      <Defs>
-        <RadialGradient id="aurora" cx="0%" cy="0%" rx="90%" ry="100%">
-          <Stop offset="0" stopColor={colors.primary} stopOpacity={0.16} />
-          <Stop offset="1" stopColor={colors.primary} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100%" height="100%" fill="url(#aurora)" />
-    </Svg>
-  );
-}
 
 function Greeting() {
   const { data } = useMeQuery({});
@@ -142,9 +127,12 @@ type Slot = { x: number; width: number };
 export function ModulePager() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const modules = useAvailableModules().filter((m) => m.key !== 'home');
+  const available = useAvailableModules();
+  const modules = React.useMemo(() => available.filter((m) => m.key !== 'home'), [available]);
   const keys = React.useMemo(() => [null, ...modules.map((m) => m.key)], [modules]);
   const setShownKey = useDockStore((state) => state.setShownKey);
+  const colors = useThemeColors();
+  const [sorting, setSorting] = React.useState(false);
 
   // Back on Home, it opens on the module it was left on.
   const [startKey] = React.useState(() => useDockStore.getState().shownKey);
@@ -219,12 +207,13 @@ export function ModulePager() {
 
   return (
     <View className="flex-1 bg-background">
-      <Aurora />
-      <View style={{ paddingTop: insets.top + 6 }}>
+      <Aurora style={{ bottom: undefined, height: 320 }} />
+      <View style={{ paddingTop: insets.top + 6 }} className="flex-row items-center">
         <Animated.ScrollView
           ref={strip}
           horizontal
           showsHorizontalScrollIndicator={false}
+          className="flex-1"
           contentContainerClassName="px-3 py-1.5"
         >
           <View className="flex-row gap-1">
@@ -252,7 +241,17 @@ export function ModulePager() {
             })}
           </View>
         </Animated.ScrollView>
+        <Pressable
+          onPress={() => setSorting(true)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Sort modules"
+          className="mr-2 h-9 w-9 items-center justify-center rounded-full active:bg-muted"
+        >
+          <Menu size={20} color={colors.foreground} />
+        </Pressable>
       </View>
+      <ReorderModules visible={sorting} modules={modules} onClose={() => setSorting(false)} />
 
       <Animated.ScrollView
         ref={pager}

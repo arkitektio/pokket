@@ -1,0 +1,122 @@
+import { BackButton } from '@/components/navigation/HeaderButtons';
+import { Aurora } from '@/components/ui/aurora';
+import { Text } from '@/components/ui/text';
+import { MODULE_CATALOG, moduleForPath } from '@/lib/modules/catalog';
+import { NamedIcon } from '@/lib/modules/registry';
+import { switchPlace } from '@/lib/navigation';
+import { useThemeColors } from '@/lib/theme/BrandProvider';
+import { usePathname } from 'expo-router';
+import { type NativeStackHeaderProps } from 'expo-router/native-stack';
+import { ChevronRight } from 'lucide-react-native';
+import * as React from 'react';
+import { Pressable, ScrollView, type ScrollViewInstance, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { create } from 'zustand';
+
+/**
+ * The titles the stack's pages had while on show, by route key: a detail
+ * names itself once loaded (`<Stack.Screen options={{ title }}>`), and the
+ * crumbs of the pages above it keep that name.
+ */
+const useTitles = create<{ titles: Record<string, string>; set: (key: string, title: string) => void }>((set) => ({
+  titles: {},
+  set: (key, title) => set((state) => (state.titles[key] === title ? state : { titles: { ...state.titles, [key]: title } })),
+}));
+
+type Crumb = { key: string; label: string; icon?: string; onPress?: () => void };
+
+function Crumbs({ crumbs }: { crumbs: Crumb[] }) {
+  const colors = useThemeColors();
+  const scroll = React.useRef<ScrollViewInstance>(null);
+  return (
+    <ScrollView
+      ref={scroll}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
+      contentContainerClassName="items-center px-3 py-1.5"
+    >
+      {crumbs.map((crumb, index) => {
+        const last = index === crumbs.length - 1;
+        return (
+          <View key={crumb.key} className="flex-row items-center">
+            {index > 0 ? <ChevronRight size={14} color={colors.mutedForeground} /> : null}
+            <Pressable
+              onPress={crumb.onPress}
+              disabled={!crumb.onPress || last}
+              accessibilityRole="link"
+              className={`h-9 flex-row items-center gap-1.5 rounded-full px-3 ${
+                last ? 'border border-primary/35 bg-primary/15' : 'active:bg-muted'
+              }`}
+            >
+              {crumb.icon ? <NamedIcon name={crumb.icon} size={14} color={last ? colors.foreground : colors.mutedForeground} /> : null}
+              <Text
+                numberOfLines={1}
+                className={`max-w-[180px] text-sm ${last ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}
+              >
+                {crumb.label}
+              </Text>
+            </Pressable>
+          </View>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/**
+ * A page's top, in Home's look: the brand's faint light, and where Home has
+ * its modules the way here — Home, the module, then each page of this
+ * place's history, the one on show last. A crumb goes back to its page.
+ * Under it the page's name, large, with back and whatever the page adds.
+ */
+export function PageHeader({ navigation, route, options, back }: NativeStackHeaderProps) {
+  const insets = useSafeAreaInsets();
+  const pathname = usePathname();
+  const titles = useTitles((state) => state.titles);
+  const remember = useTitles((state) => state.set);
+  const title = typeof options.title === 'string' ? options.title : '';
+
+  React.useEffect(() => {
+    if (title) remember(route.key, title);
+  }, [remember, route.key, title]);
+
+  const state = navigation.getState();
+  const index = state.routes.findIndex((r: { key: string }) => r.key === route.key);
+  const history = state.routes.slice(0, index + 1);
+  const module = moduleForPath(pathname, MODULE_CATALOG);
+
+  const crumbs: Crumb[] = [{ key: 'home', label: 'Home', icon: 'home', onPress: () => switchPlace('/') }];
+  const firstTitle = titles[history[0]?.key] ?? '';
+  if (module && module.key !== 'home' && module.label !== firstTitle) {
+    const home = module.navLinks.find((l) => l.home)?.route ?? module.route;
+    crumbs.push({ key: `module:${module.key}`, label: module.label, icon: module.icon, onPress: () => switchPlace(home) });
+  }
+  history.forEach((r: { key: string }, at: number) => {
+    const label = at === history.length - 1 ? title : titles[r.key];
+    if (!label) return;
+    crumbs.push({
+      key: r.key,
+      label,
+      icon: at === 0 && module?.label === label ? module.icon : undefined,
+      onPress: () => navigation.pop(history.length - 1 - at),
+    });
+  });
+
+  const left = options.headerLeft?.({ canGoBack: !!back, tintColor: undefined });
+  const right = options.headerRight?.({ canGoBack: !!back, tintColor: undefined });
+
+  return (
+    <View style={{ paddingTop: insets.top + 6 }} className="overflow-hidden bg-background">
+      <Aurora id={`aurora-${route.key}`} />
+      <Crumbs crumbs={crumbs} />
+      <View className="min-h-[52px] flex-row items-center gap-1 px-4 pb-2">
+        {options.headerLeft ? left : back ? <BackButton /> : null}
+        <Text numberOfLines={1} className="flex-1 text-2xl font-semibold tracking-tight text-foreground">
+          {title}
+        </Text>
+        {right ? <View className="flex-row items-center">{right}</View> : null}
+      </View>
+    </View>
+  );
+}

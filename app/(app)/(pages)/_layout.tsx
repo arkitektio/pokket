@@ -1,10 +1,12 @@
 import { ExitGuard } from '@/components/navigation/ExitGuard';
-import { BackButton, CloseButton } from '@/components/navigation/HeaderButtons';
+import { CloseButton } from '@/components/navigation/HeaderButtons';
 import { MoreButton } from '@/components/navigation/MoreButton';
+import { PageHeader } from '@/components/navigation/PageHeader';
 import { mikroRoute } from '@/lib/mikro/format';
 import { routeOf } from '@/lib/modules/catalog';
 import { setPageOnShow } from '@/lib/navigation';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
+import { type NativeStackHeaderProps } from 'expo-router/native-stack';
 import * as React from 'react';
 
 /** Tells navigation the route on show. Its own component, so that the page
@@ -17,8 +19,6 @@ function PageSync() {
   React.useEffect(() => setPageOnShow(route), [route]);
   return null;
 }
-
-type Nav = { canGoBack: () => boolean };
 
 /**
  * Pages the sidebar and search switch between, by screen name. The rest of
@@ -58,19 +58,16 @@ const PAGES: Record<string, string> = {
   debug: 'Debug',
 };
 
-type Screen = { route: { name: string }; navigation: Nav };
-
 /**
- * A header names the page and, once there is something to go back to, goes
+ * A header in Home's look (`PageHeader`): the brand's light, the crumbs of
+ * the way here, the page's name and, once there is something to go back to,
  * back. Search, the place and "…" are in the dock (`components/navigation/Dock`).
  */
 // Stable across renders, so the Stack never sees new option factories.
-const screenOptions = ({ navigation }: Screen) => ({
+const screenOptions = () => ({
   // On iOS 26 and later a header is otherwise see-through, with the page under it.
   headerTransparent: false,
-  headerBackVisible: false,
-  headerShadowVisible: false,
-  headerLeft: () => (navigation.canGoBack() ? <BackButton /> : null),
+  header: (props: NativeStackHeaderProps) => <PageHeader {...props} />,
 });
 
 /**
