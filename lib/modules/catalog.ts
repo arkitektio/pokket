@@ -284,13 +284,18 @@ export const MODULE_CATALOG: ModuleDecl[] = [
   // Last: everything of this phone itself, not of the organization — as
   // orkestrator keeps its rail for services and the rest behind settings.
   {
-    key: "phone",
-    label: "Phone",
-    icon: "smartphone",
-    description: "Everything of this phone itself: its timeline, Wi-Fi, device setup and the app's settings.",
-    route: "/phone",
+    key: "settings",
+    label: "Settings",
+    icon: "settings",
+    description: "This phone and the app: notifications, timeline, Wi-Fi, device setup and Home's order.",
+    route: "/settings",
     navLinks: [
-      { label: "Phone", route: "/phone", home: true, keywords: ["device", "this phone"] },
+      {
+        label: "Settings",
+        route: "/settings",
+        home: true,
+        keywords: ["preferences", "push", "notifications", "permissions", "location", "device", "this phone", "sort", "order", "modules"],
+      },
       {
         label: "Timeline",
         route: "/timeline",
@@ -325,14 +330,6 @@ export const MODULE_CATALOG: ModuleDecl[] = [
         icon: "network",
         description: "The organization's private network",
         keywords: ["tailscale", "vpn", "tailnet"],
-      },
-      {
-        label: "Settings",
-        route: "/settings",
-        group: "App",
-        icon: "settings",
-        description: "Push, timeline and updates",
-        keywords: ["preferences", "push", "notifications", "permissions", "location"],
       },
       {
         label: "Debug",

@@ -10,7 +10,7 @@ type OrderState = {
 };
 
 /**
- * The order of the modules, as you sorted them (Home's menu): kept on the
+ * The order of the modules, as you sorted them (in Settings): kept on the
  * phone, and the same for the pager, its chips and search's places.
  */
 export const useModuleOrder = create<OrderState>((set) => ({

@@ -40,9 +40,9 @@ describe("module links", () => {
     expect(moduleForPath("/agents/3").key).toBe("tasks");
     expect(moduleForPath("/implementations/8").key).toBe("tasks");
     expect(moduleForPath("/mail/thread/12").key).toBe("mail");
-    expect(moduleForPath("/wifi/eduroam").key).toBe("phone");
-    expect(moduleForPath("/timeline/place/3").key).toBe("phone");
-    expect(moduleForPath("/settings").key).toBe("phone");
+    expect(moduleForPath("/wifi/eduroam").key).toBe("settings");
+    expect(moduleForPath("/timeline/place/3").key).toBe("settings");
+    expect(moduleForPath("/settings").key).toBe("settings");
     expect(moduleForPath("/lokate").key).toBe("lokate");
     expect(moduleForPath("/").key).toBe("home");
     expect(moduleForPath("/somewhere").key).toBe("home");

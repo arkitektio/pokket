@@ -1,3 +1,5 @@
+import { ReorderModules } from '@/components/modules/ReorderModules';
+import { ModuleHome } from '@/components/navigation/ModuleHome';
 import { Card, CardContent } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { App } from '@/lib/app/App';
@@ -10,7 +12,7 @@ import { disablePush, enablePush, PushStatus, pushUnavailableReason, reregisterP
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { TimelineSettings } from '@/components/timeline/TimelineSettings';
 import { LiveUpdates } from '@/components/rekuest/LiveUpdates';
-import { Bell, Bug, ChevronRight, MapPinned, RefreshCw } from 'lucide-react-native';
+import { ArrowUpDown, Bell, Bug, ChevronRight, MapPinned, RefreshCw } from 'lucide-react-native';
 import { useUpdateInfo } from '@/lib/updates/useUpdateInfo';
 import * as React from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, Switch, View } from 'react-native';
@@ -240,10 +242,35 @@ function LokateLink() {
   );
 }
 
+/** Home's modules in the order you want them: in the pager, its chips and search's places. */
+function SortModulesRow() {
+  const available = useAvailableModules();
+  const modules = React.useMemo(() => available.filter((m) => m.key !== 'home'), [available]);
+  const [sorting, setSorting] = React.useState(false);
+  return (
+    <>
+      <Card className="overflow-hidden border-border bg-card">
+        <Row icon={ArrowUpDown} label="Sort modules" onPress={() => setSorting(true)} />
+      </Card>
+      <ReorderModules visible={sorting} modules={modules} onClose={() => setSorting(false)} />
+    </>
+  );
+}
+
+/**
+ * Settings: everything of this phone and of the app, not of an organization.
+ * Its pages first (timeline, notifications, Wi-Fi, device setup), then the
+ * settings themselves, Home's order among them.
+ */
 export default function SettingsScreen() {
   return (
-    <ScrollView className="flex-1 bg-background">
+    <ScrollView className="flex-1 bg-background" contentContainerClassName="pb-10">
+      <ModuleHome moduleKey="settings" />
       <View className="gap-6 px-4 py-6">
+        <View className="gap-2">
+          <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Home</Text>
+          <SortModulesRow />
+        </View>
         <View className="gap-2">
           <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Notifications</Text>
           <PushSetting />

@@ -138,7 +138,7 @@ function Row({
 }
 
 /**
- * Home's menu: put the modules in the order you want them, on Home, in its
+ * From Settings: put the modules in the order you want them, on Home, in its
  * chips and among search's places. Hold one and drag it; the order is kept
  * on the phone as soon as it is dropped.
  */

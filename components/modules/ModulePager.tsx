@@ -1,5 +1,4 @@
 import { ModuleView } from '@/components/modules/ModuleViews';
-import { ReorderModules } from '@/components/modules/ReorderModules';
 import { SearchPill } from '@/components/navigation/SearchPill';
 import { Aurora } from '@/components/ui/aurora';
 import { PressableScale } from '@/components/ui/pressable-scale';
@@ -13,7 +12,7 @@ import { type AvailableModule, useAvailableModules } from '@/lib/modules/useAvai
 import { enterRise, selectHaptic } from '@/lib/motion';
 import { switchPlace } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { ChevronRight, Menu } from 'lucide-react-native';
+import { ChevronRight } from 'lucide-react-native';
 import * as React from 'react';
 import { type LayoutChangeEvent, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -131,8 +130,6 @@ export function ModulePager() {
   const modules = React.useMemo(() => available.filter((m) => m.key !== 'home'), [available]);
   const keys = React.useMemo(() => [null, ...modules.map((m) => m.key)], [modules]);
   const setShownKey = useDockStore((state) => state.setShownKey);
-  const colors = useThemeColors();
-  const [sorting, setSorting] = React.useState(false);
 
   // Back on Home, it opens on the module it was left on.
   const [startKey] = React.useState(() => useDockStore.getState().shownKey);
@@ -241,17 +238,7 @@ export function ModulePager() {
             })}
           </View>
         </Animated.ScrollView>
-        <Pressable
-          onPress={() => setSorting(true)}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Sort modules"
-          className="mr-2 h-9 w-9 items-center justify-center rounded-full active:bg-muted"
-        >
-          <Menu size={20} color={colors.foreground} />
-        </Pressable>
       </View>
-      <ReorderModules visible={sorting} modules={modules} onClose={() => setSorting(false)} />
 
       <Animated.ScrollView
         ref={pager}

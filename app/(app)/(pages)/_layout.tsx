@@ -49,7 +49,6 @@ const PAGES: Record<string, string> = {
   'mikro/entities/index': 'Entities',
   'mikro/entitykinds/index': 'Kinds',
   lokate: 'Lokate',
-  phone: 'Phone',
   'wifi/index': 'Wi-Fi',
   provision: 'Provision',
   mesh: 'Mesh',
