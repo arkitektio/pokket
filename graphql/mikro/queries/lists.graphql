@@ -57,3 +57,9 @@ query GetEntityKinds($filters: EntityKindFilter, $pagination: OffsetPaginationIn
     ...ListEntityKind
   }
 }
+
+query GetKindEntities($filters: EntityFilter, $pagination: OffsetPaginationInput, $ordering: [EntityOrder!]) {
+  entities(filters: $filters, pagination: $pagination, ordering: $ordering) {
+    ...KindEntityRow
+  }
+}

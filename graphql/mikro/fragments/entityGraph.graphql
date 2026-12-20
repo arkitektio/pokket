@@ -1,0 +1,59 @@
+# The entity graph (`entityGraph`): entities, the events they took part in and
+# the data about them, around a start. Orkestrator's, without kind symbols.
+
+fragment EntityGraphNode on EntityGraphNode {
+  key
+  kind
+  id
+  name
+  depth
+  hasMore
+  lineageKind
+  coded
+  category
+  start
+  end
+  setupName
+  protocol {
+    id
+    name
+  }
+  more {
+    kind
+    count
+  }
+  entityKind {
+    id
+    key
+    label
+    category
+  }
+}
+
+fragment EntityGraphEdge on EntityGraphEdge {
+  key
+  kind
+  source
+  target
+  label
+  inverseLabel
+  sourceFeature
+  targetFeature
+  role
+  direction
+  verb
+  event
+  sourceRole
+  entity
+}
+
+fragment EntityGraph on EntityGraph {
+  roots
+  truncated
+  nodes {
+    ...EntityGraphNode
+  }
+  edges {
+    ...EntityGraphEdge
+  }
+}

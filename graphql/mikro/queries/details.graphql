@@ -114,6 +114,16 @@ query GetEntity($id: ID!) {
   }
 }
 
+# An entity's timeline; `inherited` adds what happened to what it is part of.
+query GetEntityHistory($id: ID!, $inherited: Boolean) {
+  entity(id: $id) {
+    id
+    history(inherited: $inherited) {
+      ...EntityHistoryEntry
+    }
+  }
+}
+
 query GetEntityKind($id: ID!) {
   entityKind(id: $id) {
     ...DetailEntityKind

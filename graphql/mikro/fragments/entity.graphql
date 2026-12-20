@@ -7,6 +7,7 @@ fragment ListEntityKind on EntityKind {
   description
   category
   entityCount
+  pinned
 }
 
 fragment ListEntity on Entity {
@@ -83,6 +84,74 @@ fragment DetailEntity on Entity {
     }
   }
   measurements(inherited: false, parts: false) {
+    ...ListEntityEvent
+  }
+  relations {
+    ...EntityRelation
+  }
+  measured {
+    id
+    key
+    kind
+    name
+  }
+  placement {
+    id
+    storage {
+      id
+      name
+    }
+  }
+}
+
+# A curated relation between two entities ("expresses", "next to").
+fragment EntityRelation on Relation {
+  id
+  sourceFeature
+  targetFeature
+  type {
+    id
+    label
+    inverseLabel
+  }
+  source {
+    id
+    name
+    kind {
+      id
+      label
+      category
+    }
+  }
+  target {
+    id
+    name
+    kind {
+      id
+      label
+      category
+    }
+  }
+}
+
+# An entity in its kind's table: one column per attribute the kind records.
+fragment KindEntityRow on Entity {
+  id
+  name
+  createdAt
+  attributes
+}
+
+# One line of an entity's timeline: an event it took part in, and how.
+fragment EntityHistoryEntry on Participant {
+  id
+  role
+  direction
+  entity {
+    id
+    name
+  }
+  event {
     ...ListEntityEvent
   }
 }

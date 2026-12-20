@@ -32,6 +32,8 @@ export type Scalars = {
   Date: { input: any; output: any; }
   /** Date with time (isoformat) */
   DateTime: { input: string; output: string; }
+  /** What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key */
+  DerivationKey: { input: any; output: any; }
   /** A quantity of time (``"5 ms"``, ``"2 s"``, ``"1 hour"``). */
   Duration: { input: any; output: any; }
   /** An electric charge (``"5 pC"``, ``"2 nC"``). */
@@ -215,6 +217,8 @@ export type AffineTransformation = Transformation & {
   invariance: TransformInvariance;
   kind: TransformKind;
   name?: Maybe<Scalars['String']['output']>;
+  /** (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same */
+  origin: Origin;
   /** The system this edge maps to */
   output: CoordinateSystem;
   /** The names of the output axes this edge produces. A BY_DIMENSION's are its parts' output axes, in part order: placing a (c,y,x) dataset into a (t,z,y,x) world names y and x, and says nothing about t and z */
@@ -223,6 +227,8 @@ export type AffineTransformation = Transformation & {
   provenanceEntries: Array<ProvenanceEntry>;
   /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
   region?: Maybe<EdgeRegion>;
+  /** (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid */
+  role?: Maybe<Scalars['String']['output']>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
   /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
@@ -396,7 +402,7 @@ export type Annotation = {
   /** The shapes made from this one -- refined, converted, split out of it or merged from it -- oldest first, in any collection. How each was made is on its own `derivedFrom`. Shapes, never containers: data computed from this shape is `derivedResidents` */
   derivedAnnotations: Array<Annotation>;
   /** The shapes this one was made from, and how, in the order its creator named them: the other end of `derivedAnnotations`. Empty for a shape drawn from nothing. Shape to shape only -- what *data* a shape was computed from is its collection's `derivedFrom`, and what was computed from it is `derivedResidents` */
-  derivedFrom: Array<AnnotationDerivation>;
+  derivedFrom: Array<AnnotationSource>;
   /** The lenses cut to this annotation with `createLens(annotation:)`, oldest cut first. A record of the act, not a relation in space: a lens is immutable and a shape is not, so moving the shape afterwards leaves these where they were cut -- `lenses(filters: {relatedTo: {annotation, relation: OVERLAPS}})` is the question about where things are now. One lens may be listed by several shapes, since a lens is one row per selection. What was *computed* from the shape is `derivedResidents` */
   derivedLenses: Array<ArrayLens>;
   /** Everything computed from this annotation, whatever kind of container it is: the data whose `derivedFrom` named this shape as an ANNOTATION source -- a crop written out as a dataset, an image straightened along a path, a table measured inside an ROI. The other end of those edges, exactly as `ArrayDataset.derivedResidents` is, and as kind-blind: the shape is usually named with no transform. A record of the act: editing the shape afterwards changes none of it. The edge itself, with the lens the pixels came from beside it, is on each child's own `derivedFrom` */
@@ -417,8 +423,14 @@ export type Annotation = {
   index?: Maybe<Scalars['Int']['output']>;
   /** The annotation's bounding box in the nearest intrinsic space its collection's chain reaches, derived from every corner of its geometry (an affine-transformed box is not a box: min/max alone gives a strictly too-small answer under rotation or shear). Intrinsic, not world: world is scene-owned, and one collection can sit in two scenes under two registrations. **Not always a dataset's pixel grid**: a registration, or a derivation that changes rank, is not something a box can be pushed across -- it says nothing about the axes it does not name, so there is no extent to give them -- and the box then stays in the collection's own drawing space. Boxes compare only within one frame, which is why the spatial filters require a collection or coordinate system alongside */
   intrinsicBbox?: Maybe<BoundingBox>;
+  /** (JUDGED shapes) The lenses the person judged the shape on, in declared order: the channels or layers they looked at, e.g. the marker a neurite was traced in. Metadata only: it neither pins the shape (`coordinates`) nor places it (the collection's own edges) */
+  judgedOn: Array<Lens>;
+  /** (JUDGED shapes) `judgedOn` with what was said of each lens: its role and the app that said it, in declared order */
+  judgedSources: Array<AnnotationSource>;
   kind: AnnotationKind;
   name: Scalars['String']['output'];
+  /** JUDGED: a person drew it, looking at `judgedOn` (and any `derivedFrom` shapes). COMPUTED: a function made it */
+  origin: Origin;
   /** Where this annotation's vertices land on a lens: the route from its drawing space into the lens' space, composed. The one destination a client names, so the server can answer it -- what every app placing a traced path on an image used to walk itself. Null when the two never meet */
   placementOn?: Maybe<LensPlacement>;
   /** Provenance entries for this annotation */
@@ -429,8 +441,6 @@ export type Annotation = {
   strokeColor?: Maybe<Array<Scalars['Int']['output']>>;
   /** The stroke width of the geometry, in the drawing space's units. One number for every direction, so it is a well-defined length only where that space's axes share a scale */
   strokeWidth: Scalars['Float']['output'];
-  /** The lens the shape was traced on -- the channel or layer the person was looking at, e.g. the marker a neurite was traced in. Metadata only: it neither pins the shape (`coordinates`) nor places it (the collection's own edges). Null when the drawer did not say, or the lens is gone */
-  tracedOn?: Maybe<Lens>;
   vectors: Array<Array<Scalars['Float']['output']>>;
 };
 
@@ -561,6 +571,8 @@ export type AnnotationCollection = {
   /** The lens that selects this whole annotation collection: what a viewer opens for it, and the handle to pass wherever a `Lens` is asked for and all of it is meant. Every annotation collection is created with one */
   fullLens?: Maybe<AnnotationLens>;
   id: Scalars['ID']['output'];
+  /** What the app that made it calls this output (`mask`); `root` on a root. See `DerivationKey` */
+  key: Scalars['DerivationKey']['output'];
   /** The lenses over this annotation collection, oldest first: its whole lens and every window someone has cut. `windowed: true` keeps the windows, `windowed: false` the whole lens, which is also `fullLens` */
   lenses: Array<AnnotationLens>;
   name: Scalars['String']['output'];
@@ -615,6 +627,7 @@ export type AnnotationCollectionDerivedFromInput = {
   annotationCollection: Scalars['ID']['input'];
   kind?: DerivationSourceKind;
   labels?: InputMaybe<Array<ShapeLabelInput>>;
+  role?: InputMaybe<Scalars['String']['input']>;
   transform?: InputMaybe<TransformInput>;
   valueRelation?: InputMaybe<ValueRelation>;
 };
@@ -653,6 +666,8 @@ export type AnnotationCollectionFilter = {
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
   /** Only what is in this collaboration (its key): put in, or part of what was */
   inCollaboration?: InputMaybe<Scalars['ID']['input']>;
+  /** Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root` */
+  key?: InputMaybe<Scalars['DerivationKey']['input']>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
@@ -677,28 +692,11 @@ export type AnnotationCollectionOrder =
   |  { createdAt?: never; id: Ordering; name?: never; }
   |  { createdAt?: never; id?: never; name: Ordering; };
 
-/** That a shape was made from another shape, and how: a path refined, a rectangle converted to a polygon, a shape split or merged. A record of the act, never an edge in space -- both shapes are placed by their collections, and editing either afterwards changes nothing here */
-export type AnnotationDerivation = {
-  __typename?: 'AnnotationDerivation';
-  /** The shape that was made */
-  child: Annotation;
-  /** When the child was made from the source */
-  createdAt: Scalars['DateTime']['output'];
-  /** Who made the child, or null when that user is gone */
-  creator?: Maybe<User>;
-  id: Scalars['ID']['output'];
-  /** A free-form note on why or how, if one was given */
-  reason?: Maybe<Scalars['String']['output']>;
-  /** How the child came from the source */
-  relation: AnnotationRelation;
-  /** The shape it was made from. It cannot be deleted while this shape stands, unless the delete cascades to it */
-  source: Annotation;
-};
-
 /** The fields an ANNOTATION derivation reads. Published for codegen; the wire type is the flat DerivedFromInput */
 export type AnnotationDerivedFromInput = {
   annotation: Scalars['ID']['input'];
   kind?: DerivationSourceKind;
+  role?: InputMaybe<Scalars['String']['input']>;
   transform?: InputMaybe<TransformInput>;
   valueRelation?: InputMaybe<ValueRelation>;
 };
@@ -753,8 +751,14 @@ export type AnnotationFilter = {
   indices?: InputMaybe<Array<Scalars['Int']['input']>>;
   /** Filter to annotations whose intrinsic bounding box overlaps this box (GiST-backed). Only meaningful within one frame: pass `collection` or `coordinateSystem` alongside, and bound every axis of that frame -- a box of lower rank is refused rather than zero-filled on the missing coordinates */
   intersects?: InputMaybe<BoundingBoxInput>;
+  /** Filter to the shapes a lens played this role for (`traced_on`): any lens, or the one named; any app's word, or one app's */
+  judgedAs?: InputMaybe<JudgedAsInput>;
+  /** Filter to the shapes judged on this lens: the channel or layer a person drew them over. A stored fact, not geometry; `relatedTo` asks where shapes lie */
+  judgedOn?: InputMaybe<Scalars['ID']['input']>;
   kind?: InputMaybe<AnnotationKindChoices>;
   name?: InputMaybe<StrFilterLookup>;
+  /** Only shapes a person drew (JUDGED) or a function made (COMPUTED) */
+  origin?: InputMaybe<Origin>;
   /** Filter to annotations pinned to every one of these coordinates, e.g. [{name: 't', value: 3}]. GIN-backed containment on the stored coordinate dict; an annotation that spans a coordinate does not match a pin on it */
   pinnedTo?: InputMaybe<Array<CoordinateInput>>;
   /** Filter to the annotations related to a lens, or to a dataset's whole lens, by `relation`. The mirror of `LensFilter.relatedTo` */
@@ -763,8 +767,6 @@ export type AnnotationFilter = {
   requires?: InputMaybe<Array<DescriptorConstraintInput>>;
   /** Search by name (case-insensitive substring) */
   search?: InputMaybe<Scalars['String']['input']>;
-  /** Filter to the shapes traced on this lens: the channel or layer they were drawn over, as the drawing client recorded it. A stored fact, not geometry; `relatedTo` asks where shapes lie */
-  tracedOn?: InputMaybe<Scalars['ID']['input']>;
 };
 
 /** The physical unit used to express spatial dimensions, e.g. of pixel sizes or stage positions. */
@@ -956,12 +958,7 @@ export enum AnnotationLensRelation {
   /** Co-registered, and the shape's box meets the lens' extent in the nearest space both reach. */
   Overlaps = 'OVERLAPS',
   /** Co-registered: the lens lives in a space the collection's drawing space composes into. Geometry is not compared. */
-  Reachable = 'REACHABLE',
-  /**
-   * The annotation's `tracedOn` is the lens.
-   * @deprecated Not a relation of spaces but what the shape was drawn over: filter annotations by `tracedOn`, lenses by `traced`.
-   */
-  TracedOn = 'TRACED_ON'
+  Reachable = 'REACHABLE'
 }
 
 export type AnnotationOrder =
@@ -1003,11 +1000,37 @@ export type AnnotationSample = SampleStep & {
   system: CoordinateSystem;
 };
 
-/** One shape a new shape was made from, and how */
+/** One thing a shape was made from: a shape (refined, converted, split, merged) or, for a JUDGED shape, a lens the person looked at. A record of the act, never an edge in space -- both shapes are placed by their collections, and editing either afterwards changes nothing here */
+export type AnnotationSource = {
+  __typename?: 'AnnotationSource';
+  /** The shape that was made */
+  child: Annotation;
+  /** When the child was made from the source */
+  createdAt: Scalars['DateTime']['output'];
+  /** Who made the child, or null when that user is gone */
+  creator?: Maybe<User>;
+  /** The client (one login of an app) that said so: the app whose word `role` is */
+  creatorClient?: Maybe<Client>;
+  id: Scalars['ID']['output'];
+  /** (JUDGED shapes) The lens the person judged the shape on: the channel or layer they looked at */
+  lens?: Maybe<Lens>;
+  /** A free-form note on why or how, if one was given */
+  reason?: Maybe<Scalars['String']['output']>;
+  /** How the child came from the source shape. Null on a lens source */
+  relation?: Maybe<AnnotationRelation>;
+  /** (a lens source) The part the lens played, in the words of `creatorClient`'s app: `traced_on`, `visible`. Null when unsaid */
+  role?: Maybe<Scalars['String']['output']>;
+  /** The shape it was made from. It cannot be deleted while this shape stands, unless the delete cascades to it. Null on a lens source */
+  source?: Maybe<Annotation>;
+};
+
+/** One thing a new shape was made from: a shape and how, or (`judgedFrom`) a lens it was judged on */
 export type AnnotationSourceInput = {
-  annotation: Scalars['ID']['input'];
+  annotation?: InputMaybe<Scalars['ID']['input']>;
+  lens?: InputMaybe<Scalars['ID']['input']>;
   reason?: InputMaybe<Scalars['String']['input']>;
-  relation: AnnotationRelation;
+  relation?: InputMaybe<AnnotationRelation>;
+  role?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** One shape of a bulk draw: the per-annotation subset of CreateAnnotationInput, without the collection/scene target */
@@ -1018,11 +1041,11 @@ export type AnnotationSpecInput = {
   fillColor?: InputMaybe<Array<Scalars['Int']['input']>>;
   filled?: InputMaybe<Scalars['Boolean']['input']>;
   index?: InputMaybe<Scalars['Int']['input']>;
+  judgedFrom?: InputMaybe<Array<AnnotationSourceInput>>;
   kind: AnnotationKind;
   name?: InputMaybe<Scalars['String']['input']>;
   strokeColor?: InputMaybe<Array<Scalars['Int']['input']>>;
   strokeWidth?: InputMaybe<Scalars['Float']['input']>;
-  tracedOn?: InputMaybe<Scalars['ID']['input']>;
   vectors: Array<Scalars['ThreeDVector']['input']>;
 };
 
@@ -1222,6 +1245,8 @@ export type ArrayDataset = {
   intrinsicSystem?: Maybe<CoordinateSystem>;
   /** Whether its lineage starts here: no derivation edge from another container above it. A file it was converted out of does not count -- the file is the bytes the lineage came in as, and its series are the roots. Where `derivedLineage` asks from */
   isLineageRoot: Scalars['Boolean']['output'];
+  /** What the app that made it calls this output (`mask`); `root` on a root. See `DerivationKey` */
+  key: Scalars['DerivationKey']['output'];
   /** The most recent picture of this dataset's `defaultScene`, for previewing it without loading the array. Null when no default scene is set. **A picture of the scene, not of the dataset**: snapshots are taken of compositions, so if the nominated scene stages other data too, the tile shows that data as well. This used to answer instead from *sole occupancy* -- the newest picture of a scene whose only anchored dataset was this one -- which guaranteed the picture showed nothing else but returned null for every dataset staged alongside another, and cost a five-query graph walk per request to decide */
   latestSnapshot?: Maybe<SceneSnapshot>;
   /** The array lenses over this dataset, oldest first. `sliced: true` keeps the ones that cut something out -- the crops and sub-volumes people work on; `sliced: false` the one that selects everything, which is `fullLens`. A list for people wants `sliced: true` and `fullLens` beside it */
@@ -1377,6 +1402,8 @@ export type ArrayDatasetFilter = {
   inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   /** Only the datasets acquired on this instrument: a state of its modality at one of their anchors names it */
   instrument?: InputMaybe<Scalars['ID']['input']>;
+  /** Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root` */
+  key?: InputMaybe<Scalars['DerivationKey']['input']>;
   /** Filter to the label maps whose values are shapes of this kind: a derivation edge of theirs names shapes with the label each became (`DerivedFromInput.labels`), e.g. PATH for an instance map with one id per traced path */
   labelledBy?: InputMaybe<AnnotationKind>;
   /** Filter by whether the dataset carries a resolution pyramid: true for the multiscale ones, false for those with a single level */
@@ -2112,6 +2139,18 @@ export type BlindToInput = {
   roles?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
+/** Data about a project's members whose name holds a word of its condition: rename it before a blinded user reads it */
+export type BlindingLeak = {
+  __typename?: 'BlindingLeak';
+  id: Scalars['ID']['output'];
+  kind: LineageNodeKind;
+  name: Scalars['String']['output'];
+  /** Where that word comes from: a group's name, what decides it, what a blinded protocol recorded */
+  why: Scalars['String']['output'];
+  /** The word of the condition it holds */
+  word: Scalars['String']['output'];
+};
+
 /** The render recipe an image layer carries: which default graph createSceneFromCoordinateSystem builds, via `ScenePolicyInput.kind`. */
 export enum BootstrapLayerKind {
   /** One additively-blended INTENSITY layer per channel, each with its own colormap, order and visibility (a single grey layer when there is one channel). The fluorescence default, and the fallback when nothing else is inferred. */
@@ -2147,6 +2186,30 @@ export type BoundingBoxInput = {
   min: Array<Scalars['Float']['input']>;
 };
 
+/** What keeps a setup busy: a PLAN booked on it, an EVENT recorded on it, or a BLOCK */
+export enum BusyKind {
+  Block = 'BLOCK',
+  Event = 'EVENT',
+  Plan = 'PLAN'
+}
+
+/** A time a setup is taken, and by what */
+export type BusyTime = {
+  __typename?: 'BusyTime';
+  /** (BLOCK) the block */
+  block?: Maybe<SetupBlock>;
+  /** Its end; one without, its protocol's duration (else an hour) later */
+  end: Scalars['DateTime']['output'];
+  /** (EVENT) the event */
+  event?: Maybe<Event>;
+  /** A plan or event of a protocol hidden from you: taken, not said by what */
+  hidden: Scalars['Boolean']['output'];
+  kind: BusyKind;
+  /** (PLAN) the plan */
+  plan?: Maybe<PlannedEvent>;
+  start: Scalars['DateTime']['output'];
+};
+
 /** The fields a BY_DIMENSION member of TransformInput reads. Published for codegen; the wire type is the flat TransformInput */
 export type ByDimensionTransformInput = {
   kind?: CreatableTransformKind;
@@ -2175,6 +2238,8 @@ export type ByDimensionTransformation = Transformation & {
   invariance: TransformInvariance;
   kind: TransformKind;
   name?: Maybe<Scalars['String']['output']>;
+  /** (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same */
+  origin: Origin;
   /** The system this edge maps to */
   output: CoordinateSystem;
   /** The names of the output axes this edge produces. A BY_DIMENSION's are its parts' output axes, in part order: placing a (c,y,x) dataset into a (t,z,y,x) world names y and x, and says nothing about t and z */
@@ -2185,6 +2250,8 @@ export type ByDimensionTransformation = Transformation & {
   provenanceEntries: Array<ProvenanceEntry>;
   /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
   region?: Maybe<EdgeRegion>;
+  /** (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid */
+  role?: Maybe<Scalars['String']['output']>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
   /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
@@ -2828,6 +2895,11 @@ export type ClearSceneInput = {
   id: Scalars['ID']['input'];
 };
 
+/** Make a setup bookable at any time again */
+export type ClearSetupHoursInput = {
+  setup: Scalars['ID']['input'];
+};
+
 /** An OAuth client (application) that can act against the API, e.g. the app a change was made through. */
 export type Client = {
   __typename?: 'Client';
@@ -3429,6 +3501,7 @@ export type CoordinateSystemScenesArgs = {
 export type CoordinateSystemDerivedFromInput = {
   coordinateSystem: Scalars['ID']['input'];
   kind?: DerivationSourceKind;
+  role?: InputMaybe<Scalars['String']['input']>;
   transform?: InputMaybe<TransformInput>;
   valueRelation?: InputMaybe<ValueRelation>;
 };
@@ -3580,7 +3653,6 @@ export type CreateAnnotationChartLayerInput = {
 /** Input for creating an annotation collection. The collection gets a coordinate system of its own, and an edge relates it to the space the shapes are drawn over */
 export type CreateAnnotationCollectionInput = {
   axes: Array<AxisInput>;
-  derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
   description?: InputMaybe<Scalars['String']['input']>;
   folder?: InputMaybe<Scalars['ID']['input']>;
   name: Scalars['String']['input'];
@@ -3596,12 +3668,12 @@ export type CreateAnnotationInput = {
   fillColor?: InputMaybe<Array<Scalars['Int']['input']>>;
   filled?: InputMaybe<Scalars['Boolean']['input']>;
   index?: InputMaybe<Scalars['Int']['input']>;
+  judgedFrom?: InputMaybe<Array<AnnotationSourceInput>>;
   kind: AnnotationKind;
   name?: InputMaybe<Scalars['String']['input']>;
   scene?: InputMaybe<Scalars['ID']['input']>;
   strokeColor?: InputMaybe<Array<Scalars['Int']['input']>>;
   strokeWidth?: InputMaybe<Scalars['Float']['input']>;
-  tracedOn?: InputMaybe<Scalars['ID']['input']>;
   vectors: Array<Scalars['ThreeDVector']['input']>;
 };
 
@@ -3634,12 +3706,11 @@ export type CreateAnnotationsInput = {
   scene?: InputMaybe<Scalars['ID']['input']>;
 };
 
-/** Input type for creating an array dataset. Its axes are structural (name and kind); physical units, if known, arrive afterwards through createCoordinateSystem with a registrations entry naming the dataset */
+/** Input type for creating a root array dataset: an acquisition or an import. Data computed from other data is created with `createDerivedArrayDataset`. Its axes are structural (name and kind); physical units, if known, arrive afterwards through createCoordinateSystem with a registrations entry naming the dataset */
 export type CreateArrayDatasetInput = {
   anchors?: InputMaybe<Array<CoordinateAnchorInput>>;
   axes: Array<AxisInput>;
   data: Scalars['ArrayLike']['input'];
-  derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
   folder?: InputMaybe<Scalars['ID']['input']>;
   name: Scalars['String']['input'];
   scales?: Array<ScaleInput>;
@@ -3732,6 +3803,78 @@ export type CreateCoordinateSystemInput = {
   registrations?: Array<RegistrationPathInput>;
 };
 
+/** Input for creating an annotation collection computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateAnnotationCollectionInput` */
+export type CreateDerivedAnnotationCollectionInput = {
+  axes: Array<AxisInput>;
+  derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  judgedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  key: Scalars['DerivationKey']['input'];
+};
+
+/** Input type for creating an array dataset computed from other data. It has no name of its own -- it is named `<primary source> › <key>` and filed with its primary source -- and says what its app calls it through `key` */
+export type CreateDerivedArrayDatasetInput = {
+  anchors?: InputMaybe<Array<CoordinateAnchorInput>>;
+  axes: Array<AxisInput>;
+  data: Scalars['ArrayLike']['input'];
+  derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  judgedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  key: Scalars['DerivationKey']['input'];
+  scales?: Array<ScaleInput>;
+};
+
+/** Input for creating a fixture computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateFixtureInput` */
+export type CreateDerivedFixtureInput = {
+  axes: Array<PhysicalAxisInput>;
+  derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  judgedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  key: Scalars['DerivationKey']['input'];
+  provenanceMetadata?: InputMaybe<Scalars['Any']['input']>;
+  store: Scalars['KulisseLike']['input'];
+};
+
+/** Input for creating a mesh collection computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateMeshCollectionInput` */
+export type CreateDerivedMeshCollectionInput = {
+  axes: Array<AxisInput>;
+  derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  judgedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  key: Scalars['DerivationKey']['input'];
+  provenanceMetadata?: InputMaybe<Scalars['Any']['input']>;
+  store: Scalars['FabriksLike']['input'];
+};
+
+/** Input for creating a network collection computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateNetworkCollectionInput` */
+export type CreateDerivedNetworkCollectionInput = {
+  axes: Array<AxisInput>;
+  derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  judgedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  key: Scalars['DerivationKey']['input'];
+  provenanceMetadata?: InputMaybe<Scalars['Any']['input']>;
+  store: Scalars['KonnektionLike']['input'];
+};
+
+/** Input for creating a sparse dataset computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateSparseDatasetInput` */
+export type CreateDerivedSparseDatasetInput = {
+  anchors?: InputMaybe<Array<CoordinateAnchorInput>>;
+  axes?: Array<SparseAxisInput>;
+  derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  judgedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  key: Scalars['DerivationKey']['input'];
+  store: Scalars['SporadikLike']['input'];
+};
+
+/** Input for creating a table dataset computed from other data: named `<primary source> › <key>` and filed with its primary source. Otherwise as `CreateTableDatasetInput` */
+export type CreateDerivedTableDatasetInput = {
+  anchors?: InputMaybe<Array<CoordinateAnchorInput>>;
+  columns?: Array<ColumnInput>;
+  data: Scalars['ParquetLike']['input'];
+  derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  judgedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  key: Scalars['DerivationKey']['input'];
+};
+
 /** Input for summarising the values of one column of a table's rows in a chart: a HISTOGRAM or a BOX, over every row or once per value of `groupColumn` -- the `area` of nuclei, one histogram per `condition`. The rows are placed in the chart's world (whose rows). Writes no edge */
 export type CreateDistributionChartLayerInput = {
   bins?: InputMaybe<Scalars['Int']['input']>;
@@ -3777,7 +3920,6 @@ export type CreateEntityInput = {
 /** Input for registering a fixture: one binary glTF, in a unit-carrying coordinate system of its own */
 export type CreateFixtureInput = {
   axes: Array<PhysicalAxisInput>;
-  derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
   folder?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   provenanceMetadata?: InputMaybe<Scalars['Any']['input']>;
@@ -3911,7 +4053,6 @@ export type CreateLensInput = {
 /** Input for registering an immutable mesh collection. The collection gets a coordinate system of its own, and an edge relates it to the space the meshes were extracted from */
 export type CreateMeshCollectionInput = {
   axes: Array<AxisInput>;
-  derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
   folder?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   provenanceMetadata?: InputMaybe<Scalars['Any']['input']>;
@@ -3950,7 +4091,6 @@ export type CreateMeshLensInput = {
 /** Input for registering an immutable network collection. The collection gets a coordinate system of its own, and an edge relates it to the space the network was traced in */
 export type CreateNetworkCollectionInput = {
   axes: Array<AxisInput>;
-  derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
   folder?: InputMaybe<Scalars['ID']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   provenanceMetadata?: InputMaybe<Scalars['Any']['input']>;
@@ -4116,10 +4256,13 @@ export type CreateProtocolInput = {
   action?: InputMaybe<Scalars['String']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
   document?: InputMaybe<Scalars['KursivLike']['input']>;
+  durationMinutes?: InputMaybe<Scalars['Float']['input']>;
   name: Scalars['String']['input'];
   parameters?: InputMaybe<Array<ParameterInput>>;
   roles?: InputMaybe<Array<RoleInput>>;
+  setupNeed?: InputMaybe<SetupNeedInput>;
   symbol?: InputMaybe<Scalars['String']['input']>;
+  thingSlots?: InputMaybe<Array<ThingSlotInput>>;
 };
 
 /** Relate one entity to another: its kind must relate by the type, each its own; at a feature of either, if named */
@@ -4220,19 +4363,27 @@ export type CreateSeriesChartLayerInput = {
   visible?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
+/** Block a setup for a time: maintenance, a service visit, another facility's booking */
+export type CreateSetupBlockInput = {
+  end: Scalars['DateTime']['input'];
+  reason?: InputMaybe<Scalars['String']['input']>;
+  setup: Scalars['ID']['input'];
+  start: Scalars['DateTime']['input'];
+};
+
 /** Input for a setup: a name, and the instruments that are its revisions */
 export type CreateSetupInput = {
   category?: InputMaybe<Scalars['String']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
   instruments?: Array<Scalars['ID']['input']>;
   name: Scalars['String']['input'];
+  thing?: InputMaybe<Scalars['ID']['input']>;
 };
 
 /** Create a sparse dataset from one uploaded sparse store, which holds the matrix in one or more layouts. A sparse matrix is a grid of numbers with no row labels and no column labels, so **every axis says what its positions are** through its own `identifiedBy` -- a source whose contents are the ids, or the table whose rows they are. Carried on the axis, identified-exactly-once is a property of this input rather than a rule the server enforces. Nothing about the matrix itself is declared: the spec, shape, each layout's encoding and its chunking were read from the store when its upload was finished, and are checked against these axes rather than taken from them */
 export type CreateSparseDatasetInput = {
   anchors?: InputMaybe<Array<CoordinateAnchorInput>>;
   axes?: Array<SparseAxisInput>;
-  derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
   description?: InputMaybe<Scalars['String']['input']>;
   folder?: InputMaybe<Scalars['ID']['input']>;
   name: Scalars['String']['input'];
@@ -4279,7 +4430,6 @@ export type CreateTableDatasetInput = {
   anchors?: InputMaybe<Array<CoordinateAnchorInput>>;
   columns?: Array<ColumnInput>;
   data: Scalars['ParquetLike']['input'];
-  derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
   description?: InputMaybe<Scalars['String']['input']>;
   folder?: InputMaybe<Scalars['ID']['input']>;
   name: Scalars['String']['input'];
@@ -4555,6 +4705,7 @@ export type DataArrayOrder =
 export type DatasetDerivedFromInput = {
   dataset: Scalars['ID']['input'];
   kind?: DerivationSourceKind;
+  role?: InputMaybe<Scalars['String']['input']>;
   transform?: InputMaybe<TransformInput>;
   valueRelation?: InputMaybe<ValueRelation>;
 };
@@ -4879,6 +5030,11 @@ export type DeleteScheduleTemplateInput = {
   id: Scalars['ID']['input'];
 };
 
+/** Unblock a setup */
+export type DeleteSetupBlockInput = {
+  id: Scalars['ID']['input'];
+};
+
 /** Input for deleting a setup. Its instruments stay, ungrouped */
 export type DeleteSetupInput = {
   id: Scalars['ID']['input'];
@@ -4933,6 +5089,23 @@ export type DerivationConflict = {
   reason: Scalars['String']['output'];
 };
 
+/** A key an app release has created derived data with: one word of its vocabulary */
+export type DerivationKeyUse = {
+  __typename?: 'DerivationKeyUse';
+  /** The actions whose tasks made it, by name; empty when made without a task */
+  actions: Array<Scalars['String']['output']>;
+  /** The app's identifier; null for data made through no known client */
+  app?: Maybe<Scalars['String']['output']>;
+  /** How many it made */
+  count: Scalars['Int']['output'];
+  /** The key */
+  key: Scalars['DerivationKey']['output'];
+  /** What it made under this key, by type name (`ArrayDataset`) */
+  kinds: Array<Scalars['String']['output']>;
+  /** The app's release */
+  release?: Maybe<Scalars['String']['output']>;
+};
+
 /** One shape a derivation edge names, and the label value it became */
 export type DerivationShape = {
   __typename?: 'DerivationShape';
@@ -4982,6 +5155,8 @@ export type DerivedFromInput = {
   meshCollection?: InputMaybe<Scalars['ID']['input']>;
   /** (MESH_OBJECT) Which object of `meshCollection` this data was computed from: its id in the collection's object catalog. The edge lands in the collection's vertex space and names the object */
   meshObject?: InputMaybe<Scalars['Int']['input']>;
+  /** The part the source played, in your app's own word: a short lowercase literal (`traced_on`, `corrected`). Stored with the app that said it and never acted on, so two apps' same word is two claims */
+  role?: InputMaybe<Scalars['String']['input']>;
   /** (TABLE_DATASET) The table this data was computed from -- an SMLM localization table a reconstruction was rendered from, say */
   tableDataset?: InputMaybe<Scalars['ID']['input']>;
   /** How this data's own space maps back into the source's -- any creatable kind; the rank check holds you to it. **Omit it and the edge is UNMAPPABLE**: naming a source records the lineage and claims no geometry, which is the truth for a table of per-object measurements whose rows are not anywhere. State IDENTITY for an in-place operation, TRANSLATION for a crop, SCALE for a resample or for a localization table's nanometres into a reconstruction's pixels, BY_DIMENSION for a projection that drops an axis. Only a mappable edge carries placement: derived data sits where its source sits exactly when it says how */
@@ -5973,6 +6148,8 @@ export type EntityKind = {
   identifiers: Array<KindIdentifier>;
   key: Scalars['String']['output'];
   label: Scalars['String']['output'];
+  /** When one of its entities, or a part of one, was last measured (the measurement's start); null when never */
+  lastMeasured?: Maybe<Scalars['DateTime']['output']>;
   /** Whether data may MEASURE its entities: a SPECIMEN. Others are MARKED in their specimen's data */
   measurable: Scalars['Boolean']['output'];
   /** Its default measures: what a project's readout of it starts from */
@@ -6023,6 +6200,8 @@ export type EntityKindFilter = {
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
   key?: InputMaybe<StrFilterLookup>;
+  /** true: only kinds with an entity measured, itself or through a part; false: only kinds never measured. A window is `having: {measuredAfter, measuredBefore}` */
+  measured?: InputMaybe<Scalars['Boolean']['input']>;
   /** Only kinds that can be ordered (or, false, that cannot): what has a vendor's offer */
   orderable?: InputMaybe<Scalars['Boolean']['input']>;
   /** Filter by the creator's subject ID */
@@ -6040,9 +6219,13 @@ export type EntityKindFilter = {
 };
 
 export type EntityKindOrder =
-  { createdAt: Ordering; key?: never; label?: never; }
-  |  { createdAt?: never; key: Ordering; label?: never; }
-  |  { createdAt?: never; key?: never; label: Ordering; };
+  { createdAt: Ordering; entityCount?: never; key?: never; label?: never; lastMeasured?: never; }
+  |  /** By how many entities it has */
+  { createdAt?: never; entityCount: Ordering; key?: never; label?: never; lastMeasured?: never; }
+  |  { createdAt?: never; entityCount?: never; key: Ordering; label?: never; lastMeasured?: never; }
+  |  { createdAt?: never; entityCount?: never; key?: never; label: Ordering; lastMeasured?: never; }
+  |  /** By when one of its entities, or a part of one, was last measured; never measured last either way */
+  { createdAt?: never; entityCount?: never; key?: never; label?: never; lastMeasured: Ordering; };
 
 export type EntityOrder =
   /** By the value it holds under `key`, as its kind declares it: a number as a number, a DATE as a date, a CHOICE in the order of its choices, other text by collation. Unset, archived or withheld values sort as null */
@@ -6893,6 +7076,8 @@ export type Fixture = {
   /** The lens that selects this whole model: what a layer draws through, and the handle to pass wherever a `Lens` is asked for. Every model is created with one */
   fullLens?: Maybe<FixtureLens>;
   id: Scalars['ID']['output'];
+  /** What the app that made it calls this output (`mask`); `root` on a root. See `DerivationKey` */
+  key: Scalars['DerivationKey']['output'];
   /** What to call this model: its name, or its file's original name when it has none */
   label: Scalars['String']['output'];
   /** The lenses over this model, oldest first: its whole lens and every clip box someone has cut. `windowed: true` keeps the clip boxes, `windowed: false` the whole lens, which is also `fullLens` */
@@ -6930,6 +7115,8 @@ export type FixtureFilter = {
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
   /** Only what is in this collaboration (its key): put in, or part of what was */
   inCollaboration?: InputMaybe<Scalars['ID']['input']>;
+  /** Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root` */
+  key?: InputMaybe<Scalars['DerivationKey']['input']>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
@@ -7932,6 +8119,8 @@ export type IdentityTransformation = Transformation & {
   invariance: TransformInvariance;
   kind: TransformKind;
   name?: Maybe<Scalars['String']['output']>;
+  /** (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same */
+  origin: Origin;
   /** The system this edge maps to */
   output: CoordinateSystem;
   /** The names of the output axes this edge produces. A BY_DIMENSION's are its parts' output axes, in part order: placing a (c,y,x) dataset into a (t,z,y,x) world names y and x, and says nothing about t and z */
@@ -7940,6 +8129,8 @@ export type IdentityTransformation = Transformation & {
   provenanceEntries: Array<ProvenanceEntry>;
   /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
   region?: Maybe<EdgeRegion>;
+  /** (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid */
+  role?: Maybe<Scalars['String']['output']>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
   /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
@@ -8318,6 +8509,16 @@ export type JoinStep = {
 export type JoinStepInput = {
   column: Scalars['String']['input'];
   table: Scalars['ID']['input'];
+};
+
+/** A role a lens played for a shape, and optionally which lens and whose word */
+export type JudgedAsInput = {
+  /** Only where this app said so (its identifier): two apps' same word need not mean the same */
+  app?: InputMaybe<Scalars['String']['input']>;
+  /** Only where this lens played it */
+  lens?: InputMaybe<Scalars['ID']['input']>;
+  /** The role, as the app spells it: `traced_on` */
+  role: Scalars['String']['input'];
 };
 
 /** A held id as a position along a dense array's axis: `position = held * scale + offset`. The inverse of the derivation edge that relates the array to the table whose rows the ids are. Computed in floating point, so round to the nearest position; one that is not a whole number within a small tolerance, or lies outside the axis, identifies nothing in the array: the object has no row there */
@@ -9223,6 +9424,7 @@ export type LensBoxInput = {
 export type LensDerivedFromInput = {
   kind?: DerivationSourceKind;
   lens: Scalars['ID']['input'];
+  role?: InputMaybe<Scalars['String']['input']>;
   transform?: InputMaybe<TransformInput>;
   valueRelation?: InputMaybe<ValueRelation>;
 };
@@ -9325,6 +9527,8 @@ export type LensFilter = {
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
   /** Only what is in this collaboration (its key): put in, or part of what was */
   inCollaboration?: InputMaybe<Scalars['ID']['input']>;
+  /** Filter to the lenses this annotation was judged on: what a person drew it over. A stored fact, not geometry; `relatedTo` asks where the shape lies */
+  judged?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the kind of container the lens selects over */
   kind?: InputMaybe<LensKind>;
   /** Filter to the array lenses over data that measured the same specimen in the same session (MEASUREMENT event) as this lens' dataset: the other contrasts of one MRI session. Nothing when that dataset measured nothing */
@@ -9365,8 +9569,6 @@ export type LensFilter = {
   tableDataset?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to the table lenses whose selection satisfies every one of these specs, e.g. [POINTS_2D, TRACKED]. The spec is the selection's: a coordinate column a window pins to one value (min == max) does not count, so one frame of a tracking table does not match [TIMED] */
   tableSpec?: InputMaybe<Array<TableDatasetSpec>>;
-  /** Filter to the lens this annotation was traced on, as the drawing client recorded it. A stored fact, not geometry; `relatedTo` asks where the shape lies */
-  traced?: InputMaybe<Scalars['ID']['input']>;
 };
 
 /** What a lens selects over: an array (by index slices, re-indexing into a space of its own), or a table, a sparse dataset, a mesh collection, a network collection, an annotation collection or a fixture (by value windows, in the container's own space). */
@@ -9590,14 +9792,22 @@ export type LineageEdge = {
   annotationId?: Maybe<Scalars['ID']['output']>;
   /** (SHAPE_DERIVATION) How the child shape was made from the parent shape */
   annotationRelation?: Maybe<AnnotationRelation>;
+  /** (JUDGED_ON) What the parent was to those shapes, per role and app: traced on, or merely visible. A shape counts once per entry */
+  judgedRoles: Array<LineageJudgedRole>;
   /** Unique within the lineage and stable across walks */
   key: Scalars['ID']['output'];
-  /** A derivation between containers or out of a shape, an ingest from a file, an export to one, or a shape made from a shape */
+  /** A derivation between containers or out of a shape, an ingest from a file, an export to one, a shape made from a shape, or shapes judged on data */
   kind: LineageEdgeKind;
   /** (DERIVATION from a shape) The label value the shape became in the child, when the child is a label map of shapes */
   label?: Maybe<Scalars['Int']['output']>;
+  /** (DERIVATION, SHAPE_DERIVATION, JUDGED_ON) COMPUTED by a function or JUDGED by a person */
+  origin?: Maybe<Origin>;
   /** (DERIVATION) Whether this is the child's primary parent: the first edge its creator declared, the one that places it */
   primary: Scalars['Boolean']['output'];
+  /** (DERIVATION) The part the parent played, in the word of the app that made the child: `traced_on`, `corrected` */
+  role?: Maybe<Scalars['String']['output']>;
+  /** (JUDGED_ON) How many of the child's shapes were judged on the parent */
+  shapeCount?: Maybe<Scalars['Int']['output']>;
   /** The parent's node key */
   source: Scalars['ID']['output'];
   /** The parent's lens this step was computed from -- the one whose space a derivation lands in, the whole lens for an export -- always one of the parent's `lenses`. Null when the parent is a file */
@@ -9612,11 +9822,12 @@ export type LineageEdge = {
   valueRelation?: Maybe<ValueRelation>;
 };
 
-/** What a lineage edge records: a derivation (between containers, or from a shape to data computed along or within it), an ingest, an export, or a shape made from a shape */
+/** What a lineage edge records: a derivation (between containers, or from a shape to data computed along or within it), an ingest, an export, a shape made from a shape, or shapes a person judged on data (only where `judgedShapes` asks) */
 export enum LineageEdgeKind {
   Derivation = 'DERIVATION',
   Export = 'EXPORT',
   Ingest = 'INGEST',
+  JudgedOn = 'JUDGED_ON',
   ShapeDerivation = 'SHAPE_DERIVATION'
 }
 
@@ -9629,6 +9840,17 @@ export type LineageGraph = {
   nodes: Array<Resident>;
   /** The coordinate system the walk started from. Its container is the node the graph is centred on */
   root: CoordinateSystem;
+};
+
+/** One role the lenses of a JUDGED_ON edge played, and for how many shapes. A role is its app's word, so two apps' are two entries */
+export type LineageJudgedRole = {
+  __typename?: 'LineageJudgedRole';
+  /** The identifier of the app that said it */
+  app?: Maybe<Scalars['String']['output']>;
+  /** `traced_on`, `visible`; null where none was said */
+  role?: Maybe<Scalars['String']['output']>;
+  /** How many of the child's shapes */
+  shapeCount: Scalars['Int']['output'];
 };
 
 /** One lens of a lineage node: a port data was computed from */
@@ -9679,6 +9901,10 @@ export type LineageNode = {
   levels: Scalars['Int']['output'];
   /** Its name; a mesh or network collection without one is named by its store's key */
   name: Scalars['String']['output'];
+  /** COMPUTED by a function or JUDGED by a person; a collection of drawn shapes is JUDGED. Null for what was brought in */
+  origin?: Maybe<Origin>;
+  /** Whether it is JUDGED, or something it was made from is, any number of hops up -- past what this answer holds */
+  restsOnJudged: Scalars['Boolean']['output'];
   /** (`derivedLineage`) The steps of the path it matched, counted from 1: empty for a node a path only passes through, and for every node of `lineage` */
   steps: Array<Scalars['Int']['output']>;
   /** The task it was created through, if any: a rekuest task ID. Null for a mesh or network collection, which do not record one */
@@ -9743,8 +9969,12 @@ export type LineageStepInput = {
   app?: InputMaybe<Scalars['String']['input']>;
   /** The very next hop below the node the previous step matched (the root, for the first) rather than any number of hops below it, past nodes that match nothing */
   direct?: Scalars['Boolean']['input'];
+  /** Created with this key: what its app called the output (`mask`). Roots carry `root` */
+  key?: InputMaybe<Scalars['DerivationKey']['input']>;
   /** Of one of these kinds */
   kinds?: InputMaybe<Array<LineageNodeKind>>;
+  /** Made from the step before it by a function (COMPUTED) or a person (JUDGED); a file's conversion is neither. A path asking for JUDGED anywhere also reaches the shapes judged on data, by their collection */
+  origin?: InputMaybe<Origin>;
 };
 
 /** What a step of a lineage path can ask anywhere in the organization */
@@ -9839,6 +10069,8 @@ export type MapAxisTransformation = Transformation & {
   invariance: TransformInvariance;
   kind: TransformKind;
   name?: Maybe<Scalars['String']['output']>;
+  /** (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same */
+  origin: Origin;
   /** The system this edge maps to */
   output: CoordinateSystem;
   /** The names of the output axes, positionally matched to `inputAxes` */
@@ -9847,6 +10079,8 @@ export type MapAxisTransformation = Transformation & {
   provenanceEntries: Array<ProvenanceEntry>;
   /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
   region?: Maybe<EdgeRegion>;
+  /** (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid */
+  role?: Maybe<Scalars['String']['output']>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
   /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
@@ -9955,6 +10189,8 @@ export type MeasuredArrayDatasetFilter = {
   inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   /** Only the datasets acquired on this instrument: a state of its modality at one of their anchors names it */
   instrument?: InputMaybe<Scalars['ID']['input']>;
+  /** Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root` */
+  key?: InputMaybe<Scalars['DerivationKey']['input']>;
   /** Filter to the label maps whose values are shapes of this kind: a derivation edge of theirs names shapes with the label each became (`DerivedFromInput.labels`), e.g. PATH for an instance map with one id per traced path */
   labelledBy?: InputMaybe<AnnotationKind>;
   /** Filter by whether the dataset carries a resolution pyramid: true for the multiscale ones, false for those with a single level */
@@ -10194,6 +10430,8 @@ export type MeshCollection = {
   /** The octree grid, as read from the store's manifest. Its `cellSize` is in voxels, one size per vertex component -- the same order the catalog's bbox columns use, which is not necessarily the coordinate system's axis order */
   grid: Scalars['Any']['output'];
   id: Scalars['ID']['output'];
+  /** What the app that made it calls this output (`mask`); `root` on a root. See `DerivationKey` */
+  key: Scalars['DerivationKey']['output'];
   /** What to call this collection: its name, or its store's key when it has none */
   label: Scalars['String']['output'];
   /** The lenses over this mesh collection, oldest first: its whole lens and every window someone has cut. `windowed: true` keeps the windows, `windowed: false` the whole lens, which is also `fullLens` */
@@ -10235,6 +10473,7 @@ export type MeshCollectionSourceFilesArgs = {
 export type MeshCollectionDerivedFromInput = {
   kind?: DerivationSourceKind;
   meshCollection: Scalars['ID']['input'];
+  role?: InputMaybe<Scalars['String']['input']>;
   transform?: InputMaybe<TransformInput>;
   valueRelation?: InputMaybe<ValueRelation>;
 };
@@ -10273,6 +10512,8 @@ export type MeshCollectionFilter = {
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
   /** Only what is in this collaboration (its key): put in, or part of what was */
   inCollaboration?: InputMaybe<Scalars['ID']['input']>;
+  /** Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root` */
+  key?: InputMaybe<Scalars['DerivationKey']['input']>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
@@ -10512,6 +10753,7 @@ export type MeshObjectDerivedFromInput = {
   kind?: DerivationSourceKind;
   meshCollection: Scalars['ID']['input'];
   meshObject: Scalars['Int']['input'];
+  role?: InputMaybe<Scalars['String']['input']>;
   transform?: InputMaybe<TransformInput>;
   valueRelation?: InputMaybe<ValueRelation>;
 };
@@ -10783,9 +11025,11 @@ export type Mutation = {
   clearCoordinateSystem: Array<Scalars['ID']['output']>;
   /** Delete every layer of a scene, keeping the scene itself. A pure view-state reset: no coordinate system, registration or dataset is touched, and other scenes over the same space never notice */
   clearScene: Scene;
+  /** Drop a setup's hours: it can be booked at any time */
+  clearSetupHours: Setup;
   /** Author a named camera tour of a scene */
   createAnimation: Animation;
-  /** Draw an annotation into a collection, or onto a scene (exactly one of the two). Drawing on a scene finds its annotation collection or mints it on first use: a coordinate system copying the world's axes, an identity registration into the world, and one annotation layer */
+  /** Draw an annotation into a collection, or onto a scene (exactly one of the two). Drawing on a scene finds its annotation collection or mints it on first use: a coordinate system copying the world's axes, an identity registration into the world, and one annotation layer. A shape a person drew passes `judgedFrom` (the lenses looked at, or empty); that needs `mikro_judge` */
   createAnnotation: Annotation;
   /** Draw an annotation collection's marks in a chart, or make a new drawing surface for the chart when no collection is named */
   createAnnotationChartLayer: AnnotationChartLayer;
@@ -10797,7 +11041,7 @@ export type Mutation = {
   createAnnotationLens: AnnotationLens;
   /** Draw many annotations in one call, into a collection or onto a scene (exactly one of the two, same semantics as createAnnotation). The transform chain and version resolve once for the whole batch, and the rows insert in bulk */
   createAnnotations: Array<Annotation>;
-  /** Create a new dataset from array-like data with optional coordinate anchors and OME metadata */
+  /** Create a root dataset -- an acquisition or an import -- from array-like data with optional coordinate anchors and OME metadata. Data computed from other data goes through `createDerivedArrayDataset` */
   createArrayDataset: ArrayDataset;
   /** Create an atlas over a structure table; with a `reference`, return the one holding it */
   createAtlas: Atlas;
@@ -10815,6 +11059,20 @@ export type Mutation = {
   createCoordinateAnchor: CoordinateAnchor;
   /** Create a SHARED coordinate system (an ownerless space) and, in one call, author the edges registering any number of sources (datasets, table datasets, mesh collections, coordinate systems) into it */
   createCoordinateSystem: CoordinateSystem;
+  /** Create an annotation collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived annotation collection; `createAnnotationCollection` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge` */
+  createDerivedAnnotationCollection: AnnotationCollection;
+  /** Create a dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived array dataset. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge` */
+  createDerivedArrayDataset: ArrayDataset;
+  /** Create a fixture computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived fixture; `createFixture` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge` */
+  createDerivedFixture: Fixture;
+  /** Create a mesh collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived mesh collection; `createMeshCollection` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge` */
+  createDerivedMeshCollection: MeshCollection;
+  /** Create a network collection computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived network collection; `createNetworkCollection` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge` */
+  createDerivedNetworkCollection: NetworkCollection;
+  /** Create a sparse dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived sparse dataset; `createSparseDataset` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge` */
+  createDerivedSparseDataset: SparseDataset;
+  /** Create a table dataset computed from other data: named by its primary source and `key`, filed with that source, placed through its derivation edges. The only way to make a derived table dataset; `createTableDataset` makes roots. A person's version (a mask corrected by hand) passes `judgedFrom` instead of `derivedFrom`; that needs `mikro_judge` */
+  createDerivedTableDataset: TableDataset;
   /** Summarise the values of one column of a table lens' rows in a chart: a histogram or a box, over every row or once per value of a grouping column such as a condition */
   createDistributionChartLayer: DistributionChartLayer;
   /** Create an entity; with a `reference`, return the one holding it */
@@ -10879,7 +11137,7 @@ export type Mutation = {
   createRelationType: RelationType;
   /** Create an RGB layer: three channels of a lens as the red, green and blue components of one picture -- a photograph, a brightfield slide -- sharing one pair of contrast limits. Its own kind rather than a three-channel render graph, because as a graph it is indistinguishable from three fluorescence markers somebody tinted red, green and blue, which is the commoner reading. Never inferred from that shape: a bootstrapped scene reaches this kind only on evidence ingest recorded -- channels labelled red, green and blue, or arrays read out of a PNG -- so state it here for a photograph that arrived with neither */
   createRgbLayer: RgbLayer;
-  /** Record one value (a quantity or a code) in a space of its own with no axes, derived from what it was computed from */
+  /** Record one value (a quantity or a code) in a space of its own with no axes, derived from what it was computed from. A value a person states (`org/cluster_count`) passes `judgedFrom` instead; that needs `mikro_judge` */
   createScalarDataset: ScalarDataset;
   /** Record many scalars in one transaction */
   createScalarDatasets: Array<ScalarDataset>;
@@ -10897,6 +11155,8 @@ export type Mutation = {
   createSeriesChartLayer: SeriesChartLayer;
   /** Make a setup -- a physical setup whose instruments are revisions of each other, e.g. 'Prisma, room 0.12' -- and group instruments in it */
   createSetup: Setup;
+  /** Block a setup for a time: maintenance, a service visit, another facility's booking. Plans booked then are warned, not refused */
+  createSetupBlock: SetupBlock;
   /** Create a sparse dataset from one uploaded sparse store, which holds the matrix in one or more layouts. A sparse matrix is a grid of numbers with no row labels and no column labels, so **every axis says what its positions are** through its own `identifiedBy` -- a source whose own contents are the ids (which authors a FIELD edge, and is what makes the matrix reachable from a layer over that source), or the table whose rows they are (which authors a foreign key and no edge). Carried on the axis, identified-exactly-once is a property of the input rather than a rule this enforces. Nothing about the matrix itself is declared: the spec, the shape, each layout's encoding and its chunking were read from the store when its upload was finished, and are checked against these axes rather than taken from them */
   createSparseDataset: SparseDataset;
   /** The lens keeping these windows of a sparse dataset's axes: the one that exists, or a new one. A subset of positions, never a re-indexing */
@@ -11001,6 +11261,8 @@ export type Mutation = {
   deleteScheduleTemplate: Scalars['ID']['output'];
   /** Delete a setup. Its instruments stay, ungrouped */
   deleteSetup: Scalars['ID']['output'];
+  /** Take a setup's block away */
+  deleteSetupBlock: Scalars['ID']['output'];
   /** Delete an existing sparse dataset */
   deleteSparseDataset: Scalars['ID']['output'];
   /** Delete a stock check */
@@ -11209,6 +11471,8 @@ export type Mutation = {
   setProjectReadout: ProjectReadout;
   /** Give an entity its code, once (a study code, never a patient number) */
   setReference: Entity;
+  /** Set when a setup can be booked: weekly hours on its own clock, in an IANA zone */
+  setSetupHours: Setup;
   /** Put what a workflow (its root task) created in mikro in a collaboration, as it is now: a whole goes in, its parts come along, and a part of something made before the workflow and not shared is left out and reported. `dryRun` only says what would be. What the workflow makes later is not in it: share it again */
   shareWorkflow: WorkflowShare;
   /** Two stored entities trade places in one transaction */
@@ -11401,6 +11665,11 @@ export type MutationClearSceneArgs = {
 };
 
 
+export type MutationClearSetupHoursArgs = {
+  input: ClearSetupHoursInput;
+};
+
+
 export type MutationCreateAnimationArgs = {
   input: CreateAnimationInput;
 };
@@ -11478,6 +11747,41 @@ export type MutationCreateCoordinateAnchorArgs = {
 
 export type MutationCreateCoordinateSystemArgs = {
   input: CreateCoordinateSystemInput;
+};
+
+
+export type MutationCreateDerivedAnnotationCollectionArgs = {
+  input: CreateDerivedAnnotationCollectionInput;
+};
+
+
+export type MutationCreateDerivedArrayDatasetArgs = {
+  input: CreateDerivedArrayDatasetInput;
+};
+
+
+export type MutationCreateDerivedFixtureArgs = {
+  input: CreateDerivedFixtureInput;
+};
+
+
+export type MutationCreateDerivedMeshCollectionArgs = {
+  input: CreateDerivedMeshCollectionInput;
+};
+
+
+export type MutationCreateDerivedNetworkCollectionArgs = {
+  input: CreateDerivedNetworkCollectionInput;
+};
+
+
+export type MutationCreateDerivedSparseDatasetArgs = {
+  input: CreateDerivedSparseDatasetInput;
+};
+
+
+export type MutationCreateDerivedTableDatasetArgs = {
+  input: CreateDerivedTableDatasetInput;
 };
 
 
@@ -11683,6 +11987,11 @@ export type MutationCreateSeriesChartLayerArgs = {
 
 export type MutationCreateSetupArgs = {
   input: CreateSetupInput;
+};
+
+
+export type MutationCreateSetupBlockArgs = {
+  input: CreateSetupBlockInput;
 };
 
 
@@ -11938,6 +12247,11 @@ export type MutationDeleteScheduleTemplateArgs = {
 
 export type MutationDeleteSetupArgs = {
   input: DeleteSetupInput;
+};
+
+
+export type MutationDeleteSetupBlockArgs = {
+  input: DeleteSetupBlockInput;
 };
 
 
@@ -12446,6 +12760,11 @@ export type MutationSetReferenceArgs = {
 };
 
 
+export type MutationSetSetupHoursArgs = {
+  input: SetSetupHoursInput;
+};
+
+
 export type MutationShareWorkflowArgs = {
   input: ShareWorkflowInput;
 };
@@ -12735,6 +13054,8 @@ export type NetworkCollection = {
   /** The octree grid, as read from the store's manifest. Its `cellSize` is in voxels, one size per position component -- the same order the catalog's bbox columns use, which is not necessarily the coordinate system's axis order */
   grid: Scalars['Any']['output'];
   id: Scalars['ID']['output'];
+  /** What the app that made it calls this output (`mask`); `root` on a root. See `DerivationKey` */
+  key: Scalars['DerivationKey']['output'];
   /** What to call this collection: its name, or its store's key when it has none */
   label: Scalars['String']['output'];
   /** The lenses over this network collection, oldest first: its whole lens and every window someone has cut. `windowed: true` keeps the windows, `windowed: false` the whole lens, which is also `fullLens` */
@@ -12798,6 +13119,8 @@ export type NetworkCollectionFilter = {
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
   /** Only what is in this collaboration (its key): put in, or part of what was */
   inCollaboration?: InputMaybe<Scalars['ID']['input']>;
+  /** Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root` */
+  key?: InputMaybe<Scalars['DerivationKey']['input']>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
@@ -13383,6 +13706,12 @@ export type Organization = {
   /** The organization across issuers and services: `<issuer>#<org>`. */
   identifier: Scalars['String']['output'];
 };
+
+/** Who made data from its sources: COMPUTED by a function (rerun it to check), or JUDGED by a person looking at them (a statement, not reproducible). One per object: its edges or sources all say the same */
+export enum Origin {
+  Computed = 'COMPUTED',
+  Judged = 'JUDGED'
+}
 
 /** An element no kind names */
 export type OtherElement = OpticalElement & {
@@ -14202,8 +14531,10 @@ export type PlannedEvent = {
   afterPlan?: Maybe<PlannedEvent>;
   /** Who will do it */
   assignee?: Maybe<User>;
+  /** Its setup's blocks while it is booked (maintenance, another facility's booking): a warning, not a refusal */
+  blockedBy: Array<SetupBlock>;
   category: EventCategory;
-  /** Other open plans booked on its setup at an overlapping time (one without an end books an hour): a warning, not a refusal */
+  /** Other open plans booked on its setup at an overlapping time (one without an end books its protocol's duration, else an hour): a warning, not a refusal */
   conflicts: Array<PlannedEvent>;
   createdAt: Scalars['DateTime']['output'];
   end?: Maybe<Scalars['DateTime']['output']>;
@@ -14213,9 +14544,13 @@ export type PlannedEvent = {
   followers: Array<PlannedEvent>;
   id: Scalars['ID']['output'];
   name?: Maybe<Scalars['String']['output']>;
+  /** Still to do, its protocol runs on a setup, and none is booked yet */
+  needsSetup: Scalars['Boolean']['output'];
   note?: Maybe<Scalars['String']['output']>;
   /** Days after what it follows it starts */
   offsetDays?: Maybe<Scalars['Float']['output']>;
+  /** Booked on its setup at a time the setup is not open: a warning, not a refusal */
+  outsideHours: Scalars['Boolean']['output'];
   /** Still to do, and its time is past */
   overdue: Scalars['Boolean']['output'];
   /** Values its event will start from */
@@ -14249,6 +14584,8 @@ export type PlannedEventFilter = {
   id?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by list of IDs */
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** true: only plans still to book a setup for (open, its protocol runs on a setup, none booked); false: the others */
+  needsSetup?: InputMaybe<Scalars['Boolean']['input']>;
   /** true: only plans still to do whose time is past; false: the others */
   overdue?: InputMaybe<Scalars['Boolean']['input']>;
   /** Only plans of these projects */
@@ -14729,10 +15066,13 @@ export type ProjectOrder =
 /** One version of a project's readout: its rows (a slot's members) and its measures. Values are read, never stored */
 export type ProjectReadout = {
   __typename?: 'ProjectReadout';
+  /** Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were */
+  computedOnly: Scalars['Boolean']['output'];
   createdAt: Scalars['DateTime']['output'];
   creator?: Maybe<User>;
   id: Scalars['ID']['output'];
   measures: Array<ReadoutMeasure>;
+  path?: Maybe<ReadoutPath>;
   slot?: Maybe<Scalars['String']['output']>;
   version: Scalars['Int']['output'];
 };
@@ -14817,6 +15157,8 @@ export type Protocol = {
   descriptors: Scalars['JSON']['output'];
   /** The written procedure: a rich-text document (Plate nodes); `description` holds its text */
   document?: Maybe<Scalars['KursivLike']['output']>;
+  /** How long it takes: what a plan of it books */
+  durationMinutes?: Maybe<Scalars['Float']['output']>;
   /** Its events (procedures and measurements), every version followed */
   events: Array<Event>;
   id: Scalars['ID']['output'];
@@ -14827,8 +15169,14 @@ export type Protocol = {
   parameters: Array<Parameter>;
   /** The roles its events fill */
   roles: Array<ProtocolRole>;
+  /** The setup it runs on: a plan of it books one of these. Null: it needs none */
+  setupNeed?: Maybe<SetupNeed>;
+  /** The setups it can be planned on: those its setup need admits. Empty when it needs none */
+  suitableSetups: Array<Setup>;
   /** What it is drawn as, as a kind is; null: drawn by its name */
   symbol?: Maybe<KindSymbol>;
+  /** The things (rekuest agents of kind THING) a plan of it binds, each with its design */
+  thingSlots: Array<ThingSlot>;
   /** Its current version: what an event recorded now follows */
   version: ProtocolVersion;
   /** Every version, newest first: who changed what, when */
@@ -14864,6 +15212,8 @@ export type ProtocolFilter = {
   playableBy?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
   requires?: InputMaybe<Array<DescriptorConstraintInput>>;
+  /** Only protocols this setup meets the setup need of: named in it, or of a category it names (case-insensitive), or any setup */
+  runsOn?: InputMaybe<Scalars['ID']['input']>;
   /** Search by name (case-insensitive substring) */
   search?: InputMaybe<Scalars['String']['input']>;
   /** Only protocols with a role admitting kinds of this category (REAGENT: those using reagents) */
@@ -14904,6 +15254,8 @@ export type ProtocolVersion = {
   date: Scalars['DateTime']['output'];
   description?: Maybe<Scalars['String']['output']>;
   document?: Maybe<Scalars['KursivLike']['output']>;
+  /** How long it took */
+  durationMinutes?: Maybe<Scalars['Float']['output']>;
   /** The history row's id */
   id: Scalars['ID']['output'];
   /** The pictures its document shows (`media` of its `img` nodes), in order */
@@ -14913,6 +15265,8 @@ export type ProtocolVersion = {
   number: Scalars['Int']['output'];
   parameters: Array<Parameter>;
   roles: Array<ProtocolRole>;
+  /** The setup it ran on */
+  setupNeed?: Maybe<SetupNeed>;
   task?: Maybe<Task>;
   user?: Maybe<User>;
 };
@@ -14978,6 +15332,8 @@ export type Query = {
   attributePlans: Array<AttributePlan>;
   /** Get available permissions for a specific identifier */
   availablePermissions: Array<PermissionOption>;
+  /** (Its owner) Data about a project's members whose name holds a word of its condition -- a group's name, what decides it, what a blinded protocol recorded -- matched word by word: what to rename before a blinded user reads it */
+  blindingLeaks: Array<BlindingLeak>;
   /** What each channel of a dataset shows, computed from its stains: its fluorophore (asserted, named or matched by spectrum) and where the reagents' bonds lead from it. Nothing is stored; a contradicting LABELS is reported */
   channelLabelling: ChannelLabelling;
   /** Get a single chart by ID */
@@ -15026,7 +15382,9 @@ export type Query = {
   dataArray: DataArray;
   /** List data arrays (the multiscale zarr arrays backing array datasets) */
   dataArrays: Array<DataArray>;
-  /** What was made from one container or file along a path: the graph `lineage` draws (`up: 0`), of only the nodes on a way down from it that meets `steps` in order -- each step's matches (`LineageNode.steps`) and every node between them -- with every edge among them. A step matches a node any number of hops below the previous step's (unless `direct`), so a file's conversion or a pyramid level in between needs no step of its own. No steps: everything made from it. `depth` bounds the whole way, `limit` the nodes drawn (nearest first; `truncated` says so) */
+  /** The keys apps created derived data with, per app release, with the kinds and actions behind each: the vocabulary a filter's or a lineage step's `key` names. Computed from the data on every read */
+  derivationKeys: Array<DerivationKeyUse>;
+  /** What was made from one container or file along a path: the graph `lineage` draws (`up: 0`), of only the nodes on a way down from it that meets `steps` in order -- each step's matches (`LineageNode.steps`) and every node between them -- with every edge among them. A step matches a node any number of hops below the previous step's (unless `direct`), so a file's conversion or a pyramid level in between needs no step of its own. No steps: everything made from it. `depth` bounds the whole way, `limit` the nodes drawn (nearest first; `truncated` says so). `judgedShapes` as on `lineage`; a step asking for JUDGED implies it */
   derivedLineage: Lineage;
   /** Pairs of a source dataset and a dataset made from it -- an image and its segmentation, for training. From every dataset `sources` admits, one direct derivation hop per step, each into a dataset that step's filter admits (its app, its task, its segmentation...): the last step's datasets are the pairs. `pick` says what one source with several matches keeps. Refuses rather than cuts a pair short: too many sources or ways is an error */
   derivedPairs: Array<DerivedPair>;
@@ -15114,7 +15472,7 @@ export type Query = {
   lenses: Array<Lens>;
   /** Get statistics about lenses: counts and time-bucketed series over the lenses of the current organization */
   lensesStats: LensStats;
-  /** The directed lineage around one container or file: `up` hops of what it was made from and `down` hops of what was made from it, with the tasks that made each step and the files it was ingested from or exported to. One recursive walk per direction, so the cost follows the lineage and not the organization. A node whose hops were cut off -- by depth, by `fanout` per node or by `limit` overall -- says so in `hasMoreUp`/`hasMoreDown`; walk again rooted there to continue. Unlike `lineageGraph` it never turns sideways: a node's siblings appear once its parent is walked from */
+  /** The directed lineage around one container or file: `up` hops of what it was made from and `down` hops of what was made from it, with the tasks that made each step and the files it was ingested from or exported to. One recursive walk per direction, so the cost follows the lineage and not the organization. A node whose hops were cut off -- by depth, by `fanout` per node or by `limit` overall -- says so in `hasMoreUp`/`hasMoreDown`; walk again rooted there to continue. Unlike `lineageGraph` it never turns sideways: a node's siblings appear once its parent is walked from. `judgedShapes` adds what a person drew on the data: one JUDGED_ON edge per collection holding shapes judged on one of its lenses */
   lineage: Lineage;
   /** Walk the *derivation* edges out from one container and return its provenance component: everything this data was computed from, everything computed from it, transitively in both directions, and the edges between them. Distinct from `coordinateGraph`, which walks every edge touching a space -- a registration there drags in every other dataset registered into the same world, which is a neighbourhood rather than a lineage. Nodes are containers, not spaces: a dataset's grid, its levels and its lenses are one node in a provenance story. Kind-blind, so an UNMAPPABLE edge is included and is the point -- that is how a measurement table hangs off the mask it was measured from; filter on `kind` for the chain that actually places things. Root it at any container's coordinate system */
   lineageGraph: LineageGraph;
@@ -15212,8 +15570,10 @@ export type Query = {
   protocol: Protocol;
   /** List protocols */
   protocols: Array<Protocol>;
-  /** A project's readout read now: one row per member (a slot's), one value per measure, with warnings where a value is missing or doubtful. Values are worked out on every read; blinded users get rows without them. Paged by entity id */
+  /** A project's readout read now: one row per member (a slot's), one value per measure, with warnings where a value is missing or doubtful; TABLE columns come as each member's plan, whose rows are the table's rows. Values are worked out on every read; a blinded user reads it coded. Paged by member */
   readoutTable: ReadoutTable;
+  /** What a readout column can read for the slot's members (up to 200 looked at): down `path`, the scalar keys and table columns found where it ends, and what its next step can ask; `inside` the data, the scalar keys of the shapes that are a kind's feature, and their count (MARKS). With how many members have each */
+  readoutValues: ReadoutValues;
   /** Get a relation type by ID */
   relationType: RelationType;
   /** List relation types: the curated ways entities relate (Synapses onto, Littermate of) */
@@ -15228,6 +15588,8 @@ export type Query = {
   scalarDataset: ScalarDataset;
   /** List scalar datasets: single values (a quantity or a code), each derived from what it was computed from */
   scalarDatasets: Array<ScalarDataset>;
+  /** The scalar keys in use in the organization, one option per key, unit and quantity-or-code, with how often, how often judged, which apps and which codes. Near `annotation` first (on it, on shapes that are the same kind's feature, in its collection), then most used. What a person picks a key from */
+  scalarKeys: Array<ScalarKeyOption>;
   /** Get a single scene by ID */
   scene: Scene;
   /** Get a single scene snapshot by ID */
@@ -15244,6 +15606,8 @@ export type Query = {
   scheduleTemplates: Array<ScheduleTemplate>;
   /** Get a single setup by ID */
   setup: Setup;
+  /** A setup's calendar from `start` to `end` (at most 92 days): when it is open, what takes it (plans, recorded events, blocks), and the free windows of at least `minimumMinutes` */
+  setupSchedule: SetupSchedule;
   /** List setups (instruments grouped as revisions of one physical setup) */
   setups: Array<Setup>;
   /** Get a single sparse dataset by ID */
@@ -15381,6 +15745,11 @@ export type QueryAvailablePermissionsArgs = {
   identifier: Scalars['String']['input'];
   search?: InputMaybe<Scalars['String']['input']>;
   values?: InputMaybe<Array<Scalars['ID']['input']>>;
+};
+
+
+export type QueryBlindingLeaksArgs = {
+  project: Scalars['ID']['input'];
 };
 
 
@@ -15523,9 +15892,16 @@ export type QueryDataArraysArgs = {
 };
 
 
+export type QueryDerivationKeysArgs = {
+  app?: InputMaybe<Scalars['String']['input']>;
+  release?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type QueryDerivedLineageArgs = {
   depth?: Scalars['Int']['input'];
   fanout?: Scalars['Int']['input'];
+  judgedShapes?: Scalars['Boolean']['input'];
   limit?: Scalars['Int']['input'];
   start: LineageRootInput;
   steps?: InputMaybe<Array<LineageStepInput>>;
@@ -15806,6 +16182,7 @@ export type QueryLensesStatsArgs = {
 export type QueryLineageArgs = {
   down?: Scalars['Int']['input'];
   fanout?: Scalars['Int']['input'];
+  judgedShapes?: Scalars['Boolean']['input'];
   limit?: Scalars['Int']['input'];
   start: LineageRootInput;
   up?: Scalars['Int']['input'];
@@ -16087,10 +16464,20 @@ export type QueryProtocolsArgs = {
 
 export type QueryReadoutTableArgs = {
   after?: InputMaybe<Scalars['ID']['input']>;
+  draft?: InputMaybe<ReadoutDraftInput>;
   limit?: Scalars['Int']['input'];
   offset?: Scalars['Int']['input'];
   project: Scalars['ID']['input'];
   version?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryReadoutValuesArgs = {
+  computedOnly?: Scalars['Boolean']['input'];
+  inside?: InputMaybe<ReadoutInsideInput>;
+  path?: InputMaybe<ReadoutPathInput>;
+  project: Scalars['ID']['input'];
+  slot?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -16135,6 +16522,13 @@ export type QueryScalarDatasetsArgs = {
 };
 
 
+export type QueryScalarKeysArgs = {
+  annotation?: InputMaybe<Scalars['ID']['input']>;
+  limit?: Scalars['Int']['input'];
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type QuerySceneArgs = {
   id: Scalars['ID']['input'];
 };
@@ -16171,6 +16565,14 @@ export type QueryScheduleTemplateArgs = {
 
 export type QuerySetupArgs = {
   id: Scalars['ID']['input'];
+};
+
+
+export type QuerySetupScheduleArgs = {
+  end: Scalars['DateTime']['input'];
+  minimumMinutes?: InputMaybe<Scalars['Float']['input']>;
+  setup: Scalars['ID']['input'];
+  start: Scalars['DateTime']['input'];
 };
 
 
@@ -16299,6 +16701,26 @@ export enum ReadoutAggregate {
   Sum = 'SUM'
 }
 
+/** A table a row's path ends at, and the way to it: the measured data first, the table last */
+export type ReadoutCandidate = {
+  __typename?: 'ReadoutCandidate';
+  /** The app it was made with; none to a blind reader */
+  app?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  /** The measurement the data was taken in; none to a blind reader */
+  event?: Maybe<Event>;
+  /** The table's id */
+  id: Scalars['ID']['output'];
+  /** The table's name; to a reader blind to the project, `Table n` */
+  name: Scalars['String']['output'];
+  /** The table itself; none to a reader blind to the project */
+  table?: Maybe<TableDataset>;
+  /** The way down, the measured data first; unnamed to a blind reader */
+  trail: Array<ReadoutTrailNode>;
+  /** That app's release */
+  version?: Maybe<Scalars['String']['output']>;
+};
+
 /** One measure's value for one row, with what is wrong with it */
 export type ReadoutCell = {
   __typename?: 'ReadoutCell';
@@ -16308,6 +16730,8 @@ export type ReadoutCell = {
   count: Scalars['Int']['output'];
   /** The measure's key */
   measure: Scalars['String']['output'];
+  /** (A TABLE column down its own path) What the client runs for its value */
+  plan?: Maybe<ReadoutCellPlan>;
   /** The scalars it was made of */
   scalars: Array<Scalars['ID']['output']>;
   unit?: Maybe<Scalars['String']['output']>;
@@ -16315,6 +16739,27 @@ export type ReadoutCell = {
   value?: Maybe<Scalars['Float']['output']>;
   /** Why it has no value or one to doubt: several where it takes one, a unit that does not convert, outside the plausible range */
   warnings: Array<Scalars['String']['output']>;
+};
+
+/** What a client runs for one member's TABLE column down its own path: `sql` over the table's Parquet, its URL the one parameter; one result row, `v0` the value (`v0 * factor` in `unit`), `c0` its text, `n` the rows read */
+export type ReadoutCellPlan = {
+  __typename?: 'ReadoutCellPlan';
+  aggregate: ReadoutAggregate;
+  column: Scalars['String']['output'];
+  factor: Scalars['Float']['output'];
+  found: ReadoutCandidate;
+  sql: Scalars['String']['output'];
+  store: Scalars['ID']['output'];
+  unit?: Maybe<Scalars['String']['output']>;
+};
+
+/** Readout rules nobody saved, to read before saving: its rows (a slot's members, down `path`) and its measures */
+export type ReadoutDraftInput = {
+  /** Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were */
+  computedOnly?: Scalars['Boolean']['input'];
+  measures: Array<ReadoutMeasureInput>;
+  path?: InputMaybe<ReadoutPathInput>;
+  slot?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** A readout written out as a table: which version, of how many members, into which table */
@@ -16329,9 +16774,17 @@ export type ReadoutExport = {
   table: TableDataset;
 };
 
+/** Inside the members' data: the shapes that are a `kind`'s `feature` (an AIS is a Neuron's), on data of one member */
+export type ReadoutInsideInput = {
+  feature: Scalars['String']['input'];
+  kind: Scalars['ID']['input'];
+};
+
 /** One measure of a readout (or a kind's default): what it reads, on which feature, and how it makes one value */
 export type ReadoutMeasure = {
   __typename?: 'ReadoutMeasure';
+  /** (SCALAR) The variants it reads: `sourceKey` alone unless it accepts several */
+  accepts: Array<ReadoutScalarVariant>;
   aggregate: ReadoutAggregate;
   description?: Maybe<Scalars['String']['output']>;
   feature: Scalars['String']['output'];
@@ -16339,6 +16792,8 @@ export type ReadoutMeasure = {
   /** Within INSIDE: the kind whose feature the places are */
   kind?: Maybe<Scalars['ID']['output']>;
   label?: Maybe<Scalars['String']['output']>;
+  /** (SCALAR, TABLE) Where its value lies, down from the data measuring its feature; none: about the feature itself, or (TABLE) the rows' table, row by row */
+  path?: Maybe<ReadoutPath>;
   /** Only data recorded by a measurement following it */
   protocol?: Maybe<Scalars['ID']['output']>;
   range?: Maybe<ReadoutRange>;
@@ -16352,6 +16807,8 @@ export type ReadoutMeasure = {
 
 /** One measure of a readout: what it reads, on which feature, and how it makes one value */
 export type ReadoutMeasureInput = {
+  /** (SCALAR) Instead of `sourceKey`: every variant the column reads, converted to its `unit`. The first names it */
+  accepts?: InputMaybe<Array<ReadoutScalarVariantInput>>;
   /** How many values make one: ONLY refuses more than one, LATEST takes the newest, MEAN… */
   aggregate?: ReadoutAggregate;
   description?: InputMaybe<Scalars['String']['input']>;
@@ -16362,17 +16819,80 @@ export type ReadoutMeasureInput = {
   /** Within INSIDE: the kind whose feature the places are (an AIS is a Neuron's) */
   kind?: InputMaybe<Scalars['ID']['input']>;
   label?: InputMaybe<Scalars['String']['input']>;
+  /** (SCALAR, TABLE) Where its value lies: from the data measuring its feature, down these steps (the feature and protocol are the path's). A TABLE column without one, or down the rows' own path, reads the rows' table row by row */
+  path?: InputMaybe<ReadoutPathInput>;
   /** Only data recorded by a measurement following this protocol */
   protocol?: InputMaybe<Scalars['ID']['input']>;
   range?: InputMaybe<ReadoutRangeInput>;
-  /** SCALAR: scalars of `source_key` about the feature (or derived from a shape that is it); ATTRIBUTE: the entity's attribute `source_key`; MARKS: how many places are it */
+  /** SCALAR: scalars of `source_key` about the feature (or derived from a shape that is it); ATTRIBUTE: the entity's attribute `source_key`; MARKS: how many places are it; TABLE: column `source_key` of the table the rows' path ends at */
   source: ReadoutSource;
-  /** The scalars' key (`ais_suite/ais_length`) or the attribute's */
+  /** The scalars' key (`ais_suite/ais_length`), the attribute's, or (TABLE) the column's name as the table spells it */
   sourceKey?: InputMaybe<Scalars['String']['input']>;
   /** The unit to give it in; the first value's when none */
   unit?: InputMaybe<Scalars['String']['input']>;
   /** SELF: the row's own feature; INSIDE: places inside the data the row is of, of `kind`'s `feature` (an AIS on an image of the sample) */
   within?: ReadoutWithin;
+};
+
+/** A readout's rows as a path: from the data measuring each member's feature, down its lineage, to the table its TABLE columns read */
+export type ReadoutPath = {
+  __typename?: 'ReadoutPath';
+  feature: Scalars['String']['output'];
+  pick: ReadoutPick;
+  protocol?: Maybe<Scalars['ID']['output']>;
+  steps: Array<ReadoutPathStep>;
+};
+
+/** A readout's rows as a path: from the data that MEASURES each member's `feature`, down its lineage step by step (the lineage page's steps), to the table TABLE columns read -- a step's match, or the table a matched mask's labels key */
+export type ReadoutPathInput = {
+  /** The member's feature whose measured data the path starts at */
+  feature?: Scalars['String']['input'];
+  /** Which table when the path ends at several: ONLY warns and reads none */
+  pick?: ReadoutPick;
+  /** Only data recorded by a measurement following this protocol */
+  protocol?: InputMaybe<Scalars['ID']['input']>;
+  steps?: Array<LineageStepInput>;
+};
+
+/** What a row path's step can usefully ask: the apps and kinds below the page's measured data */
+export type ReadoutPathOptions = {
+  __typename?: 'ReadoutPathOptions';
+  apps: Array<Scalars['String']['output']>;
+  kinds: Array<LineageNodeKind>;
+};
+
+/** One step of a readout's row path: what a node further down must be (the lineage page's steps) */
+export type ReadoutPathStep = {
+  __typename?: 'ReadoutPathStep';
+  /** An action's hash */
+  action?: Maybe<Scalars['String']['output']>;
+  app?: Maybe<Scalars['String']['output']>;
+  /** The very next hop only */
+  direct: Scalars['Boolean']['output'];
+  /** What its app called the output */
+  key?: Maybe<Scalars['String']['output']>;
+  kinds?: Maybe<Array<LineageNodeKind>>;
+  /** Only COMPUTED or only JUDGED */
+  origin?: Maybe<Origin>;
+};
+
+/** Which table a readout's row path reads when it ends at several: ONLY warns and reads none, FIRST the oldest, LATEST the newest */
+export enum ReadoutPick {
+  First = 'FIRST',
+  Latest = 'LATEST',
+  Only = 'ONLY'
+}
+
+/** One TABLE column in a member's plan: result columns `v{index}` (DOUBLE) and `c{index}` (its text) */
+export type ReadoutPlanColumn = {
+  __typename?: 'ReadoutPlanColumn';
+  /** The table's column */
+  column: Scalars['String']['output'];
+  /** `v * factor` is the value in `unit` */
+  factor: Scalars['Float']['output'];
+  /** The measure's key */
+  measure: Scalars['String']['output'];
+  unit?: Maybe<Scalars['String']['output']>;
 };
 
 /** A measure's plausible range: a value outside it is warned of */
@@ -16388,32 +16908,113 @@ export type ReadoutRangeInput = {
   min?: InputMaybe<Scalars['Float']['input']>;
 };
 
-/** One member of a readout and its values */
+/** One member of a readout and its values; a TABLE cell stays empty until the client runs the row's plan */
 export type ReadoutRow = {
   __typename?: 'ReadoutRow';
+  /** (A path) Every table its path ends at, oldest first, the planned one included */
+  candidates: Array<ReadoutCandidate>;
   cells: Array<ReadoutCell>;
   entity: Entity;
   /** The groups it fell in */
   groups: Array<Scalars['String']['output']>;
+  /** (A path) What the client runs for the TABLE columns */
+  plan?: Maybe<ReadoutRowPlan>;
+  /** (A path) Why it reads no table, or one to doubt */
+  warnings: Array<Scalars['String']['output']>;
+};
+
+/** What a client runs for a member's TABLE columns: `sql` over the table's Parquet, its URL the one parameter. One result row per row of the table -- `k` its key, then `v{i}`, `c{i}` -- and each is a row of the readout, the member's own values repeated */
+export type ReadoutRowPlan = {
+  __typename?: 'ReadoutRowPlan';
+  columns: Array<ReadoutPlanColumn>;
+  found: ReadoutCandidate;
+  sql: Scalars['String']['output'];
+  /** The table's Parquet store, for an access grant */
+  store: Scalars['ID']['output'];
+};
+
+/** One scalar variant a SCALAR column accepts */
+export type ReadoutScalarVariant = {
+  __typename?: 'ReadoutScalarVariant';
+  app?: Maybe<Scalars['String']['output']>;
+  creator?: Maybe<Scalars['ID']['output']>;
+  key: Scalars['String']['output'];
+  origin?: Maybe<Origin>;
+};
+
+/** One scalar variant a SCALAR column accepts: its key, and optionally only one origin, person or app */
+export type ReadoutScalarVariantInput = {
+  /** Only scalars recorded through this app (its identifier) */
+  app?: InputMaybe<Scalars['String']['input']>;
+  /** Only scalars this user recorded */
+  creator?: InputMaybe<Scalars['ID']['input']>;
+  /** The scalars' key: `ais_suite/n_clusters`, `org/cluster_count` */
+  key: Scalars['String']['input'];
+  /** Only COMPUTED or only JUDGED scalars */
+  origin?: InputMaybe<Origin>;
 };
 
 /** Where a readout's values come from */
 export enum ReadoutSource {
   Attribute = 'ATTRIBUTE',
   Marks = 'MARKS',
-  Scalar = 'SCALAR'
+  Scalar = 'SCALAR',
+  Table = 'TABLE'
 }
 
 /** A project's readout read now: one row per member, one cell per measure. Paged by entity id, as an export reads it */
 export type ReadoutTable = {
   __typename?: 'ReadoutTable';
-  /** The version read; none when the project has no readout yet */
+  /** Whether you are blind to the project: its members come coded and in code order, without groups, and columns reading what the blinding hides come withheld; the values stay */
+  coded: Scalars['Boolean']['output'];
+  /** The measures read, in column order: the version's, or the draft's as checked */
+  measures: Array<ReadoutMeasure>;
+  /** (A draft) What its path's steps can ask */
+  options?: Maybe<ReadoutPathOptions>;
+  /** The row path read */
+  path?: Maybe<ReadoutPath>;
+  /** The version read; none when the project has no readout yet, or a draft was read */
   readout?: Maybe<ProjectReadout>;
   rows: Array<ReadoutRow>;
-  /** How many rows it has in all */
+  /** How many members it reads in all */
   total: Scalars['Int']['output'];
-  /** Whether you are blind to the project: its rows come without values or groups */
-  withheld: Scalars['Boolean']['output'];
+};
+
+/** One node on the way down a row's path */
+export type ReadoutTrailNode = {
+  __typename?: 'ReadoutTrailNode';
+  id: Scalars['ID']['output'];
+  /** Whether a person judged it */
+  judged: Scalars['Boolean']['output'];
+  kind: LineageNodeKind;
+  name: Scalars['String']['output'];
+};
+
+/** A value found where a column's path ends: a scalar key, or a column of a table */
+export type ReadoutValueOption = {
+  __typename?: 'ReadoutValueOption';
+  /** (SCALAR) The most found */
+  high?: Maybe<Scalars['Float']['output']>;
+  /** The scalars' key, or the column's name */
+  key: Scalars['String']['output'];
+  /** (SCALAR) The least found */
+  low?: Maybe<Scalars['Float']['output']>;
+  /** How many members looked at have it */
+  members: Scalars['Int']['output'];
+  /** (SCALAR) COMPUTED or JUDGED: one option per key, unit and origin */
+  origin?: Maybe<Origin>;
+  /** SCALAR or TABLE */
+  source: ReadoutSource;
+  unit?: Maybe<Scalars['String']['output']>;
+};
+
+/** What a column down a path can read, and where it can go next */
+export type ReadoutValues = {
+  __typename?: 'ReadoutValues';
+  /** How many members were looked at */
+  lookedAt: Scalars['Int']['output'];
+  options: ReadoutPathOptions;
+  values: Array<ReadoutValueOption>;
 };
 
 /** Whose a readout measure reads: SELF, the row's own feature; INSIDE, the places inside the data it is of (an AIS marked on an image of the sample), by their kind and feature */
@@ -16955,6 +17556,8 @@ export type RotationTransformation = Transformation & {
   invariance: TransformInvariance;
   kind: TransformKind;
   name?: Maybe<Scalars['String']['output']>;
+  /** (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same */
+  origin: Origin;
   /** The system this edge maps to */
   output: CoordinateSystem;
   /** The names of the output axes this edge produces. A BY_DIMENSION's are its parts' output axes, in part order: placing a (c,y,x) dataset into a (t,z,y,x) world names y and x, and says nothing about t and z */
@@ -16963,6 +17566,8 @@ export type RotationTransformation = Transformation & {
   provenanceEntries: Array<ProvenanceEntry>;
   /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
   region?: Maybe<EdgeRegion>;
+  /** (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid */
+  role?: Maybe<Scalars['String']['output']>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
   /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
@@ -17082,11 +17687,13 @@ export type ScalarDataset = {
   /** This object's descriptors, a flat mapping of key to value: the facts about it that an action's port can `require` and a trigger can test (e.g. `@mikro/n_channels`). The keys are the ones mikro declares for this structure, and the values are the ones a signal about the object carries. Empty for a structure that declares none */
   descriptors: Scalars['JSON']['output'];
   id: Scalars['ID']['output'];
-  /** What was measured, namespaced by who measured it: `ais_suite/ais_length` */
+  /** What was measured, namespaced by who measured it: `ais_suite/ais_length`, or `org/cluster_count` for what people enter */
   key: Scalars['String']['output'];
   /** (quantity) The number, in `unit` */
   magnitude?: Maybe<Scalars['Float']['output']>;
   name: Scalars['String']['output'];
+  /** JUDGED when a person said it (`judgedFrom`), COMPUTED otherwise */
+  origin: Origin;
   /** The corrections of this scalar; empty for a current one */
   supersededBy: Array<ScalarDataset>;
   /** The scalar this one corrects */
@@ -17136,6 +17743,8 @@ export type ScalarDatasetFilter = {
   key?: InputMaybe<StrFilterLookup>;
   /** The scalars measured from this data (its MEASURED derivation edges), and by default from what was made from it */
   measuredFrom?: InputMaybe<MeasuredFromInput>;
+  /** Only scalars a person judged (JUDGED: `judgedFrom`) or not (COMPUTED) */
+  origin?: InputMaybe<Origin>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to the objects satisfying every one of these descriptor constraints: the `requires` of a port, handed on unchanged, so a picker offers what the port accepts. Answered in SQL from the descriptors stored on every row. A key the structure does not declare is refused rather than ignored */
@@ -17148,12 +17757,40 @@ export type ScalarDatasetFilter = {
 export type ScalarInput = {
   code?: InputMaybe<Scalars['String']['input']>;
   derivedFrom?: InputMaybe<Array<DerivedFromInput>>;
+  judgedFrom?: InputMaybe<Array<DerivedFromInput>>;
   key: Scalars['String']['input'];
   magnitude?: InputMaybe<Scalars['Float']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
   supersedes?: InputMaybe<Scalars['ID']['input']>;
   unit?: InputMaybe<Scalars['String']['input']>;
 };
+
+/** One scalar key in use: a key with its unit (quantities) or as a code, how often, by whom, and how near the asking shape */
+export type ScalarKeyOption = {
+  __typename?: 'ScalarKeyOption';
+  /** The apps that recorded it */
+  apps: Array<Scalars['String']['output']>;
+  /** Whether its values are codes, not quantities */
+  code: Scalars['Boolean']['output'];
+  /** (code) The codes recorded, at most 50 */
+  codes: Array<Scalars['String']['output']>;
+  /** How many scalars in the organization use it */
+  count: Scalars['Int']['output'];
+  /** How many of them a person judged */
+  judged: Scalars['Int']['output'];
+  key: Scalars['String']['output'];
+  tier: ScalarKeyTier;
+  /** (quantity) Its unit, as pint reads it */
+  unit?: Maybe<Scalars['String']['output']>;
+};
+
+/** How near a shape a scalar key was used */
+export enum ScalarKeyTier {
+  Collection = 'COLLECTION',
+  Kind = 'KIND',
+  Organization = 'ORGANIZATION',
+  Shape = 'SHAPE'
+}
 
 /** A lineage node: what a scalar was derived from */
 export type ScalarSourceInput = {
@@ -17223,6 +17860,8 @@ export type ScaleTransformation = Transformation & {
   invariance: TransformInvariance;
   kind: TransformKind;
   name?: Maybe<Scalars['String']['output']>;
+  /** (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same */
+  origin: Origin;
   /** The system this edge maps to */
   output: CoordinateSystem;
   /** The names of the output axes this edge produces. A BY_DIMENSION's are its parts' output axes, in part order: placing a (c,y,x) dataset into a (t,z,y,x) world names y and x, and says nothing about t and z */
@@ -17231,6 +17870,8 @@ export type ScaleTransformation = Transformation & {
   provenanceEntries: Array<ProvenanceEntry>;
   /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
   region?: Maybe<EdgeRegion>;
+  /** (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid */
+  role?: Maybe<Scalars['String']['output']>;
   /** The per-axis scale factors, in the axis order of the input system, expressed in the units of the output system's axes (dimensionless between pixel systems, e.g. within a pyramid). Absolute, not relative to another level */
   scale: Array<Scalars['Float']['output']>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
@@ -17642,6 +18283,8 @@ export type SequenceTransformation = Transformation & {
   invariance: TransformInvariance;
   kind: TransformKind;
   name?: Maybe<Scalars['String']['output']>;
+  /** (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same */
+  origin: Origin;
   /** The system this edge maps to */
   output: CoordinateSystem;
   /** The names of the output axes this edge produces. A BY_DIMENSION's are its parts' output axes, in part order: placing a (c,y,x) dataset into a (t,z,y,x) world names y and x, and says nothing about t and z */
@@ -17650,6 +18293,8 @@ export type SequenceTransformation = Transformation & {
   provenanceEntries: Array<ProvenanceEntry>;
   /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
   region?: Maybe<EdgeRegion>;
+  /** (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid */
+  role?: Maybe<Scalars['String']['output']>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
   /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
@@ -17852,7 +18497,11 @@ export type SetPositionLabelInput = {
 
 /** A new version of a project's readout: its rows (a slot's members) and its measures. Its owner only */
 export type SetProjectReadoutInput = {
+  /** Leave out every value, table and mark a person judged or that was made from something judged, however far up. The cells and rows say how many were */
+  computedOnly?: Scalars['Boolean']['input'];
   measures: Array<ReadoutMeasureInput>;
+  /** Its rows as a path down each member's measured data, to the table its TABLE columns read */
+  path?: InputMaybe<ReadoutPathInput>;
   project: Scalars['ID']['input'];
   /** The slot whose members are its rows; the first slot's (or every member) when none */
   slot?: InputMaybe<Scalars['String']['input']>;
@@ -17863,6 +18512,13 @@ export type SetReferenceInput = {
   entity: Scalars['ID']['input'];
   /** A URI (`epigliom:EPI-017`) is global per organization, a plain key your app's */
   reference: Scalars['String']['input'];
+};
+
+/** When a setup can be booked: weekly hours on its own clock, replacing the ones it had */
+export type SetSetupHoursInput = {
+  setup: Scalars['ID']['input'];
+  timezone: Scalars['String']['input'];
+  weekly: Array<SetupOpeningInput>;
 };
 
 /** One named device setting, exactly one value slot filled */
@@ -17887,6 +18543,8 @@ export type SettingInput = {
 /** Instruments that are revisions of one physical setup -- an upgraded scanner, a swapped objective, a new headstage -- grouped by hand. A label over content: no instrument's ref changes */
 export type Setup = {
   __typename?: 'Setup';
+  /** Its blocks ending after `after` (now, left out), soonest first */
+  blocks: Array<SetupBlock>;
   /** What kind of machine it is: 'vibratome', 'confocal' */
   category?: Maybe<Scalars['String']['output']>;
   /** When it was made */
@@ -17899,17 +18557,37 @@ export type Setup = {
   description?: Maybe<Scalars['String']['output']>;
   /** Its own frames (its stage, its bore): they hold whatever was mounted */
   frames: Array<CoordinateSystem>;
+  /** When it can be booked. Null: always */
+  hours?: Maybe<SetupHours>;
   id: Scalars['ID']['output'];
   /** What the facility calls it */
   name: Scalars['String']['output'];
   /** Its instruments, oldest revision first: by when their datasets were first acquired, else by when they were stored */
   revisions: Array<Instrument>;
+  /** The rekuest agent (kind THING) it is: what books, places and carries it (@rekuest/agent) */
+  thing?: Maybe<Scalars['ID']['output']>;
+};
+
+
+/** Instruments that are revisions of one physical setup -- an upgraded scanner, a swapped objective, a new headstage -- grouped by hand. A label over content: no instrument's ref changes */
+export type SetupBlocksArgs = {
+  after?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
 
 /** Instruments that are revisions of one physical setup -- an upgraded scanner, a swapped objective, a new headstage -- grouped by hand. A label over content: no instrument's ref changes */
 export type SetupDatasetsArgs = {
   pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+/** A time a setup cannot be booked: maintenance, a service visit, another facility's booking */
+export type SetupBlock = {
+  __typename?: 'SetupBlock';
+  createdAt: Scalars['DateTime']['output'];
+  end: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  reason?: Maybe<Scalars['String']['output']>;
+  start: Scalars['DateTime']['output'];
 };
 
 export type SetupFilter = {
@@ -17923,10 +18601,64 @@ export type SetupFilter = {
   search?: InputMaybe<Scalars['String']['input']>;
 };
 
+/** When a setup can be booked: weekly hours in its time zone */
+export type SetupHours = {
+  __typename?: 'SetupHours';
+  /** The IANA zone its hours are read in */
+  timezone: Scalars['String']['output'];
+  /** Its openings, by weekday; a day with none is closed */
+  weekly: Array<SetupOpening>;
+};
+
+/** The setup a protocol runs on: any one of `setups`, or a setup of one of `categories`; both empty, any setup */
+export type SetupNeed = {
+  __typename?: 'SetupNeed';
+  /** Setup categories it runs on */
+  categories: Array<Scalars['String']['output']>;
+  /** The setups it names */
+  setups: Array<Setup>;
+};
+
+/** The setup a protocol runs on: any one of `setups`, or of a setup of one of `categories`; both empty, any setup */
+export type SetupNeedInput = {
+  categories?: InputMaybe<Array<Scalars['String']['input']>>;
+  setups?: InputMaybe<Array<Scalars['ID']['input']>>;
+};
+
+/** Hours a setup is open on one weekday, on its own wall clock */
+export type SetupOpening = {
+  __typename?: 'SetupOpening';
+  /** 'HH:MM'; '00:00' is midnight */
+  closes: Scalars['String']['output'];
+  /** 'HH:MM' */
+  opens: Scalars['String']['output'];
+  /** 0 (Monday) to 6 (Sunday) */
+  weekday: Scalars['Int']['output'];
+};
+
+/** Hours a setup is open on one weekday */
+export type SetupOpeningInput = {
+  closes: Scalars['String']['input'];
+  opens: Scalars['String']['input'];
+  weekday: Scalars['Int']['input'];
+};
+
 export type SetupOrder =
   { createdAt: Ordering; id?: never; name?: never; }
   |  { createdAt?: never; id: Ordering; name?: never; }
   |  { createdAt?: never; id?: never; name: Ordering; };
+
+/** A setup's calendar between two times: when it is open, what takes it, what is left */
+export type SetupSchedule = {
+  __typename?: 'SetupSchedule';
+  /** What takes it, soonest first */
+  busy: Array<BusyTime>;
+  /** Open and not taken: where a plan fits, each window at least the asked minimum */
+  free: Array<TimeWindow>;
+  /** When it is open: its weekly hours on its own clock; all of it without hours */
+  open: Array<TimeWindow>;
+  setup: Setup;
+};
 
 /** One shape and the label value it became */
 export type ShapeLabelInput = {
@@ -18216,6 +18948,8 @@ export type SparseDataset = {
   id: Scalars['ID']['output'];
   /** The axes this dataset can select a single position along in one contiguous read -- one per stored layout. An axis absent here is one it holds, but can only answer about by scanning every byte, so a surface needing that answer will not offer this dataset */
   indexableAxes: Array<Scalars['String']['output']>;
+  /** What the app that made it calls this output (`mask`); `root` on a root. See `DerivationKey` */
+  key: Scalars['DerivationKey']['output'];
   /** The lenses over this sparse dataset, oldest first: its whole lens and every window someone has cut. `windowed: true` keeps the windows, `windowed: false` the whole lens, which is also `fullLens` */
   lenses: Array<SparseLens>;
   name: Scalars['String']['output'];
@@ -18292,6 +19026,8 @@ export type SparseDatasetFilter = {
   inCollaboration?: InputMaybe<Scalars['ID']['input']>;
   /** Filter to datasets holding a layout indexed on this axis -- the ones that can answer about it in one contiguous read rather than by scanning */
   indexesAxis?: InputMaybe<Scalars['String']['input']>;
+  /** Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root` */
+  key?: InputMaybe<Scalars['DerivationKey']['input']>;
   name?: InputMaybe<StrFilterLookup>;
   /** Filter by the creator's subject ID */
   owner?: InputMaybe<Scalars['ID']['input']>;
@@ -18884,6 +19620,8 @@ export type TableDataset = {
   /** The lens that selects this whole table dataset: what a viewer opens for it, and the handle to pass wherever a `Lens` is asked for and all of it is meant. Every table dataset is created with one */
   fullLens?: Maybe<TableLens>;
   id: Scalars['ID']['output'];
+  /** What the app that made it calls this output (`mask`); `root` on a root. See `DerivationKey` */
+  key: Scalars['DerivationKey']['output'];
   /** What this table describes: the containers whose contents ARE its row ids -- a label mask whose pixel values are the ids, a mesh collection whose objects are -- each with the table axis its ids land on (`produces`, the id column) and the axes that pass through by name. The other end of `keyedBy` at creation, and of `attributePlans` from the source's side. Empty for a table nothing keys: localizations placed by their own coordinates, or a table of per-dataset values */
   keyedBy: Array<TableKey>;
   /** The lenses over this table dataset, oldest first: its whole lens and every window someone has cut. `windowed: true` keeps the windows, `windowed: false` the whole lens, which is also `fullLens` */
@@ -18941,6 +19679,7 @@ export type TableDatasetSourceFilesArgs = {
 /** The fields a TABLE_DATASET derivation reads. Published for codegen; the wire type is the flat DerivedFromInput */
 export type TableDatasetDerivedFromInput = {
   kind?: DerivationSourceKind;
+  role?: InputMaybe<Scalars['String']['input']>;
   tableDataset: Scalars['ID']['input'];
   transform?: InputMaybe<TransformInput>;
   valueRelation?: InputMaybe<ValueRelation>;
@@ -19007,6 +19746,8 @@ export type TableDatasetFilter = {
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
   /** Only what is in this collaboration (its key): put in, or part of what was */
   inCollaboration?: InputMaybe<Scalars['ID']['input']>;
+  /** Only what its app called this output (`mask`): the `key` it was created with. Roots carry `root` */
+  key?: InputMaybe<Scalars['DerivationKey']['input']>;
   /** Filter to the tables this dataset keys: a label mask whose pixel values are their row ids (a DATASET identification at creation). Not `dataset`, which follows derivation edges */
   keyedBy?: InputMaybe<Scalars['ID']['input']>;
   /** The tables measured from this data (its MEASURED derivation edges), and by default from what was made from it */
@@ -19299,6 +20040,31 @@ export type ThingOption = {
   value: Scalars['ID']['output'];
 };
 
+/** A thing (a rekuest agent of kind THING) a plan of a protocol binds, and its design, shown when binding */
+export type ThingSlot = {
+  __typename?: 'ThingSlot';
+  description?: Maybe<Scalars['String']['output']>;
+  key: Scalars['String']['output'];
+  label?: Maybe<Scalars['String']['output']>;
+  /** How it looks: a 3D model's 'sha256:' ref */
+  model?: Maybe<Scalars['String']['output']>;
+  part?: Maybe<Scalars['String']['output']>;
+  /** What to print it from */
+  print?: Maybe<Scalars['String']['output']>;
+  vendor?: Maybe<Scalars['String']['output']>;
+};
+
+/** A thing (a rekuest agent of kind THING) a plan of the protocol binds: a key, and its design, shown when binding */
+export type ThingSlotInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  key: Scalars['String']['input'];
+  label?: InputMaybe<Scalars['String']['input']>;
+  model?: InputMaybe<Scalars['String']['input']>;
+  part?: InputMaybe<Scalars['String']['input']>;
+  print?: InputMaybe<Scalars['String']['input']>;
+  vendor?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type TimeBucket = {
   __typename?: 'TimeBucket';
   avg?: Maybe<Scalars['Float']['output']>;
@@ -19308,6 +20074,13 @@ export type TimeBucket = {
   min?: Maybe<Scalars['Float']['output']>;
   sum?: Maybe<Scalars['Float']['output']>;
   ts: Scalars['DateTime']['output'];
+};
+
+/** A stretch of time */
+export type TimeWindow = {
+  __typename?: 'TimeWindow';
+  end: Scalars['DateTime']['output'];
+  start: Scalars['DateTime']['output'];
 };
 
 /** A layer that reads an array along one axis. Its lens leaves one metric axis free -- `alongAxis`, laid along the chart -- and optionally one enumerating axis, `seriesAxis`, drawn as one line per position. Whether it is drawn as a line, markers, both or steps is `mark` */
@@ -19596,6 +20369,8 @@ export type Transformation = {
   invariance: TransformInvariance;
   kind: TransformKind;
   name?: Maybe<Scalars['String']['output']>;
+  /** (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same */
+  origin: Origin;
   /** The system this edge maps to */
   output: CoordinateSystem;
   /** The names of the output axes this edge produces. A BY_DIMENSION's are its parts' output axes, in part order: placing a (c,y,x) dataset into a (t,z,y,x) world names y and x, and says nothing about t and z */
@@ -19604,6 +20379,8 @@ export type Transformation = {
   provenanceEntries: Array<ProvenanceEntry>;
   /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
   region?: Maybe<EdgeRegion>;
+  /** (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid */
+  role?: Maybe<Scalars['String']['output']>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
   /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
@@ -19645,6 +20422,8 @@ export type TransformationFilter = {
   /** Filter by the coordinate system this transformation maps from */
   input?: InputMaybe<Scalars['ID']['input']>;
   kind?: InputMaybe<TransformKindChoices>;
+  /** Only derivation edges a function (COMPUTED) or a person (JUDGED) made */
+  origin?: InputMaybe<Origin>;
   /** Filter by the coordinate system this transformation maps to */
   output?: InputMaybe<Scalars['ID']['input']>;
   /** Filter by the creator's subject ID */
@@ -19723,6 +20502,8 @@ export type TranslationTransformation = Transformation & {
   invariance: TransformInvariance;
   kind: TransformKind;
   name?: Maybe<Scalars['String']['output']>;
+  /** (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same */
+  origin: Origin;
   /** The system this edge maps to */
   output: CoordinateSystem;
   /** The names of the output axes this edge produces. A BY_DIMENSION's are its parts' output axes, in part order: placing a (c,y,x) dataset into a (t,z,y,x) world names y and x, and says nothing about t and z */
@@ -19731,6 +20512,8 @@ export type TranslationTransformation = Transformation & {
   provenanceEntries: Array<ProvenanceEntry>;
   /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
   region?: Maybe<EdgeRegion>;
+  /** (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid */
+  role?: Maybe<Scalars['String']['output']>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
   /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
@@ -19835,6 +20618,8 @@ export type UnmappableTransformation = Transformation & {
   invariance: TransformInvariance;
   kind: TransformKind;
   name?: Maybe<Scalars['String']['output']>;
+  /** (derivation edges) COMPUTED: a function made the child from this source. JUDGED: a person did, looking at it. Every derivation edge of one child says the same */
+  origin: Origin;
   /** The system this edge maps to */
   output: CoordinateSystem;
   /** The names of the output axes this edge produces. A BY_DIMENSION's are its parts' output axes, in part order: placing a (c,y,x) dataset into a (t,z,y,x) world names y and x, and says nothing about t and z */
@@ -19845,6 +20630,8 @@ export type UnmappableTransformation = Transformation & {
   reason?: Maybe<Scalars['String']['output']>;
   /** Where in the input system this edge holds, or null when it is not bounded by a region: an area annotation, or one label of a mask. A path query crosses a bounded edge only when it stands inside with `within` */
   region?: Maybe<EdgeRegion>;
+  /** (derivation edges) The part the source played, in the word of the app that says so (`creatorClient`): `traced_on`, `corrected`. Nothing acts on it. Null when unsaid */
+  role?: Maybe<Scalars['String']['output']>;
   /** Where along one axis this edge applies, or null for an edge that holds everywhere -- which is almost every edge. A per-channel correction is scoped to {axis: "c", index: 2}; several such edges over one axis are one piecewise map. A path query crosses a scoped edge only when it fixes that coordinate with `at` */
   selector?: Maybe<Selector>;
   /** (derivation edges into an annotation collection's space) The shapes this data was computed from: the ROI a crop was cut to, the path an image was straightened along (no label), or the shapes whose ids a label map carries (each with its label). Empty on every other edge. A record of the act and no part of the map */
@@ -19908,11 +20695,12 @@ export type UpdateAnnotationInput = {
   fillColor?: InputMaybe<Array<Scalars['Int']['input']>>;
   filled?: InputMaybe<Scalars['Boolean']['input']>;
   id: Scalars['ID']['input'];
+  judgedFrom?: InputMaybe<Array<AnnotationSourceInput>>;
+  judgedOn?: InputMaybe<Array<Scalars['ID']['input']>>;
   kind?: InputMaybe<AnnotationKind>;
   name?: InputMaybe<Scalars['String']['input']>;
   strokeColor?: InputMaybe<Array<Scalars['Int']['input']>>;
   strokeWidth?: InputMaybe<Scalars['Float']['input']>;
-  tracedOn?: InputMaybe<Scalars['ID']['input']>;
   vectors?: InputMaybe<Array<Scalars['ThreeDVector']['input']>>;
 };
 
@@ -20292,11 +21080,15 @@ export type UpdateProtocolInput = {
   change?: InputMaybe<Scalars['String']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
   document?: InputMaybe<Scalars['KursivLike']['input']>;
+  durationMinutes?: InputMaybe<Scalars['Float']['input']>;
   id: Scalars['ID']['input'];
   name?: InputMaybe<Scalars['String']['input']>;
+  needsNoSetup?: Scalars['Boolean']['input'];
   parameters?: InputMaybe<Array<ParameterInput>>;
   roles?: InputMaybe<Array<RoleInput>>;
+  setupNeed?: InputMaybe<SetupNeedInput>;
   symbol?: InputMaybe<Scalars['String']['input']>;
+  thingSlots?: InputMaybe<Array<ThingSlotInput>>;
 };
 
 /** Relabel a relation type or change what it may point to (curators) */
@@ -20365,6 +21157,7 @@ export type UpdateSetupInput = {
   description?: InputMaybe<Scalars['String']['input']>;
   id: Scalars['ID']['input'];
   name?: InputMaybe<Scalars['String']['input']>;
+  thing?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Input for renaming or redescribing a sparse dataset */
@@ -20823,7 +21616,7 @@ export type ZarrUploadGrant = {
   uploadFileName: Scalars['String']['output'];
 };
 
-export type _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationDerivation | AnnotationLayer | AnnotationLens | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore;
+export type _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationLayer | AnnotationLens | AnnotationSource | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SetupBlock | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore;
 
 export type _Service = {
   __typename?: '_Service';
@@ -20874,7 +21667,7 @@ export type BlokTableFragment = { __typename?: 'TableDataset', id: string, name:
 
 export type ParquetAccessGrantFragment = { __typename?: 'ParquetAccessGrant', accessKey: string, secretKey: string, sessionToken: string, region: string, bucket: string, key: string, expiresIn: number };
 
-export type ListEntityKindFragment = { __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number };
+export type ListEntityKindFragment = { __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean };
 
 export type ListEntityFragment = { __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory }, partOf?: { __typename?: 'Entity', id: string, name: string } | null };
 
@@ -20882,9 +21675,21 @@ export type EntityParameterFragment = { __typename?: 'Parameter', key: string, l
 
 export type ListEntityEventFragment = { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null };
 
-export type DetailEntityFragment = { __typename?: 'Entity', attributes: any, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }> }, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null }> };
+export type DetailEntityFragment = { __typename?: 'Entity', attributes: any, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }> }, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null }>, relations: Array<{ __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory } } }>, measured: Array<{ __typename?: 'MeasuredNode', id: string, key: string, kind: LineageNodeKind, name: string }>, placement?: { __typename?: 'Placement', id: string, storage: { __typename?: 'Storage', id: string, name: string } } | null };
 
-export type DetailEntityKindFragment = { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number }> };
+export type EntityRelationFragment = { __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory } } };
+
+export type KindEntityRowFragment = { __typename?: 'Entity', id: string, name: string, createdAt: string, attributes: any };
+
+export type EntityHistoryEntryFragment = { __typename?: 'Participant', id: string, role: string, direction?: RoleDirection | null, entity: { __typename?: 'Entity', id: string, name: string }, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } };
+
+export type DetailEntityKindFragment = { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean }> };
+
+export type EntityGraphNodeFragment = { __typename?: 'EntityGraphNode', key: string, kind: EntityGraphNodeKind, id: string, name: string, depth: number, hasMore: boolean, lineageKind?: LineageNodeKind | null, coded: boolean, category?: EventCategory | null, start?: string | null, end?: string | null, setupName?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, more: Array<{ __typename?: 'EntityGraphMore', kind: EntityGraphEdgeKind, count: number }>, entityKind?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory } | null };
+
+export type EntityGraphEdgeFragment = { __typename?: 'EntityGraphEdge', key: string, kind: EntityGraphEdgeKind, source: string, target: string, label?: string | null, inverseLabel?: string | null, sourceFeature?: string | null, targetFeature?: string | null, role?: string | null, direction?: RoleDirection | null, verb?: InstanceVerb | null, event?: string | null, sourceRole?: string | null, entity?: string | null };
+
+export type EntityGraphFragment = { __typename?: 'EntityGraph', roots: Array<string>, truncated: boolean, nodes: Array<{ __typename?: 'EntityGraphNode', key: string, kind: EntityGraphNodeKind, id: string, name: string, depth: number, hasMore: boolean, lineageKind?: LineageNodeKind | null, coded: boolean, category?: EventCategory | null, start?: string | null, end?: string | null, setupName?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, more: Array<{ __typename?: 'EntityGraphMore', kind: EntityGraphEdgeKind, count: number }>, entityKind?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory } | null }>, edges: Array<{ __typename?: 'EntityGraphEdge', key: string, kind: EntityGraphEdgeKind, source: string, target: string, label?: string | null, inverseLabel?: string | null, sourceFeature?: string | null, targetFeature?: string | null, role?: string | null, direction?: RoleDirection | null, verb?: InstanceVerb | null, event?: string | null, sourceRole?: string | null, entity?: string | null }> };
 
 export type ListFileFragment = { __typename?: 'File', id: string, name: string, size?: number | null, contentType?: string | null };
 
@@ -21282,14 +22087,49 @@ export type GetEntityQueryVariables = Exact<{
 }>;
 
 
-export type GetEntityQuery = { __typename?: 'Query', entity: { __typename?: 'Entity', attributes: any, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }> }, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null }> } };
+export type GetEntityQuery = { __typename?: 'Query', entity: { __typename?: 'Entity', attributes: any, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }> }, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null }>, relations: Array<{ __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory } } }>, measured: Array<{ __typename?: 'MeasuredNode', id: string, key: string, kind: LineageNodeKind, name: string }>, placement?: { __typename?: 'Placement', id: string, storage: { __typename?: 'Storage', id: string, name: string } } | null } };
+
+export type GetEntityHistoryQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+  inherited?: InputMaybe<Scalars['Boolean']['input']>;
+}>;
+
+
+export type GetEntityHistoryQuery = { __typename?: 'Query', entity: { __typename?: 'Entity', id: string, history: Array<{ __typename?: 'Participant', id: string, role: string, direction?: RoleDirection | null, entity: { __typename?: 'Entity', id: string, name: string }, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } }> } };
 
 export type GetEntityKindQueryVariables = Exact<{
   id: Scalars['ID']['input'];
 }>;
 
 
-export type GetEntityKindQuery = { __typename?: 'Query', entityKind: { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number }> } };
+export type GetEntityKindQuery = { __typename?: 'Query', entityKind: { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean }> } };
+
+export type GetEntityGraphQueryVariables = Exact<{
+  start: EntityGraphRootInput;
+  depth?: Scalars['Int']['input'];
+  limit?: Scalars['Int']['input'];
+  fanout?: Scalars['Int']['input'];
+  include?: InputMaybe<Array<EntityGraphEdgeKind> | EntityGraphEdgeKind>;
+  lineage?: EntityGraphLineage;
+}>;
+
+
+export type GetEntityGraphQuery = { __typename?: 'Query', entityGraph: { __typename?: 'EntityGraph', roots: Array<string>, truncated: boolean, nodes: Array<{ __typename?: 'EntityGraphNode', key: string, kind: EntityGraphNodeKind, id: string, name: string, depth: number, hasMore: boolean, lineageKind?: LineageNodeKind | null, coded: boolean, category?: EventCategory | null, start?: string | null, end?: string | null, setupName?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, more: Array<{ __typename?: 'EntityGraphMore', kind: EntityGraphEdgeKind, count: number }>, entityKind?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory } | null }>, edges: Array<{ __typename?: 'EntityGraphEdge', key: string, kind: EntityGraphEdgeKind, source: string, target: string, label?: string | null, inverseLabel?: string | null, sourceFeature?: string | null, targetFeature?: string | null, role?: string | null, direction?: RoleDirection | null, verb?: InstanceVerb | null, event?: string | null, sourceRole?: string | null, entity?: string | null }> } };
+
+export type UnfoldEntityGraphQueryVariables = Exact<{
+  keys: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
+  exclude?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
+  depth?: Scalars['Int']['input'];
+  limit?: Scalars['Int']['input'];
+  fanout?: Scalars['Int']['input'];
+  include?: InputMaybe<Array<EntityGraphEdgeKind> | EntityGraphEdgeKind>;
+  lineage?: EntityGraphLineage;
+  partners?: InputMaybe<EntityGraphPartnerFilter>;
+  events?: InputMaybe<EntityGraphEventFilter>;
+}>;
+
+
+export type UnfoldEntityGraphQuery = { __typename?: 'Query', entityGraphUnfold: { __typename?: 'EntityGraph', roots: Array<string>, truncated: boolean, nodes: Array<{ __typename?: 'EntityGraphNode', key: string, kind: EntityGraphNodeKind, id: string, name: string, depth: number, hasMore: boolean, lineageKind?: LineageNodeKind | null, coded: boolean, category?: EventCategory | null, start?: string | null, end?: string | null, setupName?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, more: Array<{ __typename?: 'EntityGraphMore', kind: EntityGraphEdgeKind, count: number }>, entityKind?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory } | null }>, edges: Array<{ __typename?: 'EntityGraphEdge', key: string, kind: EntityGraphEdgeKind, source: string, target: string, label?: string | null, inverseLabel?: string | null, sourceFeature?: string | null, targetFeature?: string | null, role?: string | null, direction?: RoleDirection | null, verb?: InstanceVerb | null, event?: string | null, sourceRole?: string | null, entity?: string | null }> } };
 
 export type MikroHomeQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -21392,7 +22232,16 @@ export type GetEntityKindsQueryVariables = Exact<{
 }>;
 
 
-export type GetEntityKindsQuery = { __typename?: 'Query', entityKinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number }> };
+export type GetEntityKindsQuery = { __typename?: 'Query', entityKinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean }> };
+
+export type GetKindEntitiesQueryVariables = Exact<{
+  filters?: InputMaybe<EntityFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+  ordering?: InputMaybe<Array<EntityOrder> | EntityOrder>;
+}>;
+
+
+export type GetKindEntitiesQuery = { __typename?: 'Query', entities: Array<{ __typename?: 'Entity', id: string, name: string, createdAt: string, attributes: any }> };
 
 export const MediaStoreFragmentDoc = gql`
     fragment MediaStore on MediaStore {
@@ -21725,6 +22574,36 @@ export const ListEntityEventFragmentDoc = gql`
   }
 }
     `;
+export const EntityRelationFragmentDoc = gql`
+    fragment EntityRelation on Relation {
+  id
+  sourceFeature
+  targetFeature
+  type {
+    id
+    label
+    inverseLabel
+  }
+  source {
+    id
+    name
+    kind {
+      id
+      label
+      category
+    }
+  }
+  target {
+    id
+    name
+    kind {
+      id
+      label
+      category
+    }
+  }
+}
+    `;
 export const DetailEntityFragmentDoc = gql`
     fragment DetailEntity on Entity {
   ...ListEntity
@@ -21764,10 +22643,49 @@ export const DetailEntityFragmentDoc = gql`
   measurements(inherited: false, parts: false) {
     ...ListEntityEvent
   }
+  relations {
+    ...EntityRelation
+  }
+  measured {
+    id
+    key
+    kind
+    name
+  }
+  placement {
+    id
+    storage {
+      id
+      name
+    }
+  }
 }
     ${ListEntityFragmentDoc}
 ${EntityParameterFragmentDoc}
-${ListEntityEventFragmentDoc}`;
+${ListEntityEventFragmentDoc}
+${EntityRelationFragmentDoc}`;
+export const KindEntityRowFragmentDoc = gql`
+    fragment KindEntityRow on Entity {
+  id
+  name
+  createdAt
+  attributes
+}
+    `;
+export const EntityHistoryEntryFragmentDoc = gql`
+    fragment EntityHistoryEntry on Participant {
+  id
+  role
+  direction
+  entity {
+    id
+    name
+  }
+  event {
+    ...ListEntityEvent
+  }
+}
+    ${ListEntityEventFragmentDoc}`;
 export const ListEntityKindFragmentDoc = gql`
     fragment ListEntityKind on EntityKind {
   id
@@ -21776,6 +22694,7 @@ export const ListEntityKindFragmentDoc = gql`
   description
   category
   entityCount
+  pinned
 }
     `;
 export const DetailEntityKindFragmentDoc = gql`
@@ -21795,6 +22714,67 @@ export const DetailEntityKindFragmentDoc = gql`
 }
     ${ListEntityKindFragmentDoc}
 ${EntityParameterFragmentDoc}`;
+export const EntityGraphNodeFragmentDoc = gql`
+    fragment EntityGraphNode on EntityGraphNode {
+  key
+  kind
+  id
+  name
+  depth
+  hasMore
+  lineageKind
+  coded
+  category
+  start
+  end
+  setupName
+  protocol {
+    id
+    name
+  }
+  more {
+    kind
+    count
+  }
+  entityKind {
+    id
+    key
+    label
+    category
+  }
+}
+    `;
+export const EntityGraphEdgeFragmentDoc = gql`
+    fragment EntityGraphEdge on EntityGraphEdge {
+  key
+  kind
+  source
+  target
+  label
+  inverseLabel
+  sourceFeature
+  targetFeature
+  role
+  direction
+  verb
+  event
+  sourceRole
+  entity
+}
+    `;
+export const EntityGraphFragmentDoc = gql`
+    fragment EntityGraph on EntityGraph {
+  roots
+  truncated
+  nodes {
+    ...EntityGraphNode
+  }
+  edges {
+    ...EntityGraphEdge
+  }
+}
+    ${EntityGraphNodeFragmentDoc}
+${EntityGraphEdgeFragmentDoc}`;
 export const ListFileFragmentDoc = gql`
     fragment ListFile on File {
   id
@@ -23528,6 +24508,45 @@ export function useGetEntityLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHo
 export type GetEntityQueryHookResult = ReturnType<typeof useGetEntityQuery>;
 export type GetEntityLazyQueryHookResult = ReturnType<typeof useGetEntityLazyQuery>;
 export type GetEntityQueryResult = Apollo.QueryResult<GetEntityQuery, GetEntityQueryVariables>;
+export const GetEntityHistoryDocument = gql`
+    query GetEntityHistory($id: ID!, $inherited: Boolean) {
+  entity(id: $id) {
+    id
+    history(inherited: $inherited) {
+      ...EntityHistoryEntry
+    }
+  }
+}
+    ${EntityHistoryEntryFragmentDoc}`;
+
+/**
+ * __useGetEntityHistoryQuery__
+ *
+ * To run a query within a React component, call `useGetEntityHistoryQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetEntityHistoryQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetEntityHistoryQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *      inherited: // value for 'inherited'
+ *   },
+ * });
+ */
+export function useGetEntityHistoryQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetEntityHistoryQuery, GetEntityHistoryQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetEntityHistoryQuery, GetEntityHistoryQueryVariables>(GetEntityHistoryDocument, options);
+      }
+export function useGetEntityHistoryLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetEntityHistoryQuery, GetEntityHistoryQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetEntityHistoryQuery, GetEntityHistoryQueryVariables>(GetEntityHistoryDocument, options);
+        }
+export type GetEntityHistoryQueryHookResult = ReturnType<typeof useGetEntityHistoryQuery>;
+export type GetEntityHistoryLazyQueryHookResult = ReturnType<typeof useGetEntityHistoryLazyQuery>;
+export type GetEntityHistoryQueryResult = Apollo.QueryResult<GetEntityHistoryQuery, GetEntityHistoryQueryVariables>;
 export const GetEntityKindDocument = gql`
     query GetEntityKind($id: ID!) {
   entityKind(id: $id) {
@@ -23563,6 +24582,106 @@ export function useGetEntityKindLazyQuery(baseOptions?: ApolloReactHooks.LazyQue
 export type GetEntityKindQueryHookResult = ReturnType<typeof useGetEntityKindQuery>;
 export type GetEntityKindLazyQueryHookResult = ReturnType<typeof useGetEntityKindLazyQuery>;
 export type GetEntityKindQueryResult = Apollo.QueryResult<GetEntityKindQuery, GetEntityKindQueryVariables>;
+export const GetEntityGraphDocument = gql`
+    query GetEntityGraph($start: EntityGraphRootInput!, $depth: Int! = 2, $limit: Int! = 120, $fanout: Int! = 12, $include: [EntityGraphEdgeKind!], $lineage: EntityGraphLineage! = BOTH) {
+  entityGraph(
+    start: $start
+    depth: $depth
+    limit: $limit
+    fanout: $fanout
+    include: $include
+    lineage: $lineage
+  ) {
+    ...EntityGraph
+  }
+}
+    ${EntityGraphFragmentDoc}`;
+
+/**
+ * __useGetEntityGraphQuery__
+ *
+ * To run a query within a React component, call `useGetEntityGraphQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetEntityGraphQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetEntityGraphQuery({
+ *   variables: {
+ *      start: // value for 'start'
+ *      depth: // value for 'depth'
+ *      limit: // value for 'limit'
+ *      fanout: // value for 'fanout'
+ *      include: // value for 'include'
+ *      lineage: // value for 'lineage'
+ *   },
+ * });
+ */
+export function useGetEntityGraphQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetEntityGraphQuery, GetEntityGraphQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetEntityGraphQuery, GetEntityGraphQueryVariables>(GetEntityGraphDocument, options);
+      }
+export function useGetEntityGraphLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetEntityGraphQuery, GetEntityGraphQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetEntityGraphQuery, GetEntityGraphQueryVariables>(GetEntityGraphDocument, options);
+        }
+export type GetEntityGraphQueryHookResult = ReturnType<typeof useGetEntityGraphQuery>;
+export type GetEntityGraphLazyQueryHookResult = ReturnType<typeof useGetEntityGraphLazyQuery>;
+export type GetEntityGraphQueryResult = Apollo.QueryResult<GetEntityGraphQuery, GetEntityGraphQueryVariables>;
+export const UnfoldEntityGraphDocument = gql`
+    query UnfoldEntityGraph($keys: [ID!]!, $exclude: [ID!], $depth: Int! = 1, $limit: Int! = 120, $fanout: Int! = 12, $include: [EntityGraphEdgeKind!], $lineage: EntityGraphLineage! = BOTH, $partners: EntityGraphPartnerFilter, $events: EntityGraphEventFilter) {
+  entityGraphUnfold(
+    keys: $keys
+    exclude: $exclude
+    depth: $depth
+    limit: $limit
+    fanout: $fanout
+    include: $include
+    lineage: $lineage
+    partners: $partners
+    events: $events
+  ) {
+    ...EntityGraph
+  }
+}
+    ${EntityGraphFragmentDoc}`;
+
+/**
+ * __useUnfoldEntityGraphQuery__
+ *
+ * To run a query within a React component, call `useUnfoldEntityGraphQuery` and pass it any options that fit your needs.
+ * When your component renders, `useUnfoldEntityGraphQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useUnfoldEntityGraphQuery({
+ *   variables: {
+ *      keys: // value for 'keys'
+ *      exclude: // value for 'exclude'
+ *      depth: // value for 'depth'
+ *      limit: // value for 'limit'
+ *      fanout: // value for 'fanout'
+ *      include: // value for 'include'
+ *      lineage: // value for 'lineage'
+ *      partners: // value for 'partners'
+ *      events: // value for 'events'
+ *   },
+ * });
+ */
+export function useUnfoldEntityGraphQuery(baseOptions: ApolloReactHooks.QueryHookOptions<UnfoldEntityGraphQuery, UnfoldEntityGraphQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<UnfoldEntityGraphQuery, UnfoldEntityGraphQueryVariables>(UnfoldEntityGraphDocument, options);
+      }
+export function useUnfoldEntityGraphLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<UnfoldEntityGraphQuery, UnfoldEntityGraphQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<UnfoldEntityGraphQuery, UnfoldEntityGraphQueryVariables>(UnfoldEntityGraphDocument, options);
+        }
+export type UnfoldEntityGraphQueryHookResult = ReturnType<typeof useUnfoldEntityGraphQuery>;
+export type UnfoldEntityGraphLazyQueryHookResult = ReturnType<typeof useUnfoldEntityGraphLazyQuery>;
+export type UnfoldEntityGraphQueryResult = Apollo.QueryResult<UnfoldEntityGraphQuery, UnfoldEntityGraphQueryVariables>;
 export const MikroHomeDocument = gql`
     query MikroHome {
   lenses(
@@ -24042,3 +25161,40 @@ export function useGetEntityKindsLazyQuery(baseOptions?: ApolloReactHooks.LazyQu
 export type GetEntityKindsQueryHookResult = ReturnType<typeof useGetEntityKindsQuery>;
 export type GetEntityKindsLazyQueryHookResult = ReturnType<typeof useGetEntityKindsLazyQuery>;
 export type GetEntityKindsQueryResult = Apollo.QueryResult<GetEntityKindsQuery, GetEntityKindsQueryVariables>;
+export const GetKindEntitiesDocument = gql`
+    query GetKindEntities($filters: EntityFilter, $pagination: OffsetPaginationInput, $ordering: [EntityOrder!]) {
+  entities(filters: $filters, pagination: $pagination, ordering: $ordering) {
+    ...KindEntityRow
+  }
+}
+    ${KindEntityRowFragmentDoc}`;
+
+/**
+ * __useGetKindEntitiesQuery__
+ *
+ * To run a query within a React component, call `useGetKindEntitiesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetKindEntitiesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetKindEntitiesQuery({
+ *   variables: {
+ *      filters: // value for 'filters'
+ *      pagination: // value for 'pagination'
+ *      ordering: // value for 'ordering'
+ *   },
+ * });
+ */
+export function useGetKindEntitiesQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<GetKindEntitiesQuery, GetKindEntitiesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetKindEntitiesQuery, GetKindEntitiesQueryVariables>(GetKindEntitiesDocument, options);
+      }
+export function useGetKindEntitiesLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetKindEntitiesQuery, GetKindEntitiesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetKindEntitiesQuery, GetKindEntitiesQueryVariables>(GetKindEntitiesDocument, options);
+        }
+export type GetKindEntitiesQueryHookResult = ReturnType<typeof useGetKindEntitiesQuery>;
+export type GetKindEntitiesLazyQueryHookResult = ReturnType<typeof useGetKindEntitiesLazyQuery>;
+export type GetKindEntitiesQueryResult = Apollo.QueryResult<GetKindEntitiesQuery, GetKindEntitiesQueryVariables>;
