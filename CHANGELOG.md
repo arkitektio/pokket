@@ -1,3 +1,10 @@
+# [3.14.0](https://github.com/arkitektio/pokket/compare/v3.13.0...v3.14.0) (2026-12-20)
+
+
+### Features
+
+* **login:** sign in by redirect where lok offers it ([390d2be](https://github.com/arkitektio/pokket/commit/390d2be7e32213bb67e777f6ba2108c134a99e2d))
+
 # [3.13.0](https://github.com/arkitektio/pokket/compare/v3.12.0...v3.13.0) (2026-12-20)
 
 
