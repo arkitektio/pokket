@@ -66,23 +66,39 @@ function LogoDrawing({ blokId, record, className }: { blokId: string; record: Bl
   // A logo whose blok changes while the app runs keeps its first tree until the cache is reset.
   const { data } = useLogoBlokQuery({ variables: { id: blokId }, fetchPolicy: 'cache-first' });
   const blok = data?.blok;
-  const roots = React.useMemo(
-    () => normalizeBlokComponentTree((blok?.componentTree as unknown[] | null) ?? null).roots,
-    [blok?.componentTree],
-  );
+  return <LogoTree componentTree={blok?.componentTree} demo={blok?.demo} record={record} className={className} />;
+}
+
+/**
+ * A logo's parsed tree, drawn: what `BlokLogo` draws once it has the blok,
+ * and what draws a symbol that comes as a tree (a mikro kind's, which reads
+ * no demo).
+ */
+export function LogoTree({
+  componentTree,
+  demo,
+  record = null,
+  className,
+}: {
+  componentTree: unknown;
+  demo?: unknown;
+  record?: BlokTaskRecord | null;
+  className?: string;
+}) {
+  const roots = React.useMemo(() => normalizeBlokComponentTree((componentTree as unknown[] | null) ?? null).roots, [componentTree]);
   const initialState = React.useMemo(
     () => ({
-      ...logoDataModel(blok?.demo),
+      ...logoDataModel(demo),
       ...(record ? { [LOGO_TASK_ROOT]: record } : {}),
     }),
     // The record changes with every progress report; the sync below writes it, so the state is seeded once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [blok?.demo],
+    [demo],
   );
 
   return (
     <View className={cn('shrink-0 items-center justify-center overflow-hidden', className)}>
-      {blok && roots.length > 0 && (
+      {componentTree != null && roots.length > 0 && (
         <LogoActiveContext.Provider value={Boolean(record?.running)}>
           <BlokNodeErrorSurface.Provider value={NoNodeError}>
             <BlokRenderer uiComponents={roots} initialState={initialState} chrome="none" refuseAction={REFUSE_EVERY_ACTION}>

@@ -21667,29 +21667,31 @@ export type BlokTableFragment = { __typename?: 'TableDataset', id: string, name:
 
 export type ParquetAccessGrantFragment = { __typename?: 'ParquetAccessGrant', accessKey: string, secretKey: string, sessionToken: string, region: string, bucket: string, key: string, expiresIn: number };
 
-export type ListEntityKindFragment = { __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean };
+export type KindSymbolRefFragment = { __typename?: 'KindSymbol', hash: string };
 
-export type ListEntityFragment = { __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory }, partOf?: { __typename?: 'Entity', id: string, name: string } | null };
+export type ListEntityKindFragment = { __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, symbol?: { __typename?: 'KindSymbol', hash: string } | null };
+
+export type ListEntityFragment = { __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string } | null };
 
 export type EntityParameterFragment = { __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null };
 
 export type ListEntityEventFragment = { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null };
 
-export type DetailEntityFragment = { __typename?: 'Entity', attributes: any, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }> }, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null }>, relations: Array<{ __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory } } }>, measured: Array<{ __typename?: 'MeasuredNode', id: string, key: string, kind: LineageNodeKind, name: string }>, placement?: { __typename?: 'Placement', id: string, storage: { __typename?: 'Storage', id: string, name: string } } | null };
+export type DetailEntityFragment = { __typename?: 'Entity', attributes: any, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null }>, relations: Array<{ __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } } }>, measured: Array<{ __typename?: 'MeasuredNode', id: string, key: string, kind: LineageNodeKind, name: string }>, placement?: { __typename?: 'Placement', id: string, storage: { __typename?: 'Storage', id: string, name: string } } | null };
 
-export type EntityRelationFragment = { __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory } } };
+export type EntityRelationFragment = { __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } } };
 
 export type KindEntityRowFragment = { __typename?: 'Entity', id: string, name: string, createdAt: string, attributes: any };
 
 export type EntityHistoryEntryFragment = { __typename?: 'Participant', id: string, role: string, direction?: RoleDirection | null, entity: { __typename?: 'Entity', id: string, name: string }, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } };
 
-export type DetailEntityKindFragment = { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean }> };
+export type DetailEntityKindFragment = { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, symbol?: { __typename?: 'KindSymbol', hash: string } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null };
 
-export type EntityGraphNodeFragment = { __typename?: 'EntityGraphNode', key: string, kind: EntityGraphNodeKind, id: string, name: string, depth: number, hasMore: boolean, lineageKind?: LineageNodeKind | null, coded: boolean, category?: EventCategory | null, start?: string | null, end?: string | null, setupName?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, more: Array<{ __typename?: 'EntityGraphMore', kind: EntityGraphEdgeKind, count: number }>, entityKind?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory } | null };
+export type EntityGraphNodeFragment = { __typename?: 'EntityGraphNode', key: string, kind: EntityGraphNodeKind, id: string, name: string, depth: number, hasMore: boolean, lineageKind?: LineageNodeKind | null, coded: boolean, category?: EventCategory | null, start?: string | null, end?: string | null, setupName?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, more: Array<{ __typename?: 'EntityGraphMore', kind: EntityGraphEdgeKind, count: number }>, entityKind?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null };
 
 export type EntityGraphEdgeFragment = { __typename?: 'EntityGraphEdge', key: string, kind: EntityGraphEdgeKind, source: string, target: string, label?: string | null, inverseLabel?: string | null, sourceFeature?: string | null, targetFeature?: string | null, role?: string | null, direction?: RoleDirection | null, verb?: InstanceVerb | null, event?: string | null, sourceRole?: string | null, entity?: string | null };
 
-export type EntityGraphFragment = { __typename?: 'EntityGraph', roots: Array<string>, truncated: boolean, nodes: Array<{ __typename?: 'EntityGraphNode', key: string, kind: EntityGraphNodeKind, id: string, name: string, depth: number, hasMore: boolean, lineageKind?: LineageNodeKind | null, coded: boolean, category?: EventCategory | null, start?: string | null, end?: string | null, setupName?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, more: Array<{ __typename?: 'EntityGraphMore', kind: EntityGraphEdgeKind, count: number }>, entityKind?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory } | null }>, edges: Array<{ __typename?: 'EntityGraphEdge', key: string, kind: EntityGraphEdgeKind, source: string, target: string, label?: string | null, inverseLabel?: string | null, sourceFeature?: string | null, targetFeature?: string | null, role?: string | null, direction?: RoleDirection | null, verb?: InstanceVerb | null, event?: string | null, sourceRole?: string | null, entity?: string | null }> };
+export type EntityGraphFragment = { __typename?: 'EntityGraph', roots: Array<string>, truncated: boolean, nodes: Array<{ __typename?: 'EntityGraphNode', key: string, kind: EntityGraphNodeKind, id: string, name: string, depth: number, hasMore: boolean, lineageKind?: LineageNodeKind | null, coded: boolean, category?: EventCategory | null, start?: string | null, end?: string | null, setupName?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, more: Array<{ __typename?: 'EntityGraphMore', kind: EntityGraphEdgeKind, count: number }>, entityKind?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null }>, edges: Array<{ __typename?: 'EntityGraphEdge', key: string, kind: EntityGraphEdgeKind, source: string, target: string, label?: string | null, inverseLabel?: string | null, sourceFeature?: string | null, targetFeature?: string | null, role?: string | null, direction?: RoleDirection | null, verb?: InstanceVerb | null, event?: string | null, sourceRole?: string | null, entity?: string | null }> };
 
 export type ListFileFragment = { __typename?: 'File', id: string, name: string, size?: number | null, contentType?: string | null };
 
@@ -22087,7 +22089,7 @@ export type GetEntityQueryVariables = Exact<{
 }>;
 
 
-export type GetEntityQuery = { __typename?: 'Query', entity: { __typename?: 'Entity', attributes: any, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }> }, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null }>, relations: Array<{ __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory } } }>, measured: Array<{ __typename?: 'MeasuredNode', id: string, key: string, kind: LineageNodeKind, name: string }>, placement?: { __typename?: 'Placement', id: string, storage: { __typename?: 'Storage', id: string, name: string } } | null } };
+export type GetEntityQuery = { __typename?: 'Query', entity: { __typename?: 'Entity', attributes: any, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null }>, relations: Array<{ __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } } }>, measured: Array<{ __typename?: 'MeasuredNode', id: string, key: string, kind: LineageNodeKind, name: string }>, placement?: { __typename?: 'Placement', id: string, storage: { __typename?: 'Storage', id: string, name: string } } | null } };
 
 export type GetEntityHistoryQueryVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -22102,7 +22104,14 @@ export type GetEntityKindQueryVariables = Exact<{
 }>;
 
 
-export type GetEntityKindQuery = { __typename?: 'Query', entityKind: { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean }> } };
+export type GetEntityKindQuery = { __typename?: 'Query', entityKind: { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, symbol?: { __typename?: 'KindSymbol', hash: string } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null } };
+
+export type KindSymbolTreeQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type KindSymbolTreeQuery = { __typename?: 'Query', entityKind: { __typename?: 'EntityKind', id: string, symbol?: { __typename?: 'KindSymbol', hash: string, componentTree: any } | null } };
 
 export type GetEntityGraphQueryVariables = Exact<{
   start: EntityGraphRootInput;
@@ -22114,7 +22123,7 @@ export type GetEntityGraphQueryVariables = Exact<{
 }>;
 
 
-export type GetEntityGraphQuery = { __typename?: 'Query', entityGraph: { __typename?: 'EntityGraph', roots: Array<string>, truncated: boolean, nodes: Array<{ __typename?: 'EntityGraphNode', key: string, kind: EntityGraphNodeKind, id: string, name: string, depth: number, hasMore: boolean, lineageKind?: LineageNodeKind | null, coded: boolean, category?: EventCategory | null, start?: string | null, end?: string | null, setupName?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, more: Array<{ __typename?: 'EntityGraphMore', kind: EntityGraphEdgeKind, count: number }>, entityKind?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory } | null }>, edges: Array<{ __typename?: 'EntityGraphEdge', key: string, kind: EntityGraphEdgeKind, source: string, target: string, label?: string | null, inverseLabel?: string | null, sourceFeature?: string | null, targetFeature?: string | null, role?: string | null, direction?: RoleDirection | null, verb?: InstanceVerb | null, event?: string | null, sourceRole?: string | null, entity?: string | null }> } };
+export type GetEntityGraphQuery = { __typename?: 'Query', entityGraph: { __typename?: 'EntityGraph', roots: Array<string>, truncated: boolean, nodes: Array<{ __typename?: 'EntityGraphNode', key: string, kind: EntityGraphNodeKind, id: string, name: string, depth: number, hasMore: boolean, lineageKind?: LineageNodeKind | null, coded: boolean, category?: EventCategory | null, start?: string | null, end?: string | null, setupName?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, more: Array<{ __typename?: 'EntityGraphMore', kind: EntityGraphEdgeKind, count: number }>, entityKind?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null }>, edges: Array<{ __typename?: 'EntityGraphEdge', key: string, kind: EntityGraphEdgeKind, source: string, target: string, label?: string | null, inverseLabel?: string | null, sourceFeature?: string | null, targetFeature?: string | null, role?: string | null, direction?: RoleDirection | null, verb?: InstanceVerb | null, event?: string | null, sourceRole?: string | null, entity?: string | null }> } };
 
 export type UnfoldEntityGraphQueryVariables = Exact<{
   keys: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
@@ -22129,7 +22138,7 @@ export type UnfoldEntityGraphQueryVariables = Exact<{
 }>;
 
 
-export type UnfoldEntityGraphQuery = { __typename?: 'Query', entityGraphUnfold: { __typename?: 'EntityGraph', roots: Array<string>, truncated: boolean, nodes: Array<{ __typename?: 'EntityGraphNode', key: string, kind: EntityGraphNodeKind, id: string, name: string, depth: number, hasMore: boolean, lineageKind?: LineageNodeKind | null, coded: boolean, category?: EventCategory | null, start?: string | null, end?: string | null, setupName?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, more: Array<{ __typename?: 'EntityGraphMore', kind: EntityGraphEdgeKind, count: number }>, entityKind?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory } | null }>, edges: Array<{ __typename?: 'EntityGraphEdge', key: string, kind: EntityGraphEdgeKind, source: string, target: string, label?: string | null, inverseLabel?: string | null, sourceFeature?: string | null, targetFeature?: string | null, role?: string | null, direction?: RoleDirection | null, verb?: InstanceVerb | null, event?: string | null, sourceRole?: string | null, entity?: string | null }> } };
+export type UnfoldEntityGraphQuery = { __typename?: 'Query', entityGraphUnfold: { __typename?: 'EntityGraph', roots: Array<string>, truncated: boolean, nodes: Array<{ __typename?: 'EntityGraphNode', key: string, kind: EntityGraphNodeKind, id: string, name: string, depth: number, hasMore: boolean, lineageKind?: LineageNodeKind | null, coded: boolean, category?: EventCategory | null, start?: string | null, end?: string | null, setupName?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, more: Array<{ __typename?: 'EntityGraphMore', kind: EntityGraphEdgeKind, count: number }>, entityKind?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null }>, edges: Array<{ __typename?: 'EntityGraphEdge', key: string, kind: EntityGraphEdgeKind, source: string, target: string, label?: string | null, inverseLabel?: string | null, sourceFeature?: string | null, targetFeature?: string | null, role?: string | null, direction?: RoleDirection | null, verb?: InstanceVerb | null, event?: string | null, sourceRole?: string | null, entity?: string | null }> } };
 
 export type MikroHomeQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -22223,7 +22232,7 @@ export type GetEntitiesQueryVariables = Exact<{
 }>;
 
 
-export type GetEntitiesQuery = { __typename?: 'Query', entities: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }> };
+export type GetEntitiesQuery = { __typename?: 'Query', entities: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }> };
 
 export type GetEntityKindsQueryVariables = Exact<{
   filters?: InputMaybe<EntityKindFilter>;
@@ -22232,7 +22241,7 @@ export type GetEntityKindsQueryVariables = Exact<{
 }>;
 
 
-export type GetEntityKindsQuery = { __typename?: 'Query', entityKinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean }> };
+export type GetEntityKindsQuery = { __typename?: 'Query', entityKinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, symbol?: { __typename?: 'KindSymbol', hash: string } | null }> };
 
 export type GetKindEntitiesQueryVariables = Exact<{
   filters?: InputMaybe<EntityFilter>;
@@ -22538,6 +22547,11 @@ export const ParquetAccessGrantFragmentDoc = gql`
   expiresIn
 }
     `;
+export const KindSymbolRefFragmentDoc = gql`
+    fragment KindSymbolRef on KindSymbol {
+  hash
+}
+    `;
 export const ListEntityFragmentDoc = gql`
     fragment ListEntity on Entity {
   id
@@ -22548,13 +22562,16 @@ export const ListEntityFragmentDoc = gql`
     id
     label
     category
+    symbol {
+      ...KindSymbolRef
+    }
   }
   partOf {
     id
     name
   }
 }
-    `;
+    ${KindSymbolRefFragmentDoc}`;
 export const EntityParameterFragmentDoc = gql`
     fragment EntityParameter on Parameter {
   key
@@ -22595,6 +22612,9 @@ export const EntityRelationFragmentDoc = gql`
       id
       label
       category
+      symbol {
+        ...KindSymbolRef
+      }
     }
   }
   target {
@@ -22604,10 +22624,13 @@ export const EntityRelationFragmentDoc = gql`
       id
       label
       category
+      symbol {
+        ...KindSymbolRef
+      }
     }
   }
 }
-    `;
+    ${KindSymbolRefFragmentDoc}`;
 export const DetailEntityFragmentDoc = gql`
     fragment DetailEntity on Entity {
   ...ListEntity
@@ -22699,8 +22722,11 @@ export const ListEntityKindFragmentDoc = gql`
   category
   entityCount
   pinned
+  symbol {
+    ...KindSymbolRef
+  }
 }
-    `;
+    ${KindSymbolRefFragmentDoc}`;
 export const DetailEntityKindFragmentDoc = gql`
     fragment DetailEntityKind on EntityKind {
   ...ListEntityKind
@@ -22745,9 +22771,12 @@ export const EntityGraphNodeFragmentDoc = gql`
     key
     label
     category
+    symbol {
+      ...KindSymbolRef
+    }
   }
 }
-    `;
+    ${KindSymbolRefFragmentDoc}`;
 export const EntityGraphEdgeFragmentDoc = gql`
     fragment EntityGraphEdge on EntityGraphEdge {
   key
@@ -24586,6 +24615,45 @@ export function useGetEntityKindLazyQuery(baseOptions?: ApolloReactHooks.LazyQue
 export type GetEntityKindQueryHookResult = ReturnType<typeof useGetEntityKindQuery>;
 export type GetEntityKindLazyQueryHookResult = ReturnType<typeof useGetEntityKindLazyQuery>;
 export type GetEntityKindQueryResult = Apollo.QueryResult<GetEntityKindQuery, GetEntityKindQueryVariables>;
+export const KindSymbolTreeDocument = gql`
+    query KindSymbolTree($id: ID!) {
+  entityKind(id: $id) {
+    id
+    symbol {
+      hash
+      componentTree
+    }
+  }
+}
+    `;
+
+/**
+ * __useKindSymbolTreeQuery__
+ *
+ * To run a query within a React component, call `useKindSymbolTreeQuery` and pass it any options that fit your needs.
+ * When your component renders, `useKindSymbolTreeQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useKindSymbolTreeQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useKindSymbolTreeQuery(baseOptions: ApolloReactHooks.QueryHookOptions<KindSymbolTreeQuery, KindSymbolTreeQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<KindSymbolTreeQuery, KindSymbolTreeQueryVariables>(KindSymbolTreeDocument, options);
+      }
+export function useKindSymbolTreeLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<KindSymbolTreeQuery, KindSymbolTreeQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<KindSymbolTreeQuery, KindSymbolTreeQueryVariables>(KindSymbolTreeDocument, options);
+        }
+export type KindSymbolTreeQueryHookResult = ReturnType<typeof useKindSymbolTreeQuery>;
+export type KindSymbolTreeLazyQueryHookResult = ReturnType<typeof useKindSymbolTreeLazyQuery>;
+export type KindSymbolTreeQueryResult = Apollo.QueryResult<KindSymbolTreeQuery, KindSymbolTreeQueryVariables>;
 export const GetEntityGraphDocument = gql`
     query GetEntityGraph($start: EntityGraphRootInput!, $depth: Int! = 2, $limit: Int! = 120, $fanout: Int! = 12, $include: [EntityGraphEdgeKind!], $lineage: EntityGraphLineage! = BOTH) {
   entityGraph(

@@ -129,3 +129,14 @@ query GetEntityKind($id: ID!) {
     ...DetailEntityKind
   }
 }
+
+# A kind's symbol as a tree, fetched once and drawn from the cache after.
+query KindSymbolTree($id: ID!) {
+  entityKind(id: $id) {
+    id
+    symbol {
+      hash
+      componentTree
+    }
+  }
+}

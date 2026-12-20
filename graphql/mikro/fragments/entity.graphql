@@ -1,5 +1,10 @@
 # Entities (things in the world) and their kinds, as orkestrator's entity pages.
 
+# Which symbol a kind is drawn by (a LOGO blok), by its hash; its tree is fetched once (KindSymbolTree).
+fragment KindSymbolRef on KindSymbol {
+  hash
+}
+
 fragment ListEntityKind on EntityKind {
   id
   key
@@ -8,6 +13,9 @@ fragment ListEntityKind on EntityKind {
   category
   entityCount
   pinned
+  symbol {
+    ...KindSymbolRef
+  }
 }
 
 fragment ListEntity on Entity {
@@ -19,6 +27,9 @@ fragment ListEntity on Entity {
     id
     label
     category
+    symbol {
+      ...KindSymbolRef
+    }
   }
   partOf {
     id
@@ -121,6 +132,9 @@ fragment EntityRelation on Relation {
       id
       label
       category
+      symbol {
+        ...KindSymbolRef
+      }
     }
   }
   target {
@@ -130,6 +144,9 @@ fragment EntityRelation on Relation {
       id
       label
       category
+      symbol {
+        ...KindSymbolRef
+      }
     }
   }
 }
