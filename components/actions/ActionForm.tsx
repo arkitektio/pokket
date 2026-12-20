@@ -1,3 +1,4 @@
+import type { PortBinding } from '@/components/ports/context';
 import { PortForm } from '@/components/ports/PortForm';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -28,6 +29,7 @@ export function ActionForm({
   icon,
   children,
   docked,
+  bound,
   onSubmit,
 }: {
   ports: readonly FormPort[];
@@ -43,6 +45,8 @@ export function ActionForm({
   children?: React.ReactNode;
   /** Its button in the dock, under this label (the page's one action), instead of under the form. Only for a form that is a page. */
   docked?: string;
+  /** The implementation it runs on, and its agent, for fields that read their state. */
+  bound?: PortBinding;
   onSubmit: (args: Record<string, unknown>) => void | Promise<void>;
 }) {
   const colors = useThemeColors();
@@ -55,7 +59,7 @@ export function ActionForm({
 
   return (
     <View className="gap-3">
-      <PortForm state={state} ports={ports} groups={groups} hidden={hidden} />
+      <PortForm state={state} ports={ports} groups={groups} hidden={hidden} bound={bound} />
       {children}
       {blocking.length ? (
         <Text className="text-sm text-destructive">

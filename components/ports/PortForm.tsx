@@ -5,7 +5,7 @@ import type { PortForm as PortFormState } from '@/lib/ports/usePortForm';
 import * as React from 'react';
 import { FormProvider } from 'react-hook-form';
 import { View } from 'react-native';
-import { MountedProvider } from './context';
+import { MountedProvider, type PortBinding, PortBindingProvider } from './context';
 import { HiddenPortField, PortField } from './PortField';
 
 /**
@@ -19,12 +19,16 @@ export function PortForm({
   ports,
   groups,
   hidden,
+  bound,
 }: {
   state: PortFormState;
   ports: readonly FormPort[];
   groups?: readonly (PortGroup | null | undefined)[] | null;
   hidden?: readonly string[];
+  /** The implementation the form runs on, and its agent, when known. */
+  bound?: PortBinding;
 }) {
+  const binding = React.useMemo(() => ({ agent: bound?.agent, implementation: bound?.implementation }), [bound?.agent, bound?.implementation]);
   const sections = React.useMemo(() => {
     const declared = (groups ?? []).filter(notEmpty);
     const grouped = new Set(declared.flatMap((group) => group.ports));
@@ -41,29 +45,31 @@ export function PortForm({
 
   return (
     <FormProvider {...state.form}>
-      <MountedProvider value={state.mounted}>
-        {ports.filter(isHidden).map((port) => (
-          <HiddenPortField key={port.key} path={[port.key]} />
-        ))}
-        {visible.length === 0 ? <Text className="py-2 text-sm text-muted-foreground">Nothing to set.</Text> : null}
-        {sections.map((section) => {
-          const shown = section.ports.filter((port) => !isHidden(port));
-          if (shown.length === 0) return null;
-          return (
-            <View key={section.key}>
-              {section.title && section.key !== 'default' ? (
-                <View className="pb-1 pt-3">
-                  <Text className="text-xs font-semibold uppercase text-muted-foreground">{section.title}</Text>
-                  {section.description ? <Text className="text-xs text-muted-foreground">{section.description}</Text> : null}
-                </View>
-              ) : null}
-              {shown.map((port) => (
-                <PortField key={port.key} port={port} path={[port.key]} />
-              ))}
-            </View>
-          );
-        })}
-      </MountedProvider>
+      <PortBindingProvider value={binding}>
+        <MountedProvider value={state.mounted}>
+          {ports.filter(isHidden).map((port) => (
+            <HiddenPortField key={port.key} path={[port.key]} />
+          ))}
+          {visible.length === 0 ? <Text className="py-2 text-sm text-muted-foreground">Nothing to set.</Text> : null}
+          {sections.map((section) => {
+            const shown = section.ports.filter((port) => !isHidden(port));
+            if (shown.length === 0) return null;
+            return (
+              <View key={section.key}>
+                {section.title && section.key !== 'default' ? (
+                  <View className="pb-1 pt-3">
+                    <Text className="text-xs font-semibold uppercase text-muted-foreground">{section.title}</Text>
+                    {section.description ? <Text className="text-xs text-muted-foreground">{section.description}</Text> : null}
+                  </View>
+                ) : null}
+                {shown.map((port) => (
+                  <PortField key={port.key} port={port} path={[port.key]} />
+                ))}
+              </View>
+            );
+          })}
+        </MountedProvider>
+      </PortBindingProvider>
     </FormProvider>
   );
 }

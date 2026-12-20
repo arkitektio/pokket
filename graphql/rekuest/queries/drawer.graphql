@@ -1,0 +1,17 @@
+# What an agent holds in memory, for a MEMORY_STRUCTURE port: the drawers of
+# one implementation, as options (orkestrator's `SearchMemoryDrawer`).
+query SearchMemoryDrawer(
+  $search: String
+  $implementation: ID
+  $values: [ID!]
+  $identifier: String
+  $pagination: OffsetPaginationInput
+) {
+  options: memoryDrawers(
+    filters: { search: $search, implementation: $implementation, ids: $values, identifier: $identifier }
+    pagination: $pagination
+  ) {
+    label: label
+    value: id
+  }
+}

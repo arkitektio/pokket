@@ -6,7 +6,7 @@ import { ChevronRight, Server } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 
-export type ChosenImplementation = Pick<ProvidingImplementationFragment, 'id' | 'interface'> & { agent: { name: string } };
+export type ChosenImplementation = Pick<ProvidingImplementationFragment, 'id' | 'interface'> & { agent: { name: string; id?: string } };
 
 function Implementations({
   hash,

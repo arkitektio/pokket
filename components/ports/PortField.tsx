@@ -8,11 +8,13 @@ import { useFieldError, usePortField, usePortShown } from './context';
 import { ChoiceField } from './fields/ChoiceField';
 import { DateField } from './fields/DateField';
 import { DictField } from './fields/DictField';
+import { MemoryStructureField } from './fields/MemoryStructureField';
 import { ListField } from './fields/ListField';
 import { BoolSwitch, type FieldProps, NumberField, StringField, UnsupportedField } from './fields/Scalars';
 import { PickerField } from './fields/PickerField';
 import { QuantityField } from './fields/QuantityField';
 import { SliderField } from './fields/SliderField';
+import { StateChoiceField } from './fields/StateChoiceField';
 import { UnionField } from './fields/UnionField';
 import { PortRow } from './PortRow';
 
@@ -35,6 +37,8 @@ function Control(props: FieldProps) {
       return <ChoiceField {...props} />;
     case 'StringAssignWidget':
       return <StringField {...props} />;
+    case 'StateChoiceAssignWidget':
+      return <StateChoiceField {...props} />;
   }
   switch (port.kind) {
     case PortKind.String:
@@ -48,6 +52,8 @@ function Control(props: FieldProps) {
       return <DateField {...props} />;
     case PortKind.Quantity:
       return <QuantityField {...props} />;
+    case PortKind.MemoryStructure:
+      return <MemoryStructureField {...props} />;
     case PortKind.Structure:
       // Listed by the source pokket has for its identifier, else its id typed in.
       return <PickerField {...props} />;

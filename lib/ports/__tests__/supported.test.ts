@@ -7,12 +7,12 @@ const port = (over: Partial<FormPort>): FormPort => ({ key: "p", kind: PortKind.
 
 describe("what pokket can edit", () => {
   it("covers the everyday kinds", () => {
-    for (const kind of [PortKind.String, PortKind.Int, PortKind.Float, PortKind.Bool, PortKind.Enum, PortKind.Date, PortKind.Structure, PortKind.Model, PortKind.Quantity]) {
+    for (const kind of [PortKind.String, PortKind.Int, PortKind.Float, PortKind.Bool, PortKind.Enum, PortKind.Date, PortKind.Structure, PortKind.Model, PortKind.Quantity, PortKind.MemoryStructure]) {
       expect(isEditablePort(port({ kind }))).toBe(true);
     }
   });
   it("leaves the rest to orkestrator", () => {
-    for (const kind of [PortKind.Dict, PortKind.Union, PortKind.MemoryStructure, PortKind.Interface, "SOMETHING_NEW"]) {
+    for (const kind of [PortKind.Dict, PortKind.Union, PortKind.Interface, "SOMETHING_NEW"]) {
       expect(isEditablePort(port({ kind }))).toBe(false);
     }
   });
@@ -27,10 +27,11 @@ describe("what pokket can edit", () => {
     expect(isEditablePort(port({ kind: PortKind.Union, children: [port({ kind: PortKind.Interface }), port({ kind: PortKind.Int })] }))).toBe(true);
     expect(isEditablePort(port({ kind: PortKind.Union, children: [port({ kind: PortKind.Interface })] }))).toBe(false);
   });
-  it("cannot draw a widget that reads an agent's state", () => {
-    const stateChoice = port({ widget: { __typename: "StateChoiceAssignWidget" } });
-    expect(isEditablePort(stateChoice)).toBe(false);
-    expect(unsupportedReason(stateChoice)).toContain("live state");
+  it("draws a choice from an agent's state, not one that follows another action", () => {
+    expect(isEditablePort(port({ widget: { __typename: "StateChoiceAssignWidget" } }))).toBe(true);
+    const proxy = port({ widget: { __typename: "ProxyWidget" } });
+    expect(isEditablePort(proxy)).toBe(false);
+    expect(unsupportedReason(proxy)).toContain("another action");
   });
   it("draws a custom widget by its fallback", () => {
     const slider = { __typename: "SliderAssignWidget", min: 0, max: 1 };

@@ -20,10 +20,11 @@ const EDITABLE_KINDS: readonly string[] = [
   PortKind.Quantity,
   PortKind.Dict,
   PortKind.Union,
+  PortKind.MemoryStructure,
 ];
 
-/** Widgets that need what pokket lacks: an agent's live state, or another action's port. */
-const UNSUPPORTED_WIDGETS: readonly string[] = ["StateChoiceAssignWidget", "ProxyWidget"];
+/** Widgets pokket cannot draw: following another action's port (orkestrator has none for it either). */
+const UNSUPPORTED_WIDGETS: readonly string[] = ["ProxyWidget"];
 
 /** The widget that decides: a custom widget is drawn by its fallback. */
 export const effectiveWidget = (port: FormPort): { __typename?: string; [key: string]: any } | null => {
@@ -50,10 +51,8 @@ export const isEditablePort = (port: FormPort): boolean => {
 /** Why a port cannot be edited here, in a few words. */
 export const unsupportedReason = (port: FormPort): string => {
   const widget = effectiveWidget(port);
-  if (widget?.__typename === "StateChoiceAssignWidget") return "It is chosen from an agent's live state.";
   if (widget?.__typename === "ProxyWidget") return "It follows another action's argument.";
   const kinds: Record<string, string> = {
-    [PortKind.MemoryStructure]: "something an agent holds in memory",
     [PortKind.Interface]: "an interface",
     [PortKind.List]: "a list this app cannot edit",
     [PortKind.Dict]: "a dictionary of values this app cannot edit",

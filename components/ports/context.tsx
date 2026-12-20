@@ -10,6 +10,16 @@ const MountedContext = React.createContext<MountedFields | null>(null);
 export const MountedProvider = MountedContext.Provider;
 
 /**
+ * Where the form runs, when it is known (orkestrator's `bound`): the
+ * implementation it is assigned to and that implementation's agent. A field
+ * that reads an agent's live state or memory needs it.
+ */
+export type PortBinding = { agent?: string; implementation?: string };
+const BindingContext = React.createContext<PortBinding>({});
+export const PortBindingProvider = BindingContext.Provider;
+export const usePortBinding = () => React.useContext(BindingContext);
+
+/**
  * A port's field in the form: its value and setter, and its place among the
  * fields on screen (see `MountedFields`).
  */

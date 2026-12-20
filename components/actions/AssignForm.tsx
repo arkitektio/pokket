@@ -77,6 +77,7 @@ export function AssignForm({
       error={error}
       onSubmit={submit}
       docked={docked ? 'Assign' : undefined}
+      bound={target ? { implementation: target.id, agent: target.agent.id } : undefined}
     >
       {implementation ? null : <RunOnRow hash={action.hash} chosen={chosen} onChange={setChosen} />}
     </ActionForm>
