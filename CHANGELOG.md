@@ -1,3 +1,10 @@
+# [3.15.0](https://github.com/arkitektio/pokket/compare/v3.14.0...v3.15.0) (2026-12-20)
+
+
+### Features
+
+* **dock:** a page's actions sit in the dock, not in a row under its header ([f0da8ba](https://github.com/arkitektio/pokket/commit/f0da8ba8eaf95cc10175f7a38f4d511c35b1c7e3))
+
 # [3.14.0](https://github.com/arkitektio/pokket/compare/v3.13.0...v3.14.0) (2026-12-20)
 
 
