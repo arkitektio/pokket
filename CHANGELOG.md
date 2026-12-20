@@ -1,3 +1,20 @@
+# [3.13.0](https://github.com/arkitektio/pokket/compare/v3.12.0...v3.13.0) (2026-12-20)
+
+
+### Bug Fixes
+
+* **links:** keep page links, shares and login callbacks working ([e8d2e65](https://github.com/arkitektio/pokket/commit/e8d2e659943bfc95323535bf9e9add4357708d0f))
+* **login:** approving brings you back to the app ([2ce8aea](https://github.com/arkitektio/pokket/commit/2ce8aea331e4c83adcb6588cd7dda889fda852c2))
+* **motion:** calmer buttons ([d562b65](https://github.com/arkitektio/pokket/commit/d562b65b93fffb9cf8c44a68b43a855137aaa9bd))
+
+
+### Features
+
+* **actions:** what can be done, under every detail page's header ([75ec2e7](https://github.com/arkitektio/pokket/commit/75ec2e7b220df1d674bf244140ce2f8a0909b1d3))
+* **knowledge:** what a kind does, and where things are kept ([776a83a](https://github.com/arkitektio/pokket/commit/776a83ac6495e4baa5f518dadf6123033c7f1ae8))
+* **login:** check for updates, and restart, under More options ([0a166df](https://github.com/arkitektio/pokket/commit/0a166dfae43ac7992f8b6ade05083e67e40d905f))
+* **settings:** your brand colour, picked on the phone ([e047268](https://github.com/arkitektio/pokket/commit/e047268b988cb48ee082b263bd62340db4113db5))
+
 # [3.12.0](https://github.com/arkitektio/pokket/compare/v3.11.0...v3.12.0) (2026-12-20)
 
 
