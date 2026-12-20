@@ -17,6 +17,9 @@ const EDITABLE_KINDS: readonly string[] = [
   PortKind.Structure,
   PortKind.List,
   PortKind.Model,
+  PortKind.Quantity,
+  PortKind.Dict,
+  PortKind.Union,
 ];
 
 /** Widgets that need what pokket lacks: an agent's live state, or another action's port. */
@@ -33,9 +36,13 @@ export const isEditablePort = (port: FormPort): boolean => {
   const widget = effectiveWidget(port);
   if (widget?.__typename && UNSUPPORTED_WIDGETS.includes(widget.__typename)) return false;
   if (!EDITABLE_KINDS.includes(port.kind)) return false;
-  if (port.kind === PortKind.List) {
+  if (port.kind === PortKind.List || port.kind === PortKind.Dict) {
     const child = port.children?.filter(notEmpty)[0] as FormPort | undefined;
     return !!child && isEditablePort(child);
+  }
+  if (port.kind === PortKind.Union) {
+    // A union is given as one of its variants: one that can be edited here is enough.
+    return ((port.children?.filter(notEmpty) ?? []) as FormPort[]).some(isEditablePort);
   }
   return true;
 };
@@ -46,12 +53,11 @@ export const unsupportedReason = (port: FormPort): string => {
   if (widget?.__typename === "StateChoiceAssignWidget") return "It is chosen from an agent's live state.";
   if (widget?.__typename === "ProxyWidget") return "It follows another action's argument.";
   const kinds: Record<string, string> = {
-    [PortKind.Dict]: "a dictionary",
-    [PortKind.Union]: "one of several kinds",
-    [PortKind.Quantity]: "a quantity with a unit",
     [PortKind.MemoryStructure]: "something an agent holds in memory",
     [PortKind.Interface]: "an interface",
     [PortKind.List]: "a list this app cannot edit",
+    [PortKind.Dict]: "a dictionary of values this app cannot edit",
+    [PortKind.Union]: "one of several kinds, none of which this app can edit",
   };
   return `It is ${kinds[port.kind] ?? `of a kind this app does not know (${port.kind.toLowerCase()})`}.`;
 };

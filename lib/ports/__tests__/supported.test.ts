@@ -7,12 +7,12 @@ const port = (over: Partial<FormPort>): FormPort => ({ key: "p", kind: PortKind.
 
 describe("what pokket can edit", () => {
   it("covers the everyday kinds", () => {
-    for (const kind of [PortKind.String, PortKind.Int, PortKind.Float, PortKind.Bool, PortKind.Enum, PortKind.Date, PortKind.Structure, PortKind.Model]) {
+    for (const kind of [PortKind.String, PortKind.Int, PortKind.Float, PortKind.Bool, PortKind.Enum, PortKind.Date, PortKind.Structure, PortKind.Model, PortKind.Quantity]) {
       expect(isEditablePort(port({ kind }))).toBe(true);
     }
   });
   it("leaves the rest to orkestrator", () => {
-    for (const kind of [PortKind.Dict, PortKind.Union, PortKind.Quantity, PortKind.MemoryStructure, PortKind.Interface, "SOMETHING_NEW"]) {
+    for (const kind of [PortKind.Dict, PortKind.Union, PortKind.MemoryStructure, PortKind.Interface, "SOMETHING_NEW"]) {
       expect(isEditablePort(port({ kind }))).toBe(false);
     }
   });
@@ -20,6 +20,12 @@ describe("what pokket can edit", () => {
     expect(isEditablePort(port({ kind: PortKind.List, children: [port({ kind: PortKind.Int })] }))).toBe(true);
     expect(isEditablePort(port({ kind: PortKind.List, children: [port({ kind: PortKind.Union })] }))).toBe(false);
     expect(isEditablePort(port({ kind: PortKind.List, children: [] }))).toBe(false);
+  });
+  it("edits a dictionary by its values, a union by any of its variants", () => {
+    expect(isEditablePort(port({ kind: PortKind.Dict, children: [port({ kind: PortKind.Int })] }))).toBe(true);
+    expect(isEditablePort(port({ kind: PortKind.Dict, children: [port({ kind: PortKind.Interface })] }))).toBe(false);
+    expect(isEditablePort(port({ kind: PortKind.Union, children: [port({ kind: PortKind.Interface }), port({ kind: PortKind.Int })] }))).toBe(true);
+    expect(isEditablePort(port({ kind: PortKind.Union, children: [port({ kind: PortKind.Interface })] }))).toBe(false);
   });
   it("cannot draw a widget that reads an agent's state", () => {
     const stateChoice = port({ widget: { __typename: "StateChoiceAssignWidget" } });
@@ -33,7 +39,7 @@ describe("what pokket can edit", () => {
     expect(isEditablePort(port({ widget: { __typename: "CustomAssignWidget", fallback: { __typename: "ProxyWidget" } } }))).toBe(false);
   });
   it("says what the port is", () => {
-    expect(unsupportedReason(port({ kind: PortKind.Union }))).toBe("It is one of several kinds.");
+    expect(unsupportedReason(port({ kind: PortKind.Union }))).toBe("It is one of several kinds, none of which this app can edit.");
     expect(unsupportedReason(port({ kind: "SOMETHING_NEW" }))).toContain("something_new");
   });
 });

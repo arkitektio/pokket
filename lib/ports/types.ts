@@ -35,6 +35,8 @@ export type PortablePort = LabellablePort & {
 export type FormPort = PortablePort & {
   description?: string | null;
   referenceUnit?: string | null;
+  /** The units a quantity may be given in; the reference unit is always one. */
+  proposedUnits?: readonly string[] | null;
   widget?: any | null;
   effects?: readonly PortEffect[] | null;
 };

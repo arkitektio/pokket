@@ -7,10 +7,13 @@ import { View } from 'react-native';
 import { useFieldError, usePortField, usePortShown } from './context';
 import { ChoiceField } from './fields/ChoiceField';
 import { DateField } from './fields/DateField';
+import { DictField } from './fields/DictField';
 import { ListField } from './fields/ListField';
 import { BoolSwitch, type FieldProps, NumberField, StringField, UnsupportedField } from './fields/Scalars';
 import { PickerField } from './fields/PickerField';
+import { QuantityField } from './fields/QuantityField';
 import { SliderField } from './fields/SliderField';
+import { UnionField } from './fields/UnionField';
 import { PortRow } from './PortRow';
 
 /**
@@ -21,6 +24,8 @@ import { PortRow } from './PortRow';
 function Control(props: FieldProps) {
   const { port, widget } = props;
   if (!isEditablePort(port)) return <UnsupportedField {...props} />;
+  // A custom widget naming the catalog's picker is the picker (orkestrator's `StructurePickerWidget`).
+  if (port.widget?.__typename === 'CustomAssignWidget' && port.widget.component === 'StructurePicker') return <PickerField {...props} />;
   switch (widget?.__typename) {
     case 'SearchAssignWidget':
       return <PickerField {...props} />;
@@ -41,6 +46,8 @@ function Control(props: FieldProps) {
       return <ChoiceField {...props} />;
     case PortKind.Date:
       return <DateField {...props} />;
+    case PortKind.Quantity:
+      return <QuantityField {...props} />;
     case PortKind.Structure:
       // Listed by the source pokket has for its identifier, else its id typed in.
       return <PickerField {...props} />;
@@ -81,6 +88,20 @@ function ShownField({ port, path }: { port: FormPort; path: string[] }) {
       return (
         <PortRow {...row}>
           <ModelFields port={port} path={path} />
+        </PortRow>
+      );
+    }
+    if (port.kind === PortKind.Dict) {
+      return (
+        <PortRow {...row}>
+          <DictField port={port} path={path} Field={PortField} />
+        </PortRow>
+      );
+    }
+    if (port.kind === PortKind.Union) {
+      return (
+        <PortRow {...row}>
+          <UnionField port={port} path={path} Field={PortField} />
         </PortRow>
       );
     }
