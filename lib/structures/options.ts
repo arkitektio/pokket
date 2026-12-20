@@ -1,24 +1,34 @@
-import type { ApolloClient } from "@apollo/client";
+import type { ApolloClient, TypedDocumentNode } from "@apollo/client";
 import {
   UserOptionsDocument,
   type UserOptionsQuery,
   type UserOptionsQueryVariables,
 } from "@/lib/lok/api/graphql";
 import {
+  GetAnnotationsDocument,
   GetArrayDatasetsDocument,
-  type GetArrayDatasetsQuery,
-  type GetArrayDatasetsQueryVariables,
+  GetChartsDocument,
+  GetEntitiesDocument,
+  GetEntityKindsDocument,
+  GetFilesDocument,
+  GetFoldersDocument,
+  GetLensesDocument,
   GetScenesDocument,
-  type GetScenesQuery,
-  type GetScenesQueryVariables,
+  GetStoragesDocument,
+  GetTableDatasetsDocument,
   Ordering,
 } from "@/lib/mikro/api/graphql";
 import {
+  ActionsDocument,
   AgentOptionsDocument,
   type AgentOptionsQuery,
   type AgentOptionsQueryVariables,
   DescriptorOperator,
+  ListTasksDocument,
+  type ListTasksQuery,
+  type ListTasksQueryVariables,
 } from "@/lib/rekuest/api/graphql";
+import { RecentRoomsDocument, type RecentRoomsQuery, type RecentRoomsQueryVariables } from "@/lib/alpaka/api/graphql";
 
 /**
  * Which objects of a structure there are, for a picker that names none of its
@@ -40,6 +50,9 @@ export type StructureSearch = {
   values?: string[];
   /** The constraints of the input being filled, for a source that honours them. */
   requires?: readonly DescriptorConstraint[];
+  /** A page of the listing; a source without paging answers its first page. */
+  limit?: number;
+  offset?: number;
 };
 
 export type OptionSource = {
@@ -48,48 +61,142 @@ export type OptionSource = {
   service: string;
   /** The source narrows a listing to an input's `requires`; one without it is never handed any. */
   honoursRequires?: boolean;
+  /** The source answers `limit` and `offset`, so a picker may ask for more. */
+  paged?: boolean;
   search: (client: ApolloClient<unknown>, args: StructureSearch) => Promise<StructureOption[]>;
 };
 
-const PAGE = { limit: 25 };
+const PAGE = 25;
 
 /** By id when the picker resolves what it already holds, by text otherwise. */
 const filtersFor = ({ search, values }: StructureSearch) =>
   values?.length ? { ids: values } : search ? { search } : undefined;
+
+/** The page asked for; every id asked to resolve, in one page. */
+const paginationFor = ({ values, limit, offset }: StructureSearch) =>
+  values?.length ? { limit: values.length, offset: 0 } : { limit: limit ?? PAGE, offset: offset ?? 0 };
+
+type Row = { id: string; name?: string | null; label?: string | null; description?: string | null };
+
+/**
+ * A source over one of a service's listings that filter by `ids` and
+ * `search` and page by offset (mikro's `GetLenses` and the like): the rows
+ * under `field`, each named by `name` (or `label`), unnamed ones by noun and id.
+ */
+const listing = <V extends Record<string, unknown>>({
+  identifier,
+  service,
+  document,
+  field,
+  noun,
+  filterKey = "filters",
+  ordering,
+  describe,
+}: {
+  identifier: string;
+  service: string;
+  document: TypedDocumentNode<any, V>;
+  field: string;
+  noun: string;
+  filterKey?: string;
+  ordering?: unknown;
+  describe?: (row: any) => string | undefined;
+}): OptionSource => ({
+  identifier,
+  service,
+  paged: true,
+  search: async (client, args) => {
+    // `no-cache`: a picker is opened to find what was just made.
+    const { data } = await client.query({
+      query: document,
+      variables: {
+        [filterKey]: filtersFor(args),
+        pagination: paginationFor(args),
+        ...(ordering ? { ordering } : {}),
+      } as unknown as V,
+      fetchPolicy: "no-cache",
+    });
+    const rows = ((data as Record<string, unknown> | undefined)?.[field] ?? []) as Row[];
+    return rows.map((row) => ({
+      value: String(row.id),
+      label: row.name || row.label || `Unnamed ${noun} (${row.id})`,
+      description: describe?.(row) ?? row.description ?? undefined,
+    }));
+  },
+});
+
+const NEWEST = [{ createdAt: Ordering.Desc }];
 
 const OPERATORS: ReadonlySet<string> = new Set(Object.values(DescriptorOperator));
 
 const isOperator = (operator: string): operator is DescriptorOperator => OPERATORS.has(operator);
 
 export const OPTION_SOURCES: readonly OptionSource[] = [
-  {
-    identifier: "@mikro/arraydataset",
+  listing({ identifier: "@mikro/arraydataset", service: "mikro", document: GetArrayDatasetsDocument, field: "arrayDatasets", noun: "dataset", ordering: NEWEST }),
+  listing({ identifier: "@mikro/scene", service: "mikro", document: GetScenesDocument, field: "scenes", noun: "scene", ordering: [{ id: Ordering.Desc }] }),
+  listing({ identifier: "@mikro/lens", service: "mikro", document: GetLensesDocument, field: "lenses", noun: "lens", ordering: NEWEST }),
+  listing({ identifier: "@mikro/folder", service: "mikro", document: GetFoldersDocument, field: "folders", noun: "folder" }),
+  listing({
+    identifier: "@mikro/file",
     service: "mikro",
+    document: GetFilesDocument,
+    field: "files",
+    noun: "file",
+    describe: (file: { contentType?: string | null }) => file.contentType ?? undefined,
+  }),
+  listing({ identifier: "@mikro/tabledataset", service: "mikro", document: GetTableDatasetsDocument, field: "tableDatasets", noun: "table" }),
+  listing({ identifier: "@mikro/chart", service: "mikro", document: GetChartsDocument, field: "charts", noun: "chart", ordering: NEWEST }),
+  listing({ identifier: "@mikro/annotation", service: "mikro", document: GetAnnotationsDocument, field: "annotations", noun: "annotation" }),
+  listing({
+    identifier: "@mikro/entity",
+    service: "mikro",
+    document: GetEntitiesDocument,
+    field: "entities",
+    noun: "entity",
+    ordering: NEWEST,
+    describe: (entity: { kind?: { label?: string } }) => entity.kind?.label,
+  }),
+  listing({ identifier: "@mikro/entitykind", service: "mikro", document: GetEntityKindsDocument, field: "entityKinds", noun: "kind", ordering: NEWEST }),
+  listing({ identifier: "@mikro/storage", service: "mikro", document: GetStoragesDocument, field: "storages", noun: "storage", ordering: NEWEST }),
+  listing({
+    identifier: "@rekuest/action",
+    service: "rekuest",
+    document: ActionsDocument,
+    field: "actions",
+    noun: "action",
+    describe: (action: { app?: { identifier?: string } }) => action.app?.identifier,
+  }),
+  {
+    identifier: "@rekuest/task",
+    service: "rekuest",
+    paged: true,
     search: async (client, args) => {
-      // `no-cache`: a picker is opened to find what was just made.
-      const { data } = await client.query<GetArrayDatasetsQuery, GetArrayDatasetsQueryVariables>({
-        query: GetArrayDatasetsDocument,
-        variables: { filters: filtersFor(args), pagination: PAGE, ordering: [{ createdAt: Ordering.Desc }] },
+      const { data } = await client.query<ListTasksQuery, ListTasksQueryVariables>({
+        query: ListTasksDocument,
+        variables: { filter: args.values?.length ? { ids: args.values } : undefined, pagination: paginationFor(args) },
         fetchPolicy: "no-cache",
       });
-      return (data?.arrayDatasets ?? []).map((dataset) => ({
-        value: dataset.id,
-        label: dataset.name || `Unnamed dataset (${dataset.id})`,
+      return (data?.tasks ?? []).map((task) => ({
+        value: task.id,
+        label: task.reference || `${task.action.name} (${task.id})`,
+        description: task.action.name,
       }));
     },
   },
   {
-    identifier: "@mikro/scene",
-    service: "mikro",
+    identifier: "@alpaka/room",
+    service: "alpaka",
+    paged: true,
     search: async (client, args) => {
-      const { data } = await client.query<GetScenesQuery, GetScenesQueryVariables>({
-        query: GetScenesDocument,
-        variables: { filters: filtersFor(args), pagination: PAGE, ordering: [{ id: Ordering.Desc }] },
+      const { data } = await client.query<RecentRoomsQuery, RecentRoomsQueryVariables>({
+        query: RecentRoomsDocument,
+        variables: { filter: filtersFor(args), pagination: paginationFor(args) },
         fetchPolicy: "no-cache",
       });
-      return (data?.scenes ?? []).map((scene) => ({
-        value: scene.id,
-        label: scene.name || `Unnamed scene (${scene.id})`,
+      return (data?.rooms ?? []).map((room) => ({
+        value: room.id,
+        label: room.title || `Untitled chat (${room.id})`,
+        description: room.description ?? undefined,
       }));
     },
   },

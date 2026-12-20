@@ -23,11 +23,12 @@ export const useStructureOptions = (
   const client = useServiceClient(source?.service);
   return React.useMemo(() => {
     if (!source) return undefined;
-    return async ({ search, values, requires }: StructureSearch): Promise<StructureOption[]> => {
+    return async ({ search, values, requires, limit, offset }: StructureSearch): Promise<StructureOption[]> => {
       if (!client) return [];
       return source.search(client, {
         search: search || undefined,
         values: values?.map(String),
+        ...(source.paged ? { limit, offset } : {}),
         ...(source.honoursRequires && requires?.length ? { requires } : {}),
       });
     };
