@@ -11,8 +11,8 @@ import { Easing, FadeInDown, LinearTransition, ReduceMotion, type WithSpringConf
  * (`ReduceMotion.System`): with it on, things are simply where they end up.
  */
 
-/** Presses: quick, a touch of overshoot on release. */
-export const SPRING_PRESS: WithSpringConfig = { damping: 18, stiffness: 420, mass: 0.6, reduceMotion: ReduceMotion.System };
+/** Presses: quick and settled, no bounce back past where it rests. */
+export const SPRING_PRESS: WithSpringConfig = { damping: 30, stiffness: 500, mass: 0.6, reduceMotion: ReduceMotion.System };
 
 /** Things that come and go — the switcher out of the dock, a sheet. */
 export const SPRING_SHEET: WithSpringConfig = { damping: 24, stiffness: 260, mass: 0.9, reduceMotion: ReduceMotion.System };

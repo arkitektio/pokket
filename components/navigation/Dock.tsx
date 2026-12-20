@@ -13,7 +13,7 @@ import { App } from '@/lib/app/App';
 import { profileTitle } from '@/lib/arkitekt/fakts/profileStorageSchema';
 import * as React from 'react';
 import { ActivityIndicator, Pressable, View, type ViewInstance } from 'react-native';
-import Animated, { FadeIn, FadeOut, ReduceMotion, SlideInDown, SlideOutDown, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, ReduceMotion, SlideInDown, SlideOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MoreButton } from './MoreButton';
 
@@ -171,11 +171,12 @@ export function Dock() {
         {action ? (
           <Animated.View
             key={action.owner + action.label}
-            entering={ZoomIn.springify().damping(18).stiffness(260).reduceMotion(ReduceMotion.System)}
-            exiting={FadeOut.duration(120).reduceMotion(ReduceMotion.System)}
+            entering={FadeIn.duration(140).reduceMotion(ReduceMotion.System)}
+            exiting={FadeOut.duration(100).reduceMotion(ReduceMotion.System)}
           >
             <PressableScale
               haptic
+              scaleTo={0.97}
               onPress={action.run}
               disabled={action.disabled || action.busy}
               accessibilityRole="button"
