@@ -1,3 +1,11 @@
+# [3.10.0](https://github.com/arkitektio/pokket/compare/v3.9.0...v3.10.0) (2026-12-20)
+
+
+### Features
+
+* **dock:** Back, search in the middle, and what the page is for ([980dbf3](https://github.com/arkitektio/pokket/commit/980dbf3951a27e425b988a3bdee99041dfd4c053))
+* **settings:** Phone is Settings, and Home's order is sorted there ([63dde6a](https://github.com/arkitektio/pokket/commit/63dde6a4ef2fa880dab9eb1ba4b47b1bf82d5b8a))
+
 # [3.9.0](https://github.com/arkitektio/pokket/compare/v3.8.0...v3.9.0) (2026-12-20)
 
 
