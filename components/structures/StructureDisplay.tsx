@@ -4,7 +4,26 @@ import { showDetail } from '@/lib/navigation';
 import { useStructureOptions } from '@/lib/structures/hooks';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { cn } from '@/lib/utils';
-import { Bot, ChevronRight, Image as ImageIcon, Layers, Shapes, User, type LucideIcon } from 'lucide-react-native';
+import {
+  Archive,
+  BarChart3,
+  Bot,
+  ChevronRight,
+  File,
+  Folder,
+  Image as ImageIcon,
+  Layers,
+  ListChecks,
+  MessageCircle,
+  PenTool,
+  Play,
+  Shapes,
+  Table,
+  Tag,
+  User,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -23,6 +42,19 @@ const GLYPHS: Record<string, LucideIcon> = {
   '@mikro/scene': Layers,
   '@rekuest/agent': Bot,
   '@lok/user': User,
+  '@mikro/lens': Layers,
+  '@mikro/file': File,
+  '@mikro/folder': Folder,
+  '@mikro/tabledataset': Table,
+  '@mikro/chart': BarChart3,
+  '@mikro/annotation': PenTool,
+  '@mikro/entity': Shapes,
+  '@mikro/entitykind': Tag,
+  '@mikro/storage': Archive,
+  '@rekuest/action': Zap,
+  '@rekuest/task': Play,
+  '@rekuest/implementation': ListChecks,
+  '@alpaka/room': MessageCircle,
 };
 
 /**

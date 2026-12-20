@@ -30,12 +30,52 @@ fragment TaskEvent on TaskEvent {
   createdAt
 }
 
+# Ports name the values of a task's args and returns, at any depth a
+# value is shown at: a list's items, a dict's values, a union's variants and a
+# model's fields. Fragments cannot recurse, so two levels below the port.
+fragment TaskPortLeaf on ArgPort {
+  key
+  label
+  kind
+  identifier
+}
+
+fragment TaskPortChild on ArgPort {
+  key
+  label
+  kind
+  identifier
+  children {
+    ...TaskPortLeaf
+  }
+}
+
 fragment TaskPort on ArgPort {
   key
   label
   kind
   identifier
   description
+  children {
+    ...TaskPortChild
+  }
+}
+
+fragment TaskReturnPortLeaf on ReturnPort {
+  key
+  label
+  kind
+  identifier
+}
+
+fragment TaskReturnPortChild on ReturnPort {
+  key
+  label
+  kind
+  identifier
+  children {
+    ...TaskReturnPortLeaf
+  }
 }
 
 fragment TaskReturnPort on ReturnPort {
@@ -44,6 +84,9 @@ fragment TaskReturnPort on ReturnPort {
   kind
   identifier
   description
+  children {
+    ...TaskReturnPortChild
+  }
 }
 
 fragment ChildTask on Task {

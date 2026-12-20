@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { formatValue } from "../formatValue";
+import { formatValue, variantFor } from "../formatValue";
 
 describe("formatValue", () => {
   it("shows plain values as they are", () => {
@@ -18,5 +18,27 @@ describe("formatValue", () => {
 
   it("shows JSON in debug mode", () => {
     expect(formatValue({ a: 1 }, undefined, true)).toBe('{\n "a": 1\n}');
+  });
+});
+
+describe('the variant of a union a value is', () => {
+  const union = {
+    key: 'u',
+    kind: 'UNION' as any,
+    children: [
+      { key: '0', kind: 'STRUCTURE' as any, identifier: '@mikro/lens' },
+      { key: '1', kind: 'INT' as any },
+      { key: '2', kind: 'LIST' as any },
+      { key: '3', kind: 'STRING' as any },
+    ],
+  };
+  it('is a structure by its identifier', () => {
+    expect(variantFor(union, { __identifier: '@mikro/lens', object: '3' })?.key).toBe('0');
+  });
+  it('is anything else by its shape, before a structure', () => {
+    expect(variantFor(union, 4)?.key).toBe('1');
+    expect(variantFor(union, [1])?.key).toBe('2');
+    expect(variantFor(union, 'x')?.key).toBe('3');
+    expect(variantFor(union, true)).toBeUndefined();
   });
 });

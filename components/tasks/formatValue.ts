@@ -1,7 +1,14 @@
 // Type-only: the generated module brings Apollo's hooks along, which tests (and this) do not need.
 import type { PortKind } from '@/lib/rekuest/api/graphql';
 
-export type Port = { key: string; label?: string | null; kind: PortKind; identifier?: string | null };
+export type Port = {
+  key: string;
+  label?: string | null;
+  kind: PortKind;
+  identifier?: string | null;
+  /** What it holds: a list's item, a dict's value, a union's variants, a model's fields. */
+  children?: readonly (Port | null)[] | null;
+};
 
 /** `@mikro/image` → `image`. */
 const shortIdentifier = (identifier: string) => identifier.split(/[/@]/).filter(Boolean).pop() ?? identifier;
@@ -37,3 +44,29 @@ export const formatValue = (value: unknown, port?: Port, raw = false): string =>
   return more > 0 ? `${shown.join(' · ')} · +${more}` : shown.join(' · ');
 };
 
+
+const isRecord = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
+
+/** A port's children, without the gaps. */
+export const childrenOf = (port?: Port): Port[] => (port?.children ?? []).filter((child): child is Port => !!child);
+
+/**
+ * The variant of a union a value is, as far as the value tells: a structure
+ * by its identifier, anything else by its shape. The first that fits.
+ */
+export const variantFor = (port: Port, value: unknown): Port | undefined => {
+  const variants = childrenOf(port);
+  const identifier = isRecord(value) && typeof value.__identifier === 'string' ? value.__identifier : null;
+  const fits = (kind: string): boolean => {
+    if (Array.isArray(value)) return kind === 'LIST';
+    if (isRecord(value)) return kind === 'MODEL' || kind === 'DICT' || kind === 'STRUCTURE';
+    if (typeof value === 'number') return kind === 'INT' || kind === 'FLOAT' || kind === 'STRUCTURE';
+    if (typeof value === 'boolean') return kind === 'BOOL';
+    return kind === 'STRING' || kind === 'ENUM' || kind === 'DATE' || kind === 'QUANTITY' || kind === 'STRUCTURE';
+  };
+  return (
+    (identifier ? variants.find((variant) => variant.identifier === identifier) : undefined) ??
+    variants.find((variant) => variant.kind !== 'STRUCTURE' && fits(variant.kind)) ??
+    variants.find((variant) => fits(variant.kind))
+  );
+};

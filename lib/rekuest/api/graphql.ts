@@ -8134,13 +8134,21 @@ export type ListTaskFragment = { __typename?: 'Task', id: string, reference?: st
 
 export type TaskEventFragment = { __typename?: 'TaskEvent', id: string, kind: TaskEventKind, level: LogLevel, message?: string | null, progress?: number | null, returns?: any | null, createdAt: any };
 
-export type TaskPortFragment = { __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, description?: string | null };
+export type TaskPortLeafFragment = { __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null };
 
-export type TaskReturnPortFragment = { __typename?: 'ReturnPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, description?: string | null };
+export type TaskPortChildFragment = { __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, children?: Array<{ __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null }> | null };
+
+export type TaskPortFragment = { __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, description?: string | null, children?: Array<{ __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, children?: Array<{ __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null }> | null }> | null };
+
+export type TaskReturnPortLeafFragment = { __typename?: 'ReturnPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null };
+
+export type TaskReturnPortChildFragment = { __typename?: 'ReturnPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, children?: Array<{ __typename?: 'ReturnPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null }> | null };
+
+export type TaskReturnPortFragment = { __typename?: 'ReturnPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, description?: string | null, children?: Array<{ __typename?: 'ReturnPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, children?: Array<{ __typename?: 'ReturnPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null }> | null }> | null };
 
 export type ChildTaskFragment = { __typename?: 'Task', id: string, reference?: string | null, latestEventKind: TaskEventKind, isDone: boolean, createdAt: any, finishedAt?: any | null, parentStep?: number | null, callKey?: string | null, action: { __typename?: 'Action', id: string, name: string } };
 
-export type DetailTaskFragment = { __typename?: 'Task', id: string, reference?: string | null, latestEventKind: TaskEventKind, latestInstructKind: TaskInstructKind, isDone: boolean, args: any, createdAt: any, finishedAt?: any | null, action: { __typename?: 'Action', id: string, name: string, description?: string | null, args: Array<{ __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, description?: string | null }>, returns: Array<{ __typename?: 'ReturnPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, description?: string | null }> }, implementation?: { __typename?: 'Implementation', id: string, interface: string } | null, agent?: { __typename?: 'Agent', id: string, name: string, connected: boolean } | null, parent?: { __typename?: 'Task', id: string, action: { __typename?: 'Action', id: string, name: string } } | null, root?: { __typename?: 'Task', id: string } | null, events: Array<{ __typename?: 'TaskEvent', id: string, kind: TaskEventKind, level: LogLevel, message?: string | null, progress?: number | null, returns?: any | null, createdAt: any }>, children: Array<{ __typename?: 'Task', id: string, reference?: string | null, latestEventKind: TaskEventKind, isDone: boolean, createdAt: any, finishedAt?: any | null, parentStep?: number | null, callKey?: string | null, action: { __typename?: 'Action', id: string, name: string } }> };
+export type DetailTaskFragment = { __typename?: 'Task', id: string, reference?: string | null, latestEventKind: TaskEventKind, latestInstructKind: TaskInstructKind, isDone: boolean, args: any, createdAt: any, finishedAt?: any | null, action: { __typename?: 'Action', id: string, name: string, description?: string | null, args: Array<{ __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, description?: string | null, children?: Array<{ __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, children?: Array<{ __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null }> | null }> | null }>, returns: Array<{ __typename?: 'ReturnPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, description?: string | null, children?: Array<{ __typename?: 'ReturnPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, children?: Array<{ __typename?: 'ReturnPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null }> | null }> | null }> }, implementation?: { __typename?: 'Implementation', id: string, interface: string } | null, agent?: { __typename?: 'Agent', id: string, name: string, connected: boolean } | null, parent?: { __typename?: 'Task', id: string, action: { __typename?: 'Action', id: string, name: string } } | null, root?: { __typename?: 'Task', id: string } | null, events: Array<{ __typename?: 'TaskEvent', id: string, kind: TaskEventKind, level: LogLevel, message?: string | null, progress?: number | null, returns?: any | null, createdAt: any }>, children: Array<{ __typename?: 'Task', id: string, reference?: string | null, latestEventKind: TaskEventKind, isDone: boolean, createdAt: any, finishedAt?: any | null, parentStep?: number | null, callKey?: string | null, action: { __typename?: 'Action', id: string, name: string } }> };
 
 export type TaskChangeFragment = { __typename?: 'TaskChange', id: string, reference?: string | null, isDone: boolean, latestEventKind: TaskEventKind, latestInstructKind: TaskInstructKind, action: string, implementation?: string | null, agent?: string | null, root?: string | null, parent?: string | null, createdAt: any, updatedAt: any, finishedAt?: any | null };
 
@@ -8427,7 +8435,7 @@ export type DetailTaskQueryVariables = Exact<{
 }>;
 
 
-export type DetailTaskQuery = { __typename?: 'Query', task: { __typename?: 'Task', id: string, reference?: string | null, latestEventKind: TaskEventKind, latestInstructKind: TaskInstructKind, isDone: boolean, args: any, createdAt: any, finishedAt?: any | null, action: { __typename?: 'Action', id: string, name: string, description?: string | null, args: Array<{ __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, description?: string | null }>, returns: Array<{ __typename?: 'ReturnPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, description?: string | null }> }, implementation?: { __typename?: 'Implementation', id: string, interface: string } | null, agent?: { __typename?: 'Agent', id: string, name: string, connected: boolean } | null, parent?: { __typename?: 'Task', id: string, action: { __typename?: 'Action', id: string, name: string } } | null, root?: { __typename?: 'Task', id: string } | null, events: Array<{ __typename?: 'TaskEvent', id: string, kind: TaskEventKind, level: LogLevel, message?: string | null, progress?: number | null, returns?: any | null, createdAt: any }>, children: Array<{ __typename?: 'Task', id: string, reference?: string | null, latestEventKind: TaskEventKind, isDone: boolean, createdAt: any, finishedAt?: any | null, parentStep?: number | null, callKey?: string | null, action: { __typename?: 'Action', id: string, name: string } }> } };
+export type DetailTaskQuery = { __typename?: 'Query', task: { __typename?: 'Task', id: string, reference?: string | null, latestEventKind: TaskEventKind, latestInstructKind: TaskInstructKind, isDone: boolean, args: any, createdAt: any, finishedAt?: any | null, action: { __typename?: 'Action', id: string, name: string, description?: string | null, args: Array<{ __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, description?: string | null, children?: Array<{ __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, children?: Array<{ __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null }> | null }> | null }>, returns: Array<{ __typename?: 'ReturnPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, description?: string | null, children?: Array<{ __typename?: 'ReturnPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null, children?: Array<{ __typename?: 'ReturnPort', key: string, label?: string | null, kind: PortKind, identifier?: any | null }> | null }> | null }> }, implementation?: { __typename?: 'Implementation', id: string, interface: string } | null, agent?: { __typename?: 'Agent', id: string, name: string, connected: boolean } | null, parent?: { __typename?: 'Task', id: string, action: { __typename?: 'Action', id: string, name: string } } | null, root?: { __typename?: 'Task', id: string } | null, events: Array<{ __typename?: 'TaskEvent', id: string, kind: TaskEventKind, level: LogLevel, message?: string | null, progress?: number | null, returns?: any | null, createdAt: any }>, children: Array<{ __typename?: 'Task', id: string, reference?: string | null, latestEventKind: TaskEventKind, isDone: boolean, createdAt: any, finishedAt?: any | null, parentStep?: number | null, callKey?: string | null, action: { __typename?: 'Action', id: string, name: string } }> } };
 
 export type ReplyerActionsQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -9712,6 +9720,25 @@ export const ListTaskFragmentDoc = gql`
   }
 }
     ${TaskEventFragmentDoc}`;
+export const TaskPortLeafFragmentDoc = gql`
+    fragment TaskPortLeaf on ArgPort {
+  key
+  label
+  kind
+  identifier
+}
+    `;
+export const TaskPortChildFragmentDoc = gql`
+    fragment TaskPortChild on ArgPort {
+  key
+  label
+  kind
+  identifier
+  children {
+    ...TaskPortLeaf
+  }
+}
+    ${TaskPortLeafFragmentDoc}`;
 export const TaskPortFragmentDoc = gql`
     fragment TaskPort on ArgPort {
   key
@@ -9719,8 +9746,30 @@ export const TaskPortFragmentDoc = gql`
   kind
   identifier
   description
+  children {
+    ...TaskPortChild
+  }
+}
+    ${TaskPortChildFragmentDoc}`;
+export const TaskReturnPortLeafFragmentDoc = gql`
+    fragment TaskReturnPortLeaf on ReturnPort {
+  key
+  label
+  kind
+  identifier
 }
     `;
+export const TaskReturnPortChildFragmentDoc = gql`
+    fragment TaskReturnPortChild on ReturnPort {
+  key
+  label
+  kind
+  identifier
+  children {
+    ...TaskReturnPortLeaf
+  }
+}
+    ${TaskReturnPortLeafFragmentDoc}`;
 export const TaskReturnPortFragmentDoc = gql`
     fragment TaskReturnPort on ReturnPort {
   key
@@ -9728,8 +9777,11 @@ export const TaskReturnPortFragmentDoc = gql`
   kind
   identifier
   description
+  children {
+    ...TaskReturnPortChild
+  }
 }
-    `;
+    ${TaskReturnPortChildFragmentDoc}`;
 export const ChildTaskFragmentDoc = gql`
     fragment ChildTask on Task {
   id
