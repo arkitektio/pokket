@@ -96,8 +96,10 @@ function TaskActions({ task }: { task: DetailTaskFragment }) {
 /** What it is and where it stands: the status line, and while it runs, how far it got. */
 function TaskHero({ task }: { task: DetailTaskFragment }) {
   const colors = useThemeColors();
-  const live = isLive(task);
-  const now = useNow(live);
+  const now = useNow(isLive(task));
+  // Planned for later and not due yet: it has not started, so there is nothing to follow.
+  const plannedFor = !task.isDone && task.notBefore && Date.parse(task.notBefore) > now ? task.notBefore : null;
+  const live = isLive(task) && !plannedFor;
   const state = liveState(task.events, live);
   const color = bucketColor(task.latestEventKind, task.isDone);
   const started = new Date(task.createdAt).getTime();
@@ -109,7 +111,7 @@ function TaskHero({ task }: { task: DetailTaskFragment }) {
       <View className="flex-row items-center gap-2">
         <View style={{ backgroundColor: color }} className={`h-2 w-2 rounded-full ${live ? 'opacity-90' : ''}`} />
         <Text style={{ color }} numberOfLines={1} className="flex-1 text-sm font-medium">
-          {formatEventKind(task.latestEventKind)} · {who}
+          {plannedFor ? 'Planned' : formatEventKind(task.latestEventKind)} · {who}
         </Text>
         {ended != null ? (
           <Text className="text-sm tabular-nums text-muted-foreground">{formatDuration(ended - started)}</Text>
@@ -128,7 +130,9 @@ function TaskHero({ task }: { task: DetailTaskFragment }) {
           </Pressable>
         </Link>
       ) : null}
-      {live ? (
+      {plannedFor ? (
+        <Text className="text-sm text-muted-foreground">Starts {formatTaskTime(plannedFor)}</Text>
+      ) : live ? (
         <View className="gap-2">
           <View className="flex-row items-baseline justify-between gap-3">
             <Text numberOfLines={1} className="flex-1 text-sm text-muted-foreground">

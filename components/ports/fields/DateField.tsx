@@ -15,7 +15,7 @@ const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const two = (n: number) => String(n).padStart(2, '0');
 
 /** A month to pick a day from and a clock to type. Pure JS: no native date picker is installed. */
-function DatePicker({ initial, clearable, onDone }: { initial: Date | null; clearable: boolean; onDone: (date: Date | null) => void }) {
+export function DatePicker({ initial, clearable, onDone }: { initial: Date | null; clearable: boolean; onDone: (date: Date | null) => void }) {
   const colors = useThemeColors();
   const [date, setDate] = React.useState(() => initial ?? new Date());
   const [shown, setShown] = React.useState(() => ({ year: date.getFullYear(), month: date.getMonth() }));

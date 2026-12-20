@@ -6,6 +6,12 @@ import { useRekuestSession } from "../session/hooks";
 export type Assigned = { id: string; reference?: string | null };
 
 /**
+ * A run planned for later (a scheduled task): held back until `notBefore`,
+ * expected to take `durationSeconds`, reminded of ahead of time by the server.
+ */
+export type AssignSchedule = { notBefore: string; durationSeconds?: number };
+
+/**
  * What to run: an action (any agent), one implementation of it, or an
  * interface of one agent — how a blok calls the agent it is bound to.
  */
@@ -30,10 +36,23 @@ export const useAssign = () => {
   const session = useRekuestSession();
   const [assigning, setAssigning] = React.useState(0);
   const run = React.useCallback(
-    async (target: AssignTarget, args: Record<string, unknown>, reference: string = Crypto.randomUUID()): Promise<Assigned> => {
+    async (
+      target: AssignTarget,
+      args: Record<string, unknown>,
+      reference: string = Crypto.randomUUID(),
+      schedule?: AssignSchedule,
+    ): Promise<Assigned> => {
       setAssigning((count) => count + 1);
       try {
-        const answer = await assignTask(session, { ...targetInput(target), args, reference, capture: false, hooks: [] });
+        const answer = await assignTask(session, {
+          ...targetInput(target),
+          args,
+          reference,
+          capture: false,
+          hooks: [],
+          // `durationSeconds` is newer than this app's schema copy; the wire takes it as `duration_seconds`.
+          ...(schedule ? ({ notBefore: schedule.notBefore, durationSeconds: schedule.durationSeconds } as { notBefore: string }) : {}),
+        });
         return { id: answer.task, reference: answer.reference };
       } finally {
         setAssigning((count) => count - 1);

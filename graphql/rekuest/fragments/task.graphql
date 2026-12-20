@@ -112,6 +112,8 @@ fragment DetailTask on Task {
   isDone
   args
   createdAt
+  # Held back until then: a run planned for later.
+  notBefore
   finishedAt
   action {
     id

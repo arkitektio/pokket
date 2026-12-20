@@ -1,5 +1,6 @@
 import { ActionForm } from '@/components/actions/ActionForm';
 import { type ChosenImplementation, RunOnRow } from '@/components/actions/RunOnRow';
+import { RunWhenRow } from '@/components/actions/RunWhenRow';
 import { showDetail } from '@/lib/navigation';
 import { prefill } from '@/lib/ports/prefill';
 import type { FormPort } from '@/lib/ports/types';
@@ -7,8 +8,9 @@ import { notEmpty } from '@/lib/ports/kinds';
 import type { AssignActionFragment } from '@/lib/rekuest/api/graphql';
 import { objectArgs, type parseOn } from '@/lib/rekuest/assign/runOrAsk';
 import { useAssign } from '@/lib/rekuest/assign/useAssignAction';
+import { isAhead, whenLabel, type RunWhen } from '@/lib/rekuest/assign/when';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { Play } from 'lucide-react-native';
+import { CalendarClock, Play } from 'lucide-react-native';
 import * as React from 'react';
 
 /**
@@ -51,12 +53,22 @@ export function AssignForm({
   const [chosen, setChosen] = React.useState<ChosenImplementation | null>(null);
   const target = implementation ?? chosen;
   const [error, setError] = React.useState<string | null>(null);
+  const [when, setWhen] = React.useState<RunWhen>({ kind: 'now' });
   const { run, assigning } = useAssign();
 
   const submit = async (args: Record<string, unknown>) => {
     setError(null);
+    if (when.kind === 'later' && !isAhead(when.at, new Date())) {
+      setError('That time has passed: pick a later one, or run it now.');
+      return;
+    }
     try {
-      const task = await run({ action: action.id, implementation: target?.id }, args);
+      const task = await run(
+        { action: action.id, implementation: target?.id },
+        args,
+        undefined,
+        when.kind === 'later' ? { notBefore: when.at.toISOString() } : undefined,
+      );
       onRemember(args);
       // The task's page is live from its first event; that is where a run is followed.
       showDetail(`/tasks/${task.id}`);
@@ -71,15 +83,28 @@ export function AssignForm({
       groups={action.portGroups}
       start={start}
       hidden={hidden}
-      submitLabel={target ? `Run on ${target.agent.name}` : 'Run'}
-      icon={<Play size={16} color={colors.primaryForeground} />}
+      submitLabel={
+        when.kind === 'later'
+          ? `Plan for ${whenLabel(when.at, new Date())}`
+          : target
+            ? `Run on ${target.agent.name}`
+            : 'Run'
+      }
+      icon={
+        when.kind === 'later' ? (
+          <CalendarClock size={16} color={colors.primaryForeground} />
+        ) : (
+          <Play size={16} color={colors.primaryForeground} />
+        )
+      }
       busy={assigning}
       error={error}
       onSubmit={submit}
-      docked={docked ? 'Assign' : undefined}
+      docked={docked ? (when.kind === 'later' ? 'Plan' : 'Assign') : undefined}
       bound={target ? { implementation: target.id, agent: target.agent.id } : undefined}
     >
       {implementation ? null : <RunOnRow hash={action.hash} chosen={chosen} onChange={setChosen} />}
+      <RunWhenRow when={when} onChange={setWhen} />
     </ActionForm>
   );
 }
