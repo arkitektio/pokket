@@ -1,9 +1,9 @@
 import { describe, expect, it, jest } from "@jest/globals";
+import { EntityGraphEdgeKind, type EntityGraphFragment, EntityGraphNodeKind, EntityGraphRootKind } from "../../api/graphql";
+import { entityGraphLink, foldEntityGraph, mergeEntityGraph, rootKindFromSegment } from "../entityGraph";
 
 // The generated module brings its hooks, and with them the toasts' native side.
 jest.mock("sonner-native", () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
-import { EntityGraphEdgeKind, type EntityGraphFragment, EntityGraphNodeKind, EntityGraphRootKind } from "../../api/graphql";
-import { entityGraphLink, foldEntityGraph, mergeEntityGraph, rootKindFromSegment } from "../entityGraph";
 
 const node = (key: string, hasMore = false) =>
   ({ key, kind: EntityGraphNodeKind.Entity, id: key.split(":")[1], name: key, depth: 0, hasMore, coded: false }) as EntityGraphFragment["nodes"][number];

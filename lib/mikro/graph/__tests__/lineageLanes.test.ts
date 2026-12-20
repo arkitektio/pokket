@@ -1,10 +1,10 @@
 import { describe, expect, it, jest } from "@jest/globals";
-
-// The generated module brings its hooks, and with them the toasts' native side.
-jest.mock("sonner-native", () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 import { EntityGraphEdgeKind, type EntityGraphFragment, EntityGraphNodeKind, EventCategory, InstanceVerb, RoleDirection } from "../../api/graphql";
 import { mergeEntityGraph } from "../entityGraph";
 import { gapText, lineageLanes } from "../lineageLanes";
+
+// The generated module brings its hooks, and with them the toasts' native side.
+jest.mock("sonner-native", () => ({ toast: { error: jest.fn(), success: jest.fn() } }));
 
 type N = EntityGraphFragment["nodes"][number];
 type E = EntityGraphFragment["edges"][number];
