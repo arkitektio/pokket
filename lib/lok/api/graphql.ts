@@ -56,6 +56,8 @@ export type App = {
   logo?: Maybe<MediaStore>;
   /** The name of the app */
   name: Scalars['String']['output'];
+  /** How many releases the app has. */
+  releaseCount: Scalars['Int']['output'];
   /** The releases of the app. A release is a version of the app that can be installed by a user. */
   releases: Array<Release>;
 };
@@ -63,7 +65,9 @@ export type App = {
 
 /** An App is the Arkitekt equivalent of a Software Application. It is a collection of `Releases` that can be all part of the same application. E.g the App `Napari` could have the releases `0.1.0` and `0.2.0`. */
 export type AppReleasesArgs = {
+  filters?: InputMaybe<ReleaseFilter>;
   ordering?: Array<ReleaseOrdering>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
 /** App(id, name, identifier, organization, logo) */
@@ -72,6 +76,8 @@ export type AppFilter = {
   DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
   NOT?: InputMaybe<AppFilter>;
   OR?: InputMaybe<AppFilter>;
+  /** Only the apps with one of these identifiers (exact match). */
+  identifiers?: InputMaybe<Array<Scalars['AppIdentifier']['input']>>;
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
   search?: InputMaybe<Scalars['String']['input']>;
 };
@@ -84,6 +90,91 @@ export type ApproveMembershipRequestInput = {
   id: Scalars['ID']['input'];
   roles?: InputMaybe<Array<Scalars['String']['input']>>;
 };
+
+/** A bug a person reported from inside a client, with what the client recorded around it. It belongs to the client it was filed from and remembers that client's release, so it can be read per client, release and app. Admins of the organization see all of them; a member sees their own. */
+export type BugReport = {
+  __typename?: 'BugReport';
+  /** The app the report is about: the app of the release it was filed from. */
+  app?: Maybe<App>;
+  /** The version the client says it runs. */
+  appVersion?: Maybe<Scalars['String']['output']>;
+  /** The client the report was filed from. Null once that client is gone. */
+  client?: Maybe<Client>;
+  /** When it was filed. */
+  createdAt: Scalars['DateTime']['output'];
+  /** What happened, in the reporter's words. */
+  description: Scalars['String']['output'];
+  /** What the client recorded: recent errors, failed requests, steps, console. Its shape is the client's. */
+  diagnostics: Scalars['JSON']['output'];
+  /** What the reporter expected instead. */
+  expected?: Maybe<Scalars['String']['output']>;
+  /** When an admin passed it on to the app's issue tracker. */
+  forwardedAt?: Maybe<Scalars['DateTime']['output']>;
+  /** The admin who passed it on. */
+  forwardedBy?: Maybe<User>;
+  /** The issue it became, when the admin recorded it. */
+  forwardedUrl?: Maybe<Scalars['String']['output']>;
+  /** Does the report carry a screenshot? */
+  hasScreenshot: Scalars['Boolean']['output'];
+  id: Scalars['ID']['output'];
+  /** Has an admin closed this report? */
+  isResolved: Scalars['Boolean']['output'];
+  /** The operating system the client says it runs on. */
+  platform?: Maybe<Scalars['String']['output']>;
+  /** The release that client ran when the report was filed. */
+  release?: Maybe<Release>;
+  /** Who filed it. */
+  reporter?: Maybe<User>;
+  /** What the admin noted when closing it. */
+  resolutionNote?: Maybe<Scalars['String']['output']>;
+  /** When an admin closed it; null while it is open. */
+  resolvedAt?: Maybe<Scalars['DateTime']['output']>;
+  /** The admin who closed it. */
+  resolvedBy?: Maybe<User>;
+  /** The page the reporter was on. */
+  route?: Maybe<Scalars['String']['output']>;
+  /** The screenshot as a data URL. Kept in the database and served only here, to those who may read the report: it can show the reporter's data, so it never goes to the public media bucket. Ask for it on one report, not on a list. */
+  screenshot?: Maybe<Scalars['String']['output']>;
+  /** The first line of what the reporter wrote. */
+  title: Scalars['String']['output'];
+};
+
+/**
+ * A bug a person reported from inside a client (Orkestrator's "Report a bug").
+ *
+ * Not a `Report`: that is a client's own configuration report. This is a user
+ * saying something went wrong, with what the client recorded around it.
+ *
+ * It hangs on the client that filed it (taken from the token, never from the
+ * payload), and remembers that client's release at the time, so an
+ * organization can read its reports per client, per release and per app. The
+ * release is kept separately because a client can be deleted or move on to a
+ * newer release, and the report is about the version it was filed from.
+ */
+export type BugReportFilter = {
+  AND?: InputMaybe<BugReportFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<BugReportFilter>;
+  OR?: InputMaybe<BugReportFilter>;
+  /** Reports filed from any release of this app. */
+  app?: InputMaybe<Scalars['ID']['input']>;
+  /** Reports filed from this client. */
+  client?: InputMaybe<Scalars['ID']['input']>;
+  /** True: only reports already passed on to an issue tracker. False: only those that were not. */
+  forwarded?: InputMaybe<Scalars['Boolean']['input']>;
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Reports filed from any client of this release. */
+  release?: InputMaybe<Scalars['ID']['input']>;
+  /** Reports this user filed. */
+  reporter?: InputMaybe<Scalars['ID']['input']>;
+  /** True: only resolved reports. False: only the ones still open. */
+  resolved?: InputMaybe<Scalars['Boolean']['input']>;
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type BugReportOrdering =
+  { createdAt: Ordering; id?: never; }
+  |  { createdAt?: never; id: Ordering; };
 
 export type CancelInviteInput = {
   id: Scalars['ID']['input'];
@@ -99,7 +190,7 @@ export type CancelInviteInput = {
  */
 export type Client = {
   __typename?: 'Client';
-  /** The OAuth2 client id this client authenticates as. */
+  /** The id the services know this client by: the `client_id` claim of its tokens. It is the client's own OAuth2 client id until the client has run more than one release of its app, and from then on one per release, so that what it did as an earlier version stays that version's. A client can still be looked up by any id it has had. */
   clientId: Scalars['String']['output'];
   /** Is this client functional? A functional client is a client that is able to authenticate users. If a client is not functional, it will not be able to authenticate users. */
   functional: Scalars['Boolean']['output'];
@@ -139,6 +230,15 @@ export type Client = {
  */
 export type ClientMappingsArgs = {
   ordering?: Array<ServiceInstanceMappingOrdering>;
+};
+
+/** A client looked up by an id another service knows it by (`clientsByClientId`). */
+export type ClientByClientId = {
+  __typename?: 'ClientByClientId';
+  /** The client known by that id. */
+  client: Client;
+  /** The id that was asked for. The client's current `clientId` may differ: a client keeps one id per release it ran. */
+  requestedId: Scalars['ID']['output'];
 };
 
 /**
@@ -189,6 +289,38 @@ export enum ClientRole {
   Interface = 'INTERFACE'
 }
 
+/** What a guest of the organization is let in to: one key across all of its services, each of which holds what was put in it there (`addToCollaboration`, `shareWorkflow` with the key). lok names it and grants it (`createInvite(collaborations:)`); it never sees what is in it. */
+export type Collaboration = {
+  __typename?: 'Collaboration';
+  createdAt: Scalars['DateTime']['output'];
+  createdBy?: Maybe<User>;
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['ID']['output'];
+  /** The key every service of the organization names the collaboration by. */
+  key: Scalars['ID']['output'];
+  name: Scalars['String']['output'];
+};
+
+/**
+ * What a guest of an organization is let in to: one key across all of its services.
+ *
+ * lok names it and grants it; what is in it, each service of the organization
+ * holds itself (``arkitekt_service.collaborations``), under a row with the same
+ * ``key``, made the first time something is put in there. lok never learns what
+ * is in it: a guest's token lists the keys (``collabs``), and each service shows
+ * what it put in them.
+ */
+export type CollaborationFilter = {
+  AND?: InputMaybe<CollaborationFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<CollaborationFilter>;
+  OR?: InputMaybe<CollaborationFilter>;
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only these collaborations, by their key. */
+  keys?: InputMaybe<Array<Scalars['ID']['input']>>;
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
 /** A communication channel through which a user can be notified (e.g. a push token). */
 export type ComChannel = {
   __typename?: 'ComChannel';
@@ -210,20 +342,20 @@ export type ComChannelOrdering =
   { id: Ordering; name?: never; }
   |  { id?: never; name: Ordering; };
 
-/** A Communication */
-export type Communication = {
-  __typename?: 'Communication';
-  channel: Scalars['ID']['output'];
-};
-
 export type Context = {
   __typename?: 'Context';
+  /** The brand chroma (0–1) in effect: the member's own choice for the organization, else the organization's default. Null when neither is set. */
+  brandChroma?: Maybe<Scalars['Float']['output']>;
+  /** The brand hue (0–360) in effect: the member's own choice for the organization, else the organization's default. Null when neither is set. */
+  brandHue?: Maybe<Scalars['Float']['output']>;
   /** Are we acting in the active organization of the user? */
   fitsActiveOrganization: Scalars['Boolean']['output'];
   /** The hub this client was approved into (for an app client) or is the identity of (for a hub client). Null for clients bound to no hub, e.g. plain OIDC relying parties. Apps can pass its id back as `?hub=` on a later configure link to preselect it. */
   hub?: Maybe<Hub>;
   /** Is the user a member of this organization? False for an organization that does not exist, so it says nothing about other tenants. */
   memberOf: Scalars['Boolean']['output'];
+  /** The user's membership in the organization, or null when they are not a member of it. */
+  membership?: Maybe<Membership>;
   /** The organization that is associated with this app */
   organization: Organization;
   /** The roles that the user has in the organization */
@@ -239,6 +371,28 @@ export type ContextMemberOfArgs = {
   organization: Scalars['ID']['input'];
 };
 
+/** A bug report from inside a client. Which client, release and organization it belongs to is read from the token, not from here. */
+export type CreateBugReportInput = {
+  appVersion?: InputMaybe<Scalars['String']['input']>;
+  /** What happened, in the reporter's words. */
+  description: Scalars['String']['input'];
+  /** What the client recorded. At most 512 KB as JSON. */
+  diagnostics?: InputMaybe<Scalars['JSON']['input']>;
+  expected?: InputMaybe<Scalars['String']['input']>;
+  platform?: InputMaybe<Scalars['String']['input']>;
+  /** The page the reporter was on. */
+  route?: InputMaybe<Scalars['String']['input']>;
+  /** A data URL (JPEG, PNG or WebP) of at most 1 MB. */
+  screenshot?: InputMaybe<Scalars['String']['input']>;
+  /** A short name; the first line of the description when omitted. */
+  title?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type CreateCollaborationInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+};
+
 export type CreateGroupProfileInput = {
   avatar: Scalars['ID']['input'];
   group: Scalars['ID']['input'];
@@ -246,9 +400,9 @@ export type CreateGroupProfileInput = {
 };
 
 export type CreateInviteInput = {
-  /** For a collaboration invite: whether the guests' apps may join the organization's mesh. They then reach only the hubs the granted collaborations run on, nothing else of the mesh. */
+  /** For a collaboration invite: whether the guests' apps may join the organization's mesh. They then reach only the organization's hubs, nothing else of the mesh. */
   allowMesh?: Scalars['Boolean']['input'];
-  /** Grant only these collaborations of the organization's service instances, each with the roles that hold inside it, instead of making the holder a member. */
+  /** Grant only these collaborations of the organization, each with the roles that hold inside it, instead of making the holder a member. */
   collaborations?: InputMaybe<Array<SharedCollaborationInput>>;
   expiresInDays?: InputMaybe<Scalars['Int']['input']>;
   /** For a collaboration invite: how many people may accept it. Null: anyone with the link until it expires. */
@@ -277,6 +431,8 @@ export type CreateMandateInput = {
   manifest: ManifestInput;
   /** How many live keys may exist under the mandate at once. */
   maxClients?: InputMaybe<Scalars['Int']['input']>;
+  /** Values you choose for the app's setting slots. A slot left out takes the one value of its kind you may use. */
+  settingPicks?: Array<MandateSettingPickInput>;
 };
 
 export type CreateOrganizationInput = {
@@ -306,9 +462,19 @@ export type DeclineMembershipRequestInput = {
   id: Scalars['ID']['input'];
 };
 
+export type DeleteBugReportInput = {
+  id: Scalars['ID']['input'];
+};
+
+export type DeleteCollaborationInput = {
+  id: Scalars['ID']['input'];
+};
+
 /** Device(id, node_id, name, organization) */
 export type Device = {
   __typename?: 'Device';
+  /** How many clients run on this device. */
+  clientCount: Scalars['Int']['output'];
   clients: Array<Client>;
   /** The device groups that belong to this device. */
   deviceGroups: Array<DeviceGroup>;
@@ -342,6 +508,10 @@ export type DeviceFilter = {
   DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
   NOT?: InputMaybe<DeviceFilter>;
   OR?: InputMaybe<DeviceFilter>;
+  /** Only the devices in this device group. */
+  deviceGroup?: InputMaybe<Scalars['ID']['input']>;
+  /** Only the devices with one of these device ids: the ids the other services know a device by (`Device.deviceId`, a token's `client_device` claim), used as they are, never hashed again. */
+  deviceIds?: InputMaybe<Array<Scalars['ID']['input']>>;
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
   search?: InputMaybe<Scalars['String']['input']>;
 };
@@ -381,6 +551,14 @@ export type DeviceGroupOrdering =
 export type DeviceOrdering =
   { id: Ordering; name?: never; }
   |  { id?: never; name: Ordering; };
+
+export type ForwardBugReportInput = {
+  /** False takes the mark back. */
+  forwarded?: Scalars['Boolean']['input'];
+  id: Scalars['ID']['input'];
+  /** The issue the report became, when it is known. */
+  url?: InputMaybe<Scalars['String']['input']>;
+};
 
 export enum Granularity {
   Day = 'DAY',
@@ -458,6 +636,8 @@ export type Hub = {
   meshHost: Scalars['String']['output'];
   /** The name of the hub. This should be a human readable name of the hub. */
   name: Scalars['String']['output'];
+  /** When the hub stops counting as online unless it reports again: its last report plus three reporting intervals. Null if it never reported. A client watching `hubHealth` sets a timer for it instead of polling. */
+  offlineAt?: Maybe<Scalars['DateTime']['output']>;
   /** Whether the hub reported its health within the last three reporting intervals. */
   online: Scalars['Boolean']['output'];
   /** The organization that this hub belongs to. */
@@ -549,7 +729,7 @@ export type Invite = {
   inviteUrl: Scalars['String']['output'];
   /** For a collaboration invite: how many people may accept it. Null: anyone with the link until it expires. */
   maxUses?: Maybe<Scalars['Int']['output']>;
-  /** For a collaboration invite: whether its guests' apps may join the organization's mesh, reaching only the hubs the granted collaborations run on. */
+  /** For a collaboration invite: whether its guests' apps may join the organization's mesh, reaching only its hubs. */
   mesh: Scalars['Boolean']['output'];
   /** Whether anyone with the link can preview the invitation before signing in. */
   public: Scalars['Boolean']['output'];
@@ -585,9 +765,15 @@ export type InviteFilter = {
   DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
   NOT?: InputMaybe<InviteFilter>;
   OR?: InputMaybe<InviteFilter>;
+  /** Only the invites granting this collaboration (its key). */
+  collaboration?: InputMaybe<Scalars['ID']['input']>;
+  /** Only the links that grant collaborations (true), or only the invites to become a member (false). */
+  grantsCollaborations?: InputMaybe<Scalars['Boolean']['input']>;
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
   search?: InputMaybe<Scalars['String']['input']>;
   status?: InputMaybe<Scalars['String']['input']>;
+  /** Only the invites that can still be accepted (true: pending and not expired), or only the others (false). */
+  valid?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 export type InviteOrdering =
@@ -680,6 +866,8 @@ export type Mandate = {
   children: Array<Mandate>;
   /** Who may use the mandate. */
   claimant: MandateClaimant;
+  /** How many clients are logged in with the key. */
+  clientCount: Scalars['Int']['output'];
   /** The clients logged in with the key, one per device. */
   clients: Array<Client>;
   createdAt: Scalars['DateTime']['output'];
@@ -761,9 +949,19 @@ export type MandateFilter = {
   DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
   NOT?: InputMaybe<MandateFilter>;
   OR?: InputMaybe<MandateFilter>;
+  /** Only the agent mandates this app (by identifier) may issue keys under. */
+  agentIdentifier?: InputMaybe<Scalars['AppIdentifier']['input']>;
+  /** Only the mandates whose clients may (true) or may not (false) ask for a mesh key. */
+  allowMesh?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Only the mandates this claimant may use: KEY (keyed) or AGENT (an agent app issues keys under it). */
+  claimant?: InputMaybe<MandateClaimant>;
+  /** Only the mandates issued under a parent agent mandate (true), or only the top-level ones (false). */
+  hasParent?: InputMaybe<Scalars['Boolean']['input']>;
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
   live?: InputMaybe<Scalars['Boolean']['input']>;
   search?: InputMaybe<Scalars['String']['input']>;
+  /** Only the mandates admitting this app (by identifier, exact). */
+  subjectIdentifier?: InputMaybe<Scalars['AppIdentifier']['input']>;
 };
 
 export type MandateOrdering =
@@ -805,6 +1003,31 @@ export enum MandateRevocation {
   Superseded = 'SUPERSEDED'
 }
 
+/** A setting slot of an app you would mandate, and what Lok binds it to for you. */
+export type MandateSetting = {
+  __typename?: 'MandateSetting';
+  /** Several values fit, so none is bound unless you pick one. */
+  ambiguous: Scalars['Boolean']['output'];
+  /** Required and unbound: createMandate is refused unless you pick a value. */
+  blocks: Scalars['Boolean']['output'];
+  /** The values of its kind you may use: pick one with createMandate's settingPicks. */
+  candidates: Array<SettingValuePreview>;
+  description?: Maybe<Scalars['String']['output']>;
+  key: Scalars['String']['output'];
+  kind?: Maybe<Scalars['String']['output']>;
+  /** The value the app will read as you. Null: none fits, or several do. */
+  picked?: Maybe<SettingValuePreview>;
+  required: Scalars['Boolean']['output'];
+  secret: Scalars['Boolean']['output'];
+};
+
+/** A value you choose for one of the app's setting slots. */
+export type MandateSettingPickInput = {
+  key: Scalars['String']['input'];
+  /** One of the slot's candidates (mandateSettings). */
+  value: Scalars['ID']['input'];
+};
+
 export type ManifestInput = {
   authors?: Array<Scalars['String']['input']>;
   description?: InputMaybe<Scalars['String']['input']>;
@@ -820,6 +1043,7 @@ export type ManifestInput = {
   repoUrl?: InputMaybe<Scalars['String']['input']>;
   requirements?: Array<RequirementInput>;
   scopes?: Array<Scalars['String']['input']>;
+  settings?: Array<SettingInput>;
   title?: InputMaybe<Scalars['String']['input']>;
   version: Scalars['String']['input'];
 };
@@ -862,6 +1086,8 @@ export type Membership = {
   brandChroma?: Maybe<Scalars['Float']['output']>;
   /** The member's personal brand hue (0–360) for this organization, if set. Null means they have not overridden the organization's default — fall back to `organization.brandHue`. */
   brandHue?: Maybe<Scalars['Float']['output']>;
+  /** When the user became a member. Null for an old membership whose invite or request did not tell. */
+  createdAt?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['ID']['output'];
   organization: Organization;
   /** The roles that the user has in the organization */
@@ -881,18 +1107,34 @@ export type MembershipRolesArgs = {
   pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
+/** Numeric/aggregatable fields of Membership */
+export enum MembershipField {
+  CreatedAt = 'CREATED_AT'
+}
+
 /** __doc__ */
 export type MembershipFilter = {
   AND?: InputMaybe<MembershipFilter>;
   DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
   NOT?: InputMaybe<MembershipFilter>;
   OR?: InputMaybe<MembershipFilter>;
+  /** Only the memberships made at or after this time. A membership whose creation time is unknown (older than the record) never matches. */
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  /** Only the memberships made before this time. A membership whose creation time is unknown never matches. */
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
   ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Only the organization's admins (true) or only the others (false). */
+  isAdmin?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Only the memberships holding this role. */
+  role?: InputMaybe<Scalars['ID']['input']>;
   search?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MembershipOrdering =
-  { id: Ordering; };
+  { createdAt: Ordering; id?: never; username?: never; }
+  |  { createdAt?: never; id: Ordering; username?: never; }
+  |  /** By the member's username. */
+  { createdAt?: never; id?: never; username: Ordering; };
 
 /** A request of a user who is not a member of an organization to become one. */
 export type MembershipRequest = {
@@ -903,10 +1145,100 @@ export type MembershipRequest = {
   reason?: Maybe<Scalars['String']['output']>;
   resolvedBy?: Maybe<User>;
   respondedAt?: Maybe<Scalars['DateTime']['output']>;
+  /** `pending`, `approved` or `declined` (filter with `MembershipRequestStatus`). */
   status: Scalars['String']['output'];
   /** The user who asks to join. Not a member yet, so they are visible here and nowhere else. */
   user: User;
 };
+
+/** A membership request into the active organization was made or answered. Exactly one field is set. */
+export type MembershipRequestEvent = {
+  __typename?: 'MembershipRequestEvent';
+  /** A new request. */
+  create?: Maybe<MembershipRequest>;
+  /** A request that was answered. */
+  update?: Maybe<MembershipRequest>;
+};
+
+/** __doc__ */
+export type MembershipRequestFilter = {
+  AND?: InputMaybe<MembershipRequestFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<MembershipRequestFilter>;
+  OR?: InputMaybe<MembershipRequestFilter>;
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Matches the requester's username or their reason. */
+  search?: InputMaybe<Scalars['String']['input']>;
+  /** Only the requests in one of these states. */
+  status?: InputMaybe<Array<MembershipRequestStatus>>;
+};
+
+export type MembershipRequestOrdering =
+  { createdAt: Ordering; id?: never; respondedAt?: never; }
+  |  { createdAt?: never; id: Ordering; respondedAt?: never; }
+  |  { createdAt?: never; id?: never; respondedAt: Ordering; };
+
+/** Where a membership request stands. */
+export enum MembershipRequestStatus {
+  Approved = 'APPROVED',
+  Declined = 'DECLINED',
+  Pending = 'PENDING'
+}
+
+export type MembershipStats = {
+  __typename?: 'MembershipStats';
+  /** Average */
+  avg?: Maybe<Scalars['Float']['output']>;
+  /** Total number of items in the selection */
+  count: Scalars['Int']['output'];
+  /** Number of distinct values for the field */
+  distinctCount: Scalars['Int']['output'];
+  /** Maximum */
+  max?: Maybe<Scalars['Float']['output']>;
+  /** Minimum */
+  min?: Maybe<Scalars['Float']['output']>;
+  /** Time-bucketed stats over a datetime field. */
+  series: Array<TimeBucket>;
+  /** Sum */
+  sum?: Maybe<Scalars['Float']['output']>;
+};
+
+
+export type MembershipStatsAvgArgs = {
+  field: MembershipField;
+};
+
+
+export type MembershipStatsDistinctCountArgs = {
+  field: MembershipField;
+};
+
+
+export type MembershipStatsMaxArgs = {
+  field: MembershipField;
+};
+
+
+export type MembershipStatsMinArgs = {
+  field: MembershipField;
+};
+
+
+export type MembershipStatsSeriesArgs = {
+  by: Granularity;
+  field: MembershipField;
+  timestampField: MembershipTimestampField;
+};
+
+
+export type MembershipStatsSumArgs = {
+  field: MembershipField;
+};
+
+/** Datetime fields of Membership for bucketing */
+export enum MembershipTimestampField {
+  CreatedAt = 'CREATED_AT'
+}
 
 export type Mutation = {
   __typename?: 'Mutation';
@@ -915,6 +1247,8 @@ export type Mutation = {
   addUserToOrganization: Membership;
   approveMembershipRequest: Membership;
   cancelInvite: Invite;
+  createBugReport: BugReport;
+  createCollaboration: Collaboration;
   createGroupProfile: GroupProfile;
   createInvite: Invite;
   createMandate: Mandate;
@@ -923,6 +1257,10 @@ export type Mutation = {
   createServiceInstance: ServiceInstance;
   declineInvite: Invite;
   declineMembershipRequest: MembershipRequest;
+  deleteBugReport: Scalars['ID']['output'];
+  /** Delete a collaboration, and every grant of it. */
+  deleteCollaboration: Scalars['ID']['output'];
+  forwardBugReport: BugReport;
   issueChildMandateKey: IssuedMandateKey;
   issueMandateKey: IssuedMandateKey;
   notifyUser: Scalars['Boolean']['output'];
@@ -930,7 +1268,10 @@ export type Mutation = {
   render: Scalars['Fakt']['output'];
   requestMediaUpload: PresignedPostCredentials;
   requestMembership: Scalars['Boolean']['output'];
+  resolveBugReport: BugReport;
   revokeMandate: Mandate;
+  unresolveBugReport: BugReport;
+  updateCollaboration: Collaboration;
   updateDevice: Device;
   updateGroupProfile: GroupProfile;
   updateMembershipColors: Membership;
@@ -962,6 +1303,16 @@ export type MutationApproveMembershipRequestArgs = {
 
 export type MutationCancelInviteArgs = {
   input: CancelInviteInput;
+};
+
+
+export type MutationCreateBugReportArgs = {
+  input: CreateBugReportInput;
+};
+
+
+export type MutationCreateCollaborationArgs = {
+  input: CreateCollaborationInput;
 };
 
 
@@ -1005,6 +1356,21 @@ export type MutationDeclineMembershipRequestArgs = {
 };
 
 
+export type MutationDeleteBugReportArgs = {
+  input: DeleteBugReportInput;
+};
+
+
+export type MutationDeleteCollaborationArgs = {
+  input: DeleteCollaborationInput;
+};
+
+
+export type MutationForwardBugReportArgs = {
+  input: ForwardBugReportInput;
+};
+
+
 export type MutationIssueChildMandateKeyArgs = {
   input: IssueChildMandateKeyInput;
 };
@@ -1040,8 +1406,23 @@ export type MutationRequestMembershipArgs = {
 };
 
 
+export type MutationResolveBugReportArgs = {
+  input: ResolveBugReportInput;
+};
+
+
 export type MutationRevokeMandateArgs = {
   input: RevokeMandateInput;
+};
+
+
+export type MutationUnresolveBugReportArgs = {
+  input: UnresolveBugReportInput;
+};
+
+
+export type MutationUpdateCollaborationArgs = {
+  input: UpdateCollaborationInput;
 };
 
 
@@ -1120,7 +1501,7 @@ export type Organization = {
   /** The roles that are available in the organization */
   roles: Array<Role>;
   slug: Scalars['String']['output'];
-  /** The users that are part of the organization */
+  /** The users that are part of the organization. Only yourself for a guest who was only granted some collaborations. */
   users: Array<User>;
 };
 
@@ -1137,6 +1518,14 @@ export type OrganizationActiveUsersArgs = {
 export type OrganizationInvitesArgs = {
   filters?: InputMaybe<InviteFilter>;
   ordering?: Array<InviteOrdering>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+/** An Organization is a group of users that can work together on a project. */
+export type OrganizationMembershipRequestsArgs = {
+  filters?: InputMaybe<MembershipRequestFilter>;
+  ordering?: Array<MembershipRequestOrdering>;
   pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
@@ -1236,10 +1625,18 @@ export type Query = {
   _service: _Service;
   app: App;
   apps: Array<App>;
+  bugReport: BugReport;
+  /** Bugs people reported from inside a client. Every report of the organization for its admins, your own otherwise. Filter by client, release or app. */
+  bugReports: Array<BugReport>;
   client: Client;
   clients: Array<Client>;
+  /** The clients of the organization other services know by these ids (a token's `client_id` claim), in one query. */
+  clientsByClientId: Array<ClientByClientId>;
+  collaboration: Collaboration;
+  /** The active organization's collaborations (a guest: theirs). */
+  collaborations: Array<Collaboration>;
   device: Device;
-  /** Look a device up by its raw device id, as reported by the client. Device ids are stored as a per-organization hash, so the raw id is hashed with the caller's organization before lookup. */
+  /** Look a device up by its device id: the id the other services know it by (`Device.deviceId`, a token's `client_device` claim, rekuest's `Agent.device.deviceId`). The raw id a client reports about itself is accepted too. */
   deviceByDeviceId: Device;
   deviceGroup: DeviceGroup;
   deviceGroups: Array<DeviceGroup>;
@@ -1254,9 +1651,15 @@ export type Query = {
   layer: Layer;
   layers: Array<Layer>;
   mandate: Mandate;
+  /** Before createMandate: each setting slot of the manifest and the value the app would read as you. */
+  mandateSettings: Array<MandateSetting>;
   /** Mandates you granted, your app issued, or (as an agent app) you may issue under or did. Org admins see all. */
   mandates: Array<Mandate>;
   me: User;
+  /** Requests of non-members to join the active organization. Only its owner and admins see any. */
+  membershipRequests: Array<MembershipRequest>;
+  /** Counts over the memberships of the active organization, e.g. per role with `filters: { role }`. */
+  membershipStats: MembershipStats;
   message: SystemMessage;
   myActiveMessages: Array<SystemMessage>;
   myManagedClients: Array<Client>;
@@ -1295,6 +1698,18 @@ export type QueryAppsArgs = {
 };
 
 
+export type QueryBugReportArgs = {
+  id: Scalars['ID']['input'];
+};
+
+
+export type QueryBugReportsArgs = {
+  filters?: InputMaybe<BugReportFilter>;
+  ordering?: Array<BugReportOrdering>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
 export type QueryClientArgs = {
   clientId?: InputMaybe<Scalars['ID']['input']>;
   id?: InputMaybe<Scalars['ID']['input']>;
@@ -1304,6 +1719,23 @@ export type QueryClientArgs = {
 export type QueryClientsArgs = {
   filters?: InputMaybe<ClientFilter>;
   ordering?: Array<ClientOrdering>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryClientsByClientIdArgs = {
+  clientIds: Array<Scalars['ID']['input']>;
+};
+
+
+export type QueryCollaborationArgs = {
+  id?: InputMaybe<Scalars['ID']['input']>;
+  key?: InputMaybe<Scalars['ID']['input']>;
+};
+
+
+export type QueryCollaborationsArgs = {
+  filters?: InputMaybe<CollaborationFilter>;
   pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
@@ -1385,10 +1817,27 @@ export type QueryMandateArgs = {
 };
 
 
+export type QueryMandateSettingsArgs = {
+  manifest: ManifestInput;
+};
+
+
 export type QueryMandatesArgs = {
   filters?: InputMaybe<MandateFilter>;
   ordering?: Array<MandateOrdering>;
   pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryMembershipRequestsArgs = {
+  filters?: InputMaybe<MembershipRequestFilter>;
+  ordering?: Array<MembershipRequestOrdering>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryMembershipStatsArgs = {
+  filters?: InputMaybe<MembershipFilter>;
 };
 
 
@@ -1423,7 +1872,9 @@ export type QueryReleaseArgs = {
 
 
 export type QueryReleasesArgs = {
+  filters?: InputMaybe<ReleaseFilter>;
   ordering?: Array<ReleaseOrdering>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
 
@@ -1500,6 +1951,8 @@ export type Release = {
   __typename?: 'Release';
   /** The app that this release belongs to. */
   app: App;
+  /** How many clients run the release. */
+  clientCount: Scalars['Int']['output'];
   /** The clients of the release */
   clients: Array<Client>;
   id: Scalars['ID']['output'];
@@ -1521,6 +1974,19 @@ export type ReleaseClientsArgs = {
   filters?: InputMaybe<ClientFilter>;
   ordering?: Array<ClientOrdering>;
   pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+/** Release(id, app, version, is_latest, is_dev, name, logo, scopes, requirements) */
+export type ReleaseFilter = {
+  AND?: InputMaybe<ReleaseFilter>;
+  DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
+  NOT?: InputMaybe<ReleaseFilter>;
+  OR?: InputMaybe<ReleaseFilter>;
+  /** Only the releases of these apps. */
+  apps?: InputMaybe<Array<Scalars['ID']['input']>>;
+  ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+  /** Releases whose version, name or app name or identifier contain this (any case). */
+  search?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type ReleaseOrdering =
@@ -1551,6 +2017,7 @@ export type RequirementInput = {
   key: Scalars['String']['input'];
   optional?: Scalars['Boolean']['input'];
   service: Scalars['String']['input'];
+  version?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** A requirement as a mandate pins it. */
@@ -1558,6 +2025,11 @@ export type RequirementPin = {
   __typename?: 'RequirementPin';
   key: Scalars['String']['output'];
   service: Scalars['String']['output'];
+};
+
+export type ResolveBugReportInput = {
+  id: Scalars['ID']['input'];
+  note?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type RevokeMandateInput = {
@@ -1570,6 +2042,10 @@ export type Role = {
   description: Scalars['String']['output'];
   id: Scalars['ID']['output'];
   identifier: Scalars['String']['output'];
+  /** The role lets a member do everything in the service declaring it. Lok gives it to the organization's owner and admins. */
+  isAdminRole: Scalars['Boolean']['output'];
+  /** Every full member holds the role, unless an admin took it away. */
+  isDefaultRole: Scalars['Boolean']['output'];
   organization: Organization;
 };
 
@@ -1763,7 +2239,7 @@ export type ServiceReleaseInstancesArgs = {
   pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
-/** ServiceRelease(id, service, version) */
+/** ServiceRelease(id, service, version, settings) */
 export type ServiceReleaseFilter = {
   AND?: InputMaybe<ServiceReleaseFilter>;
   DISTINCT?: InputMaybe<Scalars['Boolean']['input']>;
@@ -1776,22 +2252,40 @@ export type ServiceReleaseFilter = {
 export type ServiceReleaseOrdering =
   { id: Ordering; };
 
-/** One collaboration a collaboration invite grants: a collaboration of a service instance, with the roles that hold inside it. */
+/** A setting slot the app declares (an API key, a license). */
+export type SettingInput = {
+  default?: InputMaybe<Scalars['String']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  key: Scalars['String']['input'];
+  kind?: InputMaybe<Scalars['String']['input']>;
+  optional?: Scalars['Boolean']['input'];
+  secret?: Scalars['Boolean']['input'];
+};
+
+/** A setting value, as far as you may see it: never a secret's text. */
+export type SettingValuePreview = {
+  __typename?: 'SettingValuePreview';
+  id: Scalars['ID']['output'];
+  /** A secret value's last characters. */
+  last4?: Maybe<Scalars['String']['output']>;
+  name: Scalars['String']['output'];
+  /** The organization's value, not your own. */
+  organizationValue: Scalars['Boolean']['output'];
+  secret: Scalars['Boolean']['output'];
+};
+
+/** One collaboration a collaboration invite grants, by its key, with the roles that hold inside it. */
 export type SharedCollaboration = {
   __typename?: 'SharedCollaboration';
-  /** The collaboration's id in that service. */
-  collaboration: Scalars['String']['output'];
-  /** The service instance the collaboration lives in. */
-  instance: Scalars['ID']['output'];
+  /** The collaboration's key: what every service of the organization names it by. */
+  collaboration: Scalars['ID']['output'];
   /** Identifiers of the organization's roles that hold inside the collaboration. Empty: view only. */
   roles: Array<Scalars['String']['output']>;
 };
 
 export type SharedCollaborationInput = {
-  /** The collaboration's id in that service. */
-  collaboration: Scalars['String']['input'];
-  /** The service instance the collaboration lives in (on a hub of the organization). */
-  instance: Scalars['ID']['input'];
+  /** The collaboration's key (`createCollaboration`): one across all of the organization's services. */
+  collaboration: Scalars['ID']['input'];
   /** Identifiers of the organization's roles that hold for the guest inside the collaboration. Empty: view only. */
   roles?: Array<Scalars['String']['input']>;
 };
@@ -1818,12 +2312,14 @@ export type StrFilterLookup = {
 
 export type Subscription = {
   __typename?: 'Subscription';
-  communications: Communication;
+  hubHealth: Hub;
+  membershipRequests: MembershipRequestEvent;
+  myMessages: SystemMessageEvent;
 };
 
 
-export type SubscriptionCommunicationsArgs = {
-  channels: Array<Scalars['ID']['input']>;
+export type SubscriptionHubHealthArgs = {
+  hub?: InputMaybe<Scalars['ID']['input']>;
 };
 
 /**
@@ -1845,6 +2341,17 @@ export type SystemMessage = {
   user: User;
 };
 
+/** A change to one of the caller's system messages. Exactly one field is set. */
+export type SystemMessageEvent = {
+  __typename?: 'SystemMessageEvent';
+  /** A message the caller just got. */
+  create?: Maybe<SystemMessage>;
+  /** The id of a message of the caller that was deleted. */
+  delete?: Maybe<Scalars['ID']['output']>;
+  /** A message of the caller that changed (e.g. was acknowledged). */
+  update?: Maybe<SystemMessage>;
+};
+
 export type TimeBucket = {
   __typename?: 'TimeBucket';
   avg?: Maybe<Scalars['Float']['output']>;
@@ -1854,6 +2361,16 @@ export type TimeBucket = {
   min?: Maybe<Scalars['Float']['output']>;
   sum?: Maybe<Scalars['Float']['output']>;
   ts: Scalars['DateTime']['output'];
+};
+
+export type UnresolveBugReportInput = {
+  id: Scalars['ID']['input'];
+};
+
+export type UpdateCollaborationInput = {
+  description?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['ID']['input'];
+  name?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type UpdateDeviceInput = {
@@ -2184,6 +2701,13 @@ export type IssueChildMandateKeyMutationVariables = Exact<{
 
 
 export type IssueChildMandateKeyMutation = { __typename?: 'Mutation', issueChildMandateKey: { __typename?: 'IssuedMandateKey', key: string, mandate: { __typename?: 'Mandate', id: string } } };
+
+export type UpdateMembershipColorsMutationVariables = Exact<{
+  input: UpdateMembershipColorsInput;
+}>;
+
+
+export type UpdateMembershipColorsMutation = { __typename?: 'Mutation', updateMembershipColors: { __typename?: 'Membership', id: string, brandHue?: number | null, brandChroma?: number | null, organization: { __typename?: 'Organization', id: string } } };
 
 export type CreateUserProfileMutationVariables = Exact<{
   input: CreateProfileInput;
@@ -3101,6 +3625,39 @@ export function useIssueChildMandateKeyMutation(baseOptions?: ApolloReactHooks.M
 export type IssueChildMandateKeyMutationHookResult = ReturnType<typeof useIssueChildMandateKeyMutation>;
 export type IssueChildMandateKeyMutationResult = Apollo.MutationResult<IssueChildMandateKeyMutation>;
 export type IssueChildMandateKeyMutationOptions = Apollo.BaseMutationOptions<IssueChildMandateKeyMutation, IssueChildMandateKeyMutationVariables>;
+export const UpdateMembershipColorsDocument = gql`
+    mutation UpdateMembershipColors($input: UpdateMembershipColorsInput!) {
+  updateMembershipColors(input: $input) {
+    ...BrandMembership
+  }
+}
+    ${BrandMembershipFragmentDoc}`;
+export type UpdateMembershipColorsMutationFn = Apollo.MutationFunction<UpdateMembershipColorsMutation, UpdateMembershipColorsMutationVariables>;
+
+/**
+ * __useUpdateMembershipColorsMutation__
+ *
+ * To run a mutation, you first call `useUpdateMembershipColorsMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateMembershipColorsMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateMembershipColorsMutation, { data, loading, error }] = useUpdateMembershipColorsMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateMembershipColorsMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<UpdateMembershipColorsMutation, UpdateMembershipColorsMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<UpdateMembershipColorsMutation, UpdateMembershipColorsMutationVariables>(UpdateMembershipColorsDocument, options);
+      }
+export type UpdateMembershipColorsMutationHookResult = ReturnType<typeof useUpdateMembershipColorsMutation>;
+export type UpdateMembershipColorsMutationResult = Apollo.MutationResult<UpdateMembershipColorsMutation>;
+export type UpdateMembershipColorsMutationOptions = Apollo.BaseMutationOptions<UpdateMembershipColorsMutation, UpdateMembershipColorsMutationVariables>;
 export const CreateUserProfileDocument = gql`
     mutation CreateUserProfile($input: CreateProfileInput!) {
   createProfile(input: $input) {

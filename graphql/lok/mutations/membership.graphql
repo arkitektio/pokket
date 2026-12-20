@@ -1,0 +1,6 @@
+# Your own colour in the organization you act in; nulls hand it back to the organization's.
+mutation UpdateMembershipColors($input: UpdateMembershipColorsInput!) {
+  updateMembershipColors(input: $input) {
+    ...BrandMembership
+  }
+}

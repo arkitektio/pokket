@@ -1,3 +1,4 @@
+import { BrandColor } from '@/components/settings/BrandColor';
 import { ReorderModules } from '@/components/modules/ReorderModules';
 import { ModuleHome } from '@/components/navigation/ModuleHome';
 import { Card, CardContent } from '@/components/ui/card';
@@ -270,6 +271,10 @@ export default function SettingsScreen() {
         <View className="gap-2">
           <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Home</Text>
           <SortModulesRow />
+        </View>
+        <View className="gap-2">
+          <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Colour</Text>
+          <BrandColor />
         </View>
         <View className="gap-2">
           <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Notifications</Text>
