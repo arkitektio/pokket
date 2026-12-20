@@ -66,6 +66,8 @@ type BlokRendererProps = {
   readExecutor?: BlokReadExecutor;
   /** Answers the open ask of `task` (`task.answer(values)`). */
   answerTask?: (values: Record<string, unknown>) => unknown;
+  /** Starts the run an assign blok prepares (`assign.start()`). */
+  startRun?: () => unknown;
   /** Where `persist` components keep their state by id; none: they keep nothing. */
   componentState?: BlokComponentStateStore | null;
   /** Mounted inside the runtime: what syncs agent state into it. */
@@ -106,6 +108,7 @@ export default function BlokRenderer({
   subscriptions = NO_SUBSCRIPTIONS,
   readExecutor,
   answerTask,
+  startRun,
   componentState = null,
   children,
   chrome = 'default',
@@ -158,6 +161,7 @@ export default function BlokRenderer({
       statuses: unboundDependencies?.length ? {...statuses, ...unboundDependencyStatuses(unboundDependencies)} : statuses,
       travelAt,
       answerTask,
+      startRun,
     }),
   );
 
@@ -179,6 +183,10 @@ export default function BlokRenderer({
   React.useEffect(() => {
     runtimeStore.getState().setAnswerTask(answerTask);
   }, [answerTask, runtimeStore]);
+
+  React.useEffect(() => {
+    runtimeStore.getState().setStartRun(startRun);
+  }, [startRun, runtimeStore]);
 
   React.useEffect(() => {
     if (keptLocals) runtimeStore.getState().setKeptLocals(keptLocals);

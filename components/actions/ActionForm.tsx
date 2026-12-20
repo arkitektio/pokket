@@ -13,6 +13,11 @@ import * as React from 'react';
 import { FormProvider } from 'react-hook-form';
 import { ActivityIndicator, View } from 'react-native';
 
+const StartRunContext = React.createContext<(() => void) | null>(null);
+
+/** Submits the form around it, as its own button does: what an assign blok's `assign.start()` calls. */
+export const useStartRun = () => React.useContext(StartRunContext);
+
 /**
  * An action's arguments and the button that sends them: the body of
  * orkestrator's `ActionAssignForm`. `start` is what the form begins with, in
@@ -31,6 +36,8 @@ export function ActionForm({
   children,
   docked,
   bound,
+  placed,
+  header,
   onSubmit,
 }: {
   ports: readonly FormPort[];
@@ -48,6 +55,10 @@ export function ActionForm({
   docked?: string;
   /** The implementation it runs on, and its agent, for fields that read their state. */
   bound?: PortBinding;
+  /** Ports `header` draws itself (an assign blok's `<args />`). */
+  placed?: ReadonlySet<string>;
+  /** Drawn first, inside the form: an assign blok. It may start the run through `useStartRun`. */
+  header?: React.ReactNode;
   onSubmit: (args: Record<string, unknown>) => void | Promise<void>;
 }) {
   const colors = useThemeColors();
@@ -61,7 +72,9 @@ export function ActionForm({
   return (
     <FormProvider {...state.form}>
       <View className="gap-3">
-        <PortForm state={state} ports={ports} groups={groups} hidden={hidden} bound={bound} />
+        <StartRunContext.Provider value={send}>
+          <PortForm state={state} ports={ports} groups={groups} hidden={hidden} bound={bound} placed={placed} header={header} />
+        </StartRunContext.Provider>
         {children}
         {blocking.length ? (
           <Text className="text-sm text-destructive">

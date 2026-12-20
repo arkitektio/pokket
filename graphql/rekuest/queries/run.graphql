@@ -22,3 +22,14 @@ query PastTasks($filter: TaskFilter, $ordering: [TaskOrder!], $pagination: Offse
     ...PastTask
   }
 }
+
+# An action's own bloks for starting a run of it (phase ASSIGN): shown with
+# the form, before there is a task.
+query ActionAssignBloks($id: ID!) {
+  action(id: $id) {
+    id
+    assignBloks {
+      ...ActionBlok
+    }
+  }
+}

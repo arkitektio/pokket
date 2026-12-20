@@ -6,7 +6,9 @@ import { showDetail } from '@/lib/navigation';
 import { prefill } from '@/lib/ports/prefill';
 import type { FormPort } from '@/lib/ports/types';
 import { notEmpty } from '@/lib/ports/kinds';
-import { useActionImplementationsQuery, type AssignActionFragment } from '@/lib/rekuest/api/graphql';
+import { AssignBlok } from '@/components/actions/AssignBlok';
+import { useActionAssignBloksQuery, useActionImplementationsQuery, type AssignActionFragment } from '@/lib/rekuest/api/graphql';
+import { argsPlaced } from '@/lib/rekuest/run/assignBloks';
 import { portLabel } from '@/lib/ports/presentation';
 import { Text } from '@/components/ui/text';
 import { objectArgs, type parseOn } from '@/lib/rekuest/assign/runOrAsk';
@@ -60,6 +62,22 @@ export function AssignForm({
   // Which agents can take what is picked, when the run is left to the server to place.
   const { data: providing } = useActionImplementationsQuery({ variables: { hash: action.hash }, skip: !!target, fetchPolicy: 'cache-first' });
   const [fit, setFit] = React.useState<FitDecision>({});
+  // The action's own interface for starting a run, if it has one: a panel first, as orkestrator shows it.
+  const { data: assignBloks } = useActionAssignBloksQuery({ variables: { id: action.id }, fetchPolicy: 'cache-and-network' });
+  const assignBlok = React.useMemo(() => {
+    const bloks = assignBloks?.action.assignBloks ?? [];
+    return bloks.find((blok) => String(blok.context) === 'PANEL') ?? bloks[0];
+  }, [assignBloks]);
+  const placed = React.useMemo(
+    () =>
+      assignBlok
+        ? argsPlaced(
+            assignBlok.blok.componentTree,
+            ports.map((port) => port.key).filter((key) => !hidden.includes(key)),
+          )
+        : undefined,
+    [assignBlok, ports, hidden],
+  );
   const fitPort = fit.refused ? ports.find((port) => port.key === fit.refused?.port) : undefined;
   const refusedText = fit.refused
     ? `No agent that runs this can take this ${fitPort ? portLabel(fitPort).toLowerCase() : fit.refused.port}${fit.refused.source ? ` (${fit.refused.source})` : ''}.`
@@ -118,6 +136,17 @@ export function AssignForm({
       onSubmit={submit}
       docked={docked ? (when.kind === 'later' ? 'Plan' : 'Assign') : undefined}
       bound={target ? { implementation: target.id, agent: target.agent.id } : undefined}
+      placed={placed}
+      header={
+        assignBlok ? (
+          <AssignBlok
+            actionBlok={assignBlok}
+            ports={ports}
+            given={hidden}
+            self={target?.agent.id ? { id: target.agent.id, name: target.agent.name } : null}
+          />
+        ) : undefined
+      }
     >
       {implementation ? null : <RunOnRow hash={action.hash} chosen={chosen} onChange={setChosen} />}
       {target ? null : <FitGuard ports={ports} implementations={providing?.implementations} onDecision={setFit} />}

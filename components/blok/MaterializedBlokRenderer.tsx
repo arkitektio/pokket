@@ -353,6 +353,19 @@ const TaskRecordSync = ({task}: {task: BlokTaskRecord}) => {
   return null;
 };
 
+/** The arguments as they are being filled in, written to `args` as they change. */
+const ArgsSync = ({args}: {args: Record<string, unknown>}) => {
+  const store = useBlokRuntimeStoreApi();
+  const written = React.useRef<string>('');
+  React.useEffect(() => {
+    const key = JSON.stringify(args);
+    if (written.current === key) return;
+    written.current = key;
+    store.getState().setRuntimeValue('args', args);
+  }, [store, args]);
+  return null;
+};
+
 /**
  * The past cannot be acted on: while the blok shows a moment from it, its
  * agent calls are dropped before they start, with one notice that says why.
@@ -407,6 +420,10 @@ type MaterializedBlokRendererProps = {
   task?: BlokTaskRecord | null;
   /** Answers the open ask of `task`: what `task.answer(values)` calls. */
   onAnswer?: (values: Record<string, unknown>) => unknown;
+  /** An assign blok: starts the run it prepares (`assign.start()`). */
+  onStart?: () => unknown;
+  /** An assign blok: the arguments are being filled in, and `args` follows them. */
+  liveArgs?: boolean;
   /** What else writes into the blok's runtime, rendered inside it. */
   syncs?: React.ReactNode;
 };
@@ -427,6 +444,8 @@ const MaterializedBlokView = ({
   args: givenArgs,
   task,
   onAnswer,
+  onStart,
+  liveArgs,
   syncs,
   shown,
   persistence,
@@ -500,12 +519,14 @@ const MaterializedBlokView = ({
         subscriptions={subscriptions}
         readExecutor={readExecutor}
         answerTask={onAnswer}
+        startRun={onStart}
         componentState={componentState}
         chrome={chrome}
         fill={fill}
       >
         <RuntimeSync agentMappings={materializedBlok.agentMappings} demandedStates={demandedStates} demandedTasks={demandedTasks} />
         {task && <TaskRecordSync task={task} />}
+        {liveArgs && givenArgs ? <ArgsSync args={givenArgs} /> : null}
         {persistence && <BlokPersistSync persistence={persistence} />}
         {syncs}
       </BlokRenderer>
