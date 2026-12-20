@@ -33,7 +33,8 @@ import {
   Worm,
   Zap,
 } from "lucide-react-native";
-import { KindCategory } from "./api/graphql";
+import { EntityGraphRootKind, KindCategory } from "./api/graphql";
+import { entityGraphLink } from "./graph/entityGraph";
 
 /** What a kind's entities are, as people say it (orkestrator's `CATEGORY_LABEL`). */
 export const CATEGORY_LABEL: Record<KindCategory, string> = {
@@ -112,8 +113,7 @@ export const kindIcon = (kind: KindLike): LucideIcon => {
 };
 
 /** Where the graph around an entity is (orkestrator's path, so links line up). */
-export const entityGraphRoute = (id: string, view: "lineage" | "relations" = "relations") =>
-  `/mikro/entitygraph/entity/${id}?view=${view}`;
+export const entityGraphRoute = (id: string, view: "lineage" | "relations" = "relations") => entityGraphLink(EntityGraphRootKind.Entity, id, view);
 
 /** An attribute's value as text: lists joined, objects as written, nothing for empty. */
 export const attributeText = (value: unknown): string | null => {
