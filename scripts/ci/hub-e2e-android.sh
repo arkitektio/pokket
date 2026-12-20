@@ -84,8 +84,15 @@ sleep 15
 alive || finish fail "the app closed at launch, before signing in"
 shot "launched"
 
-# 2. Type the hub's address under "Advanced", and connect.
-tap text 'Advanced' 30 || finish fail "no login screen (no 'Advanced')"
+# The login screen's words: the released app's ("Advanced", "Connect") and
+# this one's ("Change" opens the server sheet, "Sign in to <host>"), since
+# this script runs against both.
+OPEN_ADDRESS='Advanced|Change'
+SIGN_IN='Connect|Sign in to .*'
+ON_LOGIN='Advanced|Connect|Change|Sign in|Sign in to .*|Signing in'
+
+# 2. Type the hub's address (under "Advanced", or in "Change"'s sheet), and sign in.
+tap text "$OPEN_ADDRESS" 30 || finish fail "no login screen (no 'Advanced' or 'Change')"
 sleep 1
 tap class 'android.widget.EditText' || finish fail "no address field"
 adb shell input keycombination 113 29 2>/dev/null || true # ctrl+a
@@ -95,7 +102,7 @@ adb shell input keyevent KEYCODE_BACK # the keyboard
 sleep 1
 shot "address"
 since="$(date +%s)"
-tap text 'Connect' || finish fail "no 'Connect' button"
+tap text "$SIGN_IN" || finish fail "no 'Connect' or 'Sign in to' button"
 
 # 3. The app asks for a code and opens the configure page (a browser, if the
 #    image has one); approve it as the hub's user, then come back to the app.
@@ -106,7 +113,7 @@ launch
 # 4. Signed in: the login screen goes, and the app stays up on Home.
 for _ in $(seq 40); do
   alive || finish fail "the app closed after signing in"
-  if ! center_of text 'Connect' | grep -q . && ! center_of text 'Advanced' | grep -q .; then break; fi
+  if ! center_of text "$ON_LOGIN" | grep -q .; then break; fi
   sleep 2
 done
 shot "signed-in"
@@ -121,5 +128,5 @@ sleep 20
 alive || finish fail "the app closed when relaunched signed in"
 shot "relaunched"
 
-center_of text 'Connect' | grep -q . && finish fail "still on the login screen after approving"
+center_of text "$ON_LOGIN" | grep -q . && finish fail "still on the login screen after approving"
 finish pass "signed in, Home stays up, and a relaunch too"
