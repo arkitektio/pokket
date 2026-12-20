@@ -26,6 +26,12 @@ export const FaktsEndpointSchema = z.object({
   device_authorization_endpoint: z.string().url(),
   /** The OAuth2 token endpoint: device-code poll, then refresh. */
   token_endpoint: z.string().url(),
+  /**
+   * Sign-in by redirect (authorization code with PKCE): the browser comes back
+   * to the app with a code instead of the app polling. Used when present
+   * (`redirect.ts`); a deployment without it keeps the device code.
+   */
+  app_redirect_endpoint: z.string().url().optional().nullable(),
 
   /**
    * The organisation mesh: the ionscale control server this deployment's

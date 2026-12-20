@@ -1,4 +1,5 @@
 import { isApprovedLink } from '@/lib/app/approval';
+import { claimSignedIn, isSignedInLink } from '@/lib/arkitekt/fakts/redirectCallback';
 import { claimCallback } from '@/lib/authflow/inflight';
 import { AUTH_CALLBACK_PATH, parseIncomingLink } from '@/lib/deeplink/incoming';
 import { rememberPendingLink } from '@/lib/deeplink/pending';
@@ -19,10 +20,16 @@ import { isShareLink, rememberPendingShare } from '@/lib/share/pending';
  *
  * The link the approval page leaves by (`lib/app/approval`) only brings the
  * app back to the front: no page, so a sign-in in progress is not cut off.
+ * So does a sign-in by redirect coming back: its code goes to the sign-in
+ * waiting on it (`lib/arkitekt/fakts/redirectCallback`).
  */
 export function redirectSystemPath({ path, initial }: { path: string; initial: boolean }) {
   try {
     if (isApprovedLink(path)) return initial ? '/' : '';
+    if (isSignedInLink(path)) {
+      claimSignedIn(path);
+      return initial ? '/' : '';
+    }
     if (isShareLink(path)) {
       rememberPendingShare();
       return initial ? '/' : '';
