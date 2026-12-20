@@ -52,13 +52,15 @@ type Props<T> = {
   renderItem: (item: T) => React.ReactElement;
   empty: { title: string; description: string };
   what: string;
+  /** Cards side by side: how many to a row. */
+  columns?: number;
 };
 
 /**
  * A mikro list, thirty at a time: the offset paging of the mail list. There
  * is no total, so the list is exhausted when a page comes back short.
  */
-export function PagedList<T extends { id: string }>({ document, field, filters, ordering, renderItem, empty, what }: Props<T>) {
+export function PagedList<T extends { id: string }>({ document, field, filters, ordering, renderItem, empty, what, columns }: Props<T>) {
   const colors = useThemeColors();
   const [refreshing, setRefreshing] = React.useState(false);
   const [exhausted, setExhausted] = React.useState(false);
@@ -109,7 +111,17 @@ export function PagedList<T extends { id: string }>({ document, field, filters, 
     <FlatList
       data={items}
       keyExtractor={(item) => item.id}
-      renderItem={({ item }) => renderItem(item)}
+      renderItem={({ item }) =>
+        columns && columns > 1 ? (
+          // An odd last card keeps its column's width.
+          <View style={{ flex: 1, maxWidth: `${100 / columns}%` }}>{renderItem(item)}</View>
+        ) : (
+          renderItem(item)
+        )
+      }
+      numColumns={columns}
+      columnWrapperStyle={columns && columns > 1 ? { gap: 10, paddingHorizontal: 16 } : undefined}
+      contentContainerStyle={columns && columns > 1 ? { gap: 10, paddingVertical: 12 } : undefined}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       onEndReached={onEndReached}
       onEndReachedThreshold={0.5}

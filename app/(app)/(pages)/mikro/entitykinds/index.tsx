@@ -1,33 +1,39 @@
-import { MikroRow } from '@/components/mikro/MikroRow';
-import { Chips, PagedList } from '@/components/mikro/PagedList';
-import { describeEntityKind } from '@/components/mikro/rows';
+import { CategoryTabs } from '@/components/mikro/knowledge/CategoryTabs';
+import { KindCard } from '@/components/mikro/knowledge/KnowledgeCards';
+import { SearchField } from '@/components/mikro/knowledge/SearchField';
+import { PagedList } from '@/components/mikro/PagedList';
 import { MikroScreen } from '@/components/mikro/states';
+import { Text } from '@/components/ui/text';
 import { GetEntityKindsDocument, KindCategory, type ListEntityKindFragment } from '@/lib/mikro/api/graphql';
+import { CATEGORY_HINT, CATEGORY_PLURAL } from '@/lib/mikro/knowledge';
 import * as React from 'react';
+import { View } from 'react-native';
 
-/** Kinds of things; reagents apart, as orkestrator lists them on their own page. */
-const VIEWS = [
-  { key: 'all', label: 'All', filters: { category: [KindCategory.Specimen, KindCategory.Structure] } },
-  { key: 'specimen', label: 'Specimens', filters: { category: [KindCategory.Specimen] } },
-  { key: 'structure', label: 'Structures', filters: { category: [KindCategory.Structure] } },
-  { key: 'reagent', label: 'Reagents', filters: { category: [KindCategory.Reagent] } },
-] as const;
-
+/** The kinds of things, one category at a time, as cards: orkestrator's knowledge page. */
 export default function EntityKindsScreen() {
-  const [view, setView] = React.useState<(typeof VIEWS)[number]['key']>('all');
-  const active = VIEWS.find((v) => v.key === view) ?? VIEWS[0];
+  const [category, setCategory] = React.useState<KindCategory>(KindCategory.Specimen);
+  const [search, setSearch] = React.useState('');
   return (
     <MikroScreen>
-      <Chips options={VIEWS} active={view} onSelect={setView} />
+      <SearchField placeholder="Search kinds" onSearch={setSearch} />
+      <View className="gap-2 px-4 pt-3">
+        <CategoryTabs active={category} onSelect={setCategory} />
+        <Text className="px-1 text-xs text-muted-foreground">{CATEGORY_HINT[category]}</Text>
+      </View>
       <PagedList<ListEntityKindFragment>
-        key={view}
+        key={`${category}|${search}`}
         document={GetEntityKindsDocument}
         field="entityKinds"
-        filters={active.filters}
+        filters={{ category: [category], ...(search ? { search } : {}) }}
         ordering={[{ label: 'ASC' }]}
-        renderItem={(kind) => <MikroRow {...describeEntityKind(kind)} />}
+        columns={2}
+        renderItem={(kind) => <KindCard kind={kind} />}
         what="kinds"
-        empty={{ title: 'No kinds', description: 'Kinds of things (Animal, Slice, Cell) are made on the desktop.' }}
+        empty={
+          search
+            ? { title: 'Nothing matches', description: `No kind matches “${search}”.` }
+            : { title: `No ${CATEGORY_PLURAL[category].toLowerCase()}`, description: 'Kinds of things are made on the desktop.' }
+        }
       />
     </MikroScreen>
   );
