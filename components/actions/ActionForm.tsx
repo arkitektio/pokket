@@ -38,6 +38,7 @@ export function ActionForm({
   bound,
   placed,
   header,
+  ownStart = true,
   onSubmit,
 }: {
   ports: readonly FormPort[];
@@ -59,6 +60,8 @@ export function ActionForm({
   placed?: ReadonlySet<string>;
   /** Drawn first, inside the form: an assign blok. It may start the run through `useStartRun`. */
   header?: React.ReactNode;
+  /** Whether the form shows its own start (button or dock action); not when `header` starts the run itself. */
+  ownStart?: boolean;
   onSubmit: (args: Record<string, unknown>) => void | Promise<void>;
 }) {
   const colors = useThemeColors();
@@ -67,7 +70,7 @@ export function ActionForm({
   const blocking = React.useMemo(() => blockingPorts(ports, start), [ports, start]);
   const invalid = state.form.formState.submitCount > 0 && !state.form.formState.isValid;
   const send = () => void state.submit(onSubmit)();
-  useDockAction(docked ? { label: docked, icon: Play, busy, disabled: blocking.length > 0, run: send } : null);
+  useDockAction(docked && ownStart ? { label: docked, icon: Play, busy, disabled: blocking.length > 0, run: send } : null);
 
   return (
     <FormProvider {...state.form}>
@@ -84,7 +87,7 @@ export function ActionForm({
         ) : null}
         {error ? <Text className="text-sm text-destructive">{error}</Text> : null}
         {invalid && !error ? <Text className="text-sm text-destructive">Some fields above need a look.</Text> : null}
-        {docked ? null : (
+        {docked || !ownStart ? null : (
           <Button disabled={busy || blocking.length > 0} onPress={send} className="flex-row gap-2">
             {busy ? <ActivityIndicator color={colors.primaryForeground} /> : icon}
             <Text>{submitLabel}</Text>

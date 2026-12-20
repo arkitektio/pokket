@@ -1,5 +1,5 @@
 import {describe, expect, it} from '@jest/globals';
-import {argsPlaced, argsShown, argsSingled} from '../assignBloks';
+import {argsPlaced, argsShown, argsSingled, blokStarts} from '../assignBloks';
 
 const tree = (children: unknown[]) => [{id: 'root', component: 'Blok', props: [{key: 'kind', static_value: 'assign'}], children}];
 const ALL = ['image', 'exposure', 'gain', 'offset'];
@@ -26,5 +26,16 @@ describe('what args draws', () => {
   it('is narrowed, without the ones placed one by one', () => {
     expect(argsShown(ALL, new Set(['exposure']), {omit: ['gain']})).toEqual(['image', 'offset']);
     expect(argsShown(ALL, new Set(), {only: ['gain', 'image']})).toEqual(['image', 'gain']);
+  });
+});
+
+describe('whether a blok starts the run itself', () => {
+  it('is so for assign.start anywhere, or no chrome', () => {
+    const button = {id: 'go', component: 'Button', props: [{key: 'onClick', util_call: {operation: 'assign.start', arguments: []}}]};
+    expect(blokStarts(tree([{id: 'row', component: 'div', children: [button]}]))).toBe(true);
+    expect(blokStarts([{id: 'root', component: 'Blok', props: [{key: 'chrome', static_value: 'none'}], children: []}])).toBe(true);
+  });
+  it('is not otherwise', () => {
+    expect(blokStarts(tree([{id: 'rest', component: 'args'}]))).toBe(false);
   });
 });

@@ -74,3 +74,23 @@ export const argsShown = (
   const omit = new Set(options?.omit ?? []);
   return (options?.only ? all.filter(key => options.only?.includes(key)) : all).filter(key => !omit.has(key) && !singled.has(key));
 };
+
+/**
+ * Whether the blok starts the run itself (`assign.start()` anywhere) or asks
+ * for no chrome (`<Blok chrome="none">`): the host then shows no start of its own.
+ */
+export const blokStarts = (componentTree: unknown): boolean => {
+  const roots = rootsOf(componentTree);
+  if ((roots[0]?.props ?? []).some(prop => prop.key === 'chrome' && prop.static_value === 'none')) return true;
+  const calls = (value: unknown): boolean => {
+    if (!value || typeof value !== 'object') return false;
+    const record = value as {operation?: unknown};
+    if (record.operation === 'assign.start') return true;
+    return Object.values(value as Record<string, unknown>).some(child =>
+      Array.isArray(child) ? child.some(calls) : calls(child),
+    );
+  };
+  const visit = (node: unknown): boolean =>
+    isNode(node) && ((node.props ?? []).some(prop => calls(prop)) || (Array.isArray(node.children) && node.children.some(visit)));
+  return roots.some(visit);
+};

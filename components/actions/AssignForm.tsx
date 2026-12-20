@@ -8,7 +8,7 @@ import type { FormPort } from '@/lib/ports/types';
 import { notEmpty } from '@/lib/ports/kinds';
 import { AssignBlok } from '@/components/actions/AssignBlok';
 import { useActionAssignBloksQuery, useActionImplementationsQuery, type AssignActionFragment } from '@/lib/rekuest/api/graphql';
-import { argsPlaced } from '@/lib/rekuest/run/assignBloks';
+import { argsPlaced, blokStarts } from '@/lib/rekuest/run/assignBloks';
 import { portLabel } from '@/lib/ports/presentation';
 import { Text } from '@/components/ui/text';
 import { objectArgs, type parseOn } from '@/lib/rekuest/assign/runOrAsk';
@@ -62,11 +62,11 @@ export function AssignForm({
   // Which agents can take what is picked, when the run is left to the server to place.
   const { data: providing } = useActionImplementationsQuery({ variables: { hash: action.hash }, skip: !!target, fetchPolicy: 'cache-first' });
   const [fit, setFit] = React.useState<FitDecision>({});
-  // The action's own interface for starting a run, if it has one: a panel first, as orkestrator shows it.
+  // The action's own interface for starting a run, if it has one; only a panel is drawn in a form.
   const { data: assignBloks } = useActionAssignBloksQuery({ variables: { id: action.id }, fetchPolicy: 'cache-and-network' });
   const assignBlok = React.useMemo(() => {
     const bloks = assignBloks?.action.assignBloks ?? [];
-    return bloks.find((blok) => String(blok.context) === 'PANEL') ?? bloks[0];
+    return bloks.find((blok) => String(blok.context) === 'PANEL');
   }, [assignBloks]);
   const placed = React.useMemo(
     () =>
@@ -137,6 +137,7 @@ export function AssignForm({
       docked={docked ? (when.kind === 'later' ? 'Plan' : 'Assign') : undefined}
       bound={target ? { implementation: target.id, agent: target.agent.id } : undefined}
       placed={placed}
+      ownStart={!(assignBlok && blokStarts(assignBlok.blok.componentTree))}
       header={
         assignBlok ? (
           <AssignBlok
