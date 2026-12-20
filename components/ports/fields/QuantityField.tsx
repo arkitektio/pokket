@@ -18,8 +18,14 @@ export function QuantityField({ port, path, widget }: FieldProps) {
   const colors = useThemeColors();
   const { value, onChange, onBlur } = usePortField(path);
   const units = React.useMemo(() => quantityUnits(port.proposedUnits, port.referenceUnit), [port.proposedUnits, port.referenceUnit]);
-  const quantity = parseQuantity(value, port.referenceUnit ?? units[0] ?? '');
-  const set = (next: Partial<typeof quantity>) => onChange(formatQuantity({ ...quantity, ...next }));
+  const held = parseQuantity(value, port.referenceUnit ?? units[0] ?? '');
+  // A unit picked before any number is typed is kept here until there is one to send it with.
+  const [pickedUnit, setPickedUnit] = React.useState<string | null>(null);
+  const quantity = held.magnitude === '' && pickedUnit !== null ? { ...held, unit: pickedUnit } : held;
+  const set = (next: Partial<typeof quantity>) => {
+    if (next.unit !== undefined) setPickedUnit(next.unit);
+    onChange(formatQuantity({ ...quantity, ...next }));
+  };
 
   return (
     <View className="gap-2">

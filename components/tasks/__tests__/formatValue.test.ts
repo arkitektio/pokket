@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { formatValue, variantFor } from "../formatValue";
+import { formatValue, structureOf, variantFor } from "../formatValue";
 
 describe("formatValue", () => {
   it("shows plain values as they are", () => {
@@ -40,5 +40,19 @@ describe('the variant of a union a value is', () => {
     expect(variantFor(union, [1])?.key).toBe('2');
     expect(variantFor(union, 'x')?.key).toBe('3');
     expect(variantFor(union, true)).toBeUndefined();
+  });
+});
+
+describe('the structure a value names', () => {
+  it('is a wrapped one whatever its id', () => {
+    expect(structureOf({ __identifier: '@x/y', object: 'abc' })).toEqual({ identifier: '@x/y', id: 'abc' });
+  });
+  it('is a bare id on a structure or memory structure port', () => {
+    expect(structureOf('5', { key: 'p', kind: 'MEMORY_STRUCTURE' as any, identifier: '@a/b' })).toEqual({ identifier: '@a/b', id: '5' });
+    expect(structureOf(5, { key: 'p', kind: 'STRUCTURE' as any, identifier: '@a/b' })).toEqual({ identifier: '@a/b', id: '5' });
+  });
+  it('is nothing for anything else', () => {
+    expect(structureOf('5', { key: 'p', kind: 'STRING' as any })).toBeNull();
+    expect(structureOf({ a: 1 })).toBeNull();
   });
 });

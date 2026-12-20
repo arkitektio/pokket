@@ -106,7 +106,7 @@ function EventStep({ event, task }: { event: TaskEventFragment; task: DetailTask
       ) : null}
       {isYield ? (
         <View className="mt-1.5 rounded-lg border border-border bg-card px-3">
-          <PortValues ports={task.action.returns} values={event.returns} />
+          <PortValues compact ports={task.action.returns} values={event.returns} />
         </View>
       ) : null}
     </>

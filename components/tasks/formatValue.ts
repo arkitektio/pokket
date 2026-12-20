@@ -70,3 +70,20 @@ export const variantFor = (port: Port, value: unknown): Port | undefined => {
     variants.find((variant) => fits(variant.kind))
   );
 };
+
+/**
+ * The structure a value names, for showing it: a wrapped `{ __identifier,
+ * object }` whatever its id looks like, or a bare id on a structure or memory
+ * structure port.
+ */
+export const structureOf = (value: unknown, port?: Port): { identifier: string; id: string } | null => {
+  const isId = (id: unknown): id is string | number => (typeof id === 'string' && id !== '') || typeof id === 'number';
+  if (isRecord(value)) {
+    const { __identifier, object } = value;
+    return typeof __identifier === 'string' && __identifier && isId(object) ? { identifier: __identifier, id: String(object) } : null;
+  }
+  if ((port?.kind === 'STRUCTURE' || port?.kind === 'MEMORY_STRUCTURE') && port.identifier && isId(value)) {
+    return { identifier: port.identifier, id: String(value) };
+  }
+  return null;
+};
