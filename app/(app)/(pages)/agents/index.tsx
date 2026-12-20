@@ -4,6 +4,7 @@ import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
 import { agentSections } from '@/lib/rekuest/agents/order';
 import { Ordering, useAgentsQuery } from '@/lib/rekuest/api/graphql';
+import { useAgentStream } from '@/lib/rekuest/useAgentStream';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Search, X } from 'lucide-react-native';
 import * as React from 'react';
@@ -15,12 +16,12 @@ import { Pressable, RefreshControl, SectionList, TextInput, View } from 'react-n
  */
 const LIMIT = 200;
 
-function AgentList({ search }: { search: string }) {
+function AgentList({ search, online }: { search: string; online: boolean }) {
   const colors = useThemeColors();
   const [refreshing, setRefreshing] = React.useState(false);
   const { data, loading, error, refetch } = useAgentsQuery({
     variables: {
-      filters: search ? { search } : undefined,
+      filters: search || online ? { ...(search ? { search } : {}), ...(online ? { connected: true } : {}) } : undefined,
       ordering: [{ lastSeen: Ordering.Desc }],
       pagination: { limit: LIMIT, offset: 0 },
     },
@@ -69,8 +70,14 @@ function AgentList({ search }: { search: string }) {
       ListEmptyComponent={
         error ? undefined : (
           <TasksEmptyState
-            title={search ? 'Nothing matches' : 'No agents'}
-            description={search ? `No agent matches “${search}”.` : 'Agents show up here once an app that offers actions has connected.'}
+            title={search ? 'Nothing matches' : online ? 'Nobody online' : 'No agents'}
+            description={
+              search
+                ? `No agent matches “${search}”.`
+                : online
+                  ? 'No app is connected right now.'
+                  : 'Agents show up here once an app that offers actions has connected.'
+            }
           />
         )
       }
@@ -78,9 +85,11 @@ function AgentList({ search }: { search: string }) {
   );
 }
 
-/** The apps registered to run actions: orkestrator's agents page, active ones first. */
+/** The apps registered to run actions: rekuest's agents page, online ones first, live. */
 function AgentsContent() {
   const colors = useThemeColors();
+  useAgentStream();
+  const [online, setOnline] = React.useState(false);
   const [term, setTerm] = React.useState('');
   const [search, setSearch] = React.useState('');
   React.useEffect(() => {
@@ -90,25 +99,35 @@ function AgentsContent() {
 
   return (
     <>
-      <View className="mx-4 my-2 flex-row items-center gap-2 rounded-xl border border-border bg-card px-3">
-        <Search size={18} color={colors.mutedForeground} />
-        <TextInput
-          value={term}
-          onChangeText={setTerm}
-          placeholder="Search agents"
-          placeholderTextColor={colors.mutedForeground}
-          autoCorrect={false}
-          autoCapitalize="none"
-          style={{ color: colors.foreground }}
-          className="flex-1 py-3 text-base"
-        />
-        {term ? (
-          <Pressable hitSlop={8} onPress={() => setTerm('')} accessibilityLabel="Clear">
-            <X size={16} color={colors.mutedForeground} />
-          </Pressable>
-        ) : null}
+      <View className="mx-4 my-2 flex-row items-center gap-2">
+        <View className="flex-1 flex-row items-center gap-2 rounded-xl border border-border bg-card px-3">
+          <Search size={18} color={colors.mutedForeground} />
+          <TextInput
+            value={term}
+            onChangeText={setTerm}
+            placeholder="Search agents"
+            placeholderTextColor={colors.mutedForeground}
+            autoCorrect={false}
+            autoCapitalize="none"
+            style={{ color: colors.foreground }}
+            className="flex-1 py-3 text-base"
+          />
+          {term ? (
+            <Pressable hitSlop={8} onPress={() => setTerm('')} accessibilityLabel="Clear">
+              <X size={16} color={colors.mutedForeground} />
+            </Pressable>
+          ) : null}
+        </View>
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityState={{ checked: online }}
+          onPress={() => setOnline((value) => !value)}
+          className={`h-12 justify-center rounded-xl border px-3.5 ${online ? 'border-primary/40 bg-primary/15' : 'border-border bg-card'}`}
+        >
+          <Text className={`text-sm font-medium ${online ? 'text-primary' : 'text-muted-foreground'}`}>Online</Text>
+        </Pressable>
       </View>
-      <AgentList key={search} search={search} />
+      <AgentList key={`${search}|${online}`} search={search} online={online} />
     </>
   );
 }

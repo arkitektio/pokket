@@ -1,4 +1,5 @@
 import { SpaceScene } from '@/components/rekuest/space/SpaceScene';
+import { SpaceThings } from '@/components/rekuest/space/SpaceThings';
 import { TravelBar } from '@/components/rekuest/travel/TravelBar';
 import { RekuestUnavailable, TasksLoadingState } from '@/components/tasks/states';
 import { Text } from '@/components/ui/text';
@@ -6,6 +7,7 @@ import { Guard } from '@/lib/app/App';
 import { CanvasVisibleContext } from '@/lib/gpu/FiberCanvas';
 import { ComponentContext, useSpaceQuery } from '@/lib/rekuest/api/graphql';
 import { useRunTask, useTaskActionBlok } from '@/lib/rekuest/run/useRun';
+import { useAgentStream } from '@/lib/rekuest/useAgentStream';
 import { BlokTravelProvider } from '@/lib/rekuest/travel/context';
 import { useBlokTravel } from '@/lib/rekuest/travel/useBlokTravel';
 import { usePageTitle } from '@/lib/navigation';
@@ -35,6 +37,8 @@ function SpaceContent({ id, taskId }: { id: string; taskId: string | null }) {
   const colors = useThemeColors();
   const focused = useIsFocused();
   const travel = useBlokTravel();
+  // Whether each thing's agent is there, live: the list greys out the ones that are not.
+  useAgentStream();
   const { data, loading, error } = useSpaceQuery({ variables: { id }, fetchPolicy: 'cache-and-network' });
   const space = data?.space;
   usePageTitle(space?.name);
@@ -69,11 +73,12 @@ function SpaceContent({ id, taskId }: { id: string; taskId: string | null }) {
                     onClose={() => router.setParams({ task: '' })}
                   />
                 ) : null}
+                {travel.open ? null : <SpaceThings placements={space.placements} />}
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={travel.open ? 'Back to live, and hide the history bar' : 'Show this space as it was at an earlier time'}
                   onPress={travel.toggle}
-                  className={`absolute bottom-2 left-2 h-9 w-9 items-center justify-center rounded-lg border ${
+                  className={`absolute right-2 top-2 h-9 w-9 items-center justify-center rounded-lg border ${
                     travel.open ? 'border-amber-500/60 bg-amber-500/10' : 'border-border bg-background/90'
                   }`}
                 >

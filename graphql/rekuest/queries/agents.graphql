@@ -4,6 +4,16 @@ query Agents($filters: AgentFilter, $pagination: OffsetPaginationInput, $orderin
   }
 }
 
+# How many agents there are, and how many of them are connected (orkestrator's `AgentCounts`).
+query AgentCounts($filters: AgentFilter, $online: AgentFilter) {
+  total: agentStats(filters: $filters) {
+    count
+  }
+  online: agentStats(filters: $online) {
+    count
+  }
+}
+
 query DetailAgent($id: ID!) {
   agent(id: $id) {
     ...DetailAgent

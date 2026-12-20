@@ -15,6 +15,7 @@ fragment SpacePlacement on Placement {
     id
     name
     connected
+    ...AgentLogo
   }
   affineMatrix
 }

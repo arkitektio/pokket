@@ -3,7 +3,7 @@ import { PortValues } from '@/components/tasks/PortValues';
 import { RekuestUnavailable, TasksLoadingState } from '@/components/tasks/states';
 import { ProgressBar, useNow } from '@/components/tasks/status';
 import { TaskTimeline } from '@/components/tasks/TaskTimeline';
-import { PressableScale } from '@/components/ui/pressable-scale';
+import { ActionBar, BarButton } from '@/components/ui/bar-button';
 import { useAlertDialog } from '@/components/ui/alert-dialog';
 import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
@@ -27,7 +27,7 @@ import {
 import { useChildTaskStream, useTaskStream } from '@/lib/rekuest/useTaskStream';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Link, useLocalSearchParams } from 'expo-router';
-import { Ban, CornerLeftUp, LucideIcon, OctagonX, Pause, Play, RotateCw } from 'lucide-react-native';
+import { Ban, CornerLeftUp, OctagonX, Pause, Play, RotateCw } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -36,35 +36,6 @@ import { toast } from 'sonner-native';
 /** Descendants get no events on the root stream; poll them while they run. */
 const CHILD_POLL_MS = 3000;
 
-function ActionButton({
-  label,
-  icon: Icon,
-  destructive,
-  onPress,
-}: {
-  label: string;
-  icon: LucideIcon;
-  destructive?: boolean;
-  onPress: () => void;
-}) {
-  const colors = useThemeColors();
-  const color = destructive ? colors.destructive : colors.foreground;
-  return (
-    <PressableScale
-      haptic
-      onPress={onPress}
-      accessibilityRole="button"
-      className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-muted"
-    >
-      <Icon size={16} color={color} />
-      <Text style={{ color }} className="text-sm font-semibold">
-        {label}
-      </Text>
-    </PressableScale>
-  );
-}
-
-/** Pause/resume, cancel and interrupt — as the task's state allows. */
 function TaskActions({ task }: { task: DetailTaskFragment }) {
   const dialog = useAlertDialog();
   // Over the app's caller session; what it does shows on the task as its events arrive.
@@ -83,10 +54,10 @@ function TaskActions({ task }: { task: DetailTaskFragment }) {
     ]);
 
   const buttons = [
-    isResumable(task) && <ActionButton key="resume" label="Resume" icon={Play} onPress={() => void resume()} />,
-    isPausable(task) && <ActionButton key="pause" label="Pause" icon={Pause} onPress={() => void pause()} />,
+    isResumable(task) && <BarButton key="resume" label="Resume" icon={Play} onPress={() => void resume()} />,
+    isPausable(task) && <BarButton key="pause" label="Pause" icon={Pause} onPress={() => void pause()} />,
     isCancelable(task) && (
-      <ActionButton
+      <BarButton
         key="cancel"
         label="Cancel"
         icon={Ban}
@@ -95,7 +66,7 @@ function TaskActions({ task }: { task: DetailTaskFragment }) {
       />
     ),
     isInterruptable(task) && (
-      <ActionButton
+      <BarButton
         key="interrupt"
         label="Interrupt"
         icon={OctagonX}
@@ -109,7 +80,7 @@ function TaskActions({ task }: { task: DetailTaskFragment }) {
 
   // Always there: the same action, starting from this task's inputs.
   buttons.push(
-    <ActionButton
+    <BarButton
       key="again"
       label="Run again"
       icon={RotateCw}
@@ -118,7 +89,7 @@ function TaskActions({ task }: { task: DetailTaskFragment }) {
   );
   // The two that matter now; "Run again" makes way while the task can still be stopped.
   return (
-    <View className="flex-row gap-2 border-t border-border bg-background px-4 pb-2 pt-3">{buttons.slice(0, 3)}</View>
+    <ActionBar>{buttons}</ActionBar>
   );
 }
 

@@ -1,3 +1,4 @@
+import { AgentStrip } from '@/components/agents/AgentStrip';
 import { RoomRow } from '@/components/alpaka/RoomRow';
 import { AccountStrip } from '@/components/bank/AccountStrip';
 import { TransactionRow } from '@/components/bank/TransactionRow';
@@ -91,6 +92,7 @@ function TasksView() {
   const finished = done.data?.tasks ?? [];
   return (
     <>
+      <AgentStrip />
       <ModuleSection title="Running" more="/tasks?view=running">
         {live.length ? (
           <Rows items={live} keyOf={(t) => t.id} render={(t) => <TaskRow task={t} />} />

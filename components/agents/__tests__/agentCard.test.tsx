@@ -62,13 +62,14 @@ describe("an agent's tile", () => {
     expect(classOf(card)).toContain('bg-primary/10');
   });
 
-  it('steps back when it is not there, and says when it was last seen', async () => {
+  it('is greyed out when it is not there, without a status dot, and says when it was last seen', async () => {
     let renderer!: ReturnType<typeof create>;
     await act(async () => {
       renderer = create(<AgentCard agent={agent({connected: false, active: false, name: 'live.arkitekt.scope'})} />);
     });
     const card = renderer.root.findAll(node => isHost(node) && classOf(node).includes('rounded-2xl'))[0];
-    expect(classOf(card)).toContain('opacity-70');
+    expect(card.props.style).toMatchObject({opacity: 0.45, filter: 'grayscale(1)'});
+    expect(renderer.root.findAll(node => isHost(node) && classOf(node).includes('rounded-full'))).toHaveLength(0);
     const shown = texts(renderer.root);
     expect(shown.some(text => text.startsWith('seen'))).toBe(true);
     // Its own name is the app's: said once.

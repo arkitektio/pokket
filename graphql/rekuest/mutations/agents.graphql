@@ -1,0 +1,13 @@
+# Keep an agent at the top of lists, or let it go.
+mutation PinAgent($input: PinInput!) {
+  pinAgent(input: $input) {
+    ...DetailAgent
+  }
+}
+
+# Ask a connected agent to reconnect.
+mutation BounceAgent($input: BounceInput!) {
+  bounce(input: $input) {
+    ...DetailAgent
+  }
+}

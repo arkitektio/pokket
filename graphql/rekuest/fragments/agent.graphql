@@ -51,6 +51,35 @@ fragment DetailAgent on Agent {
   implementations {
     ...AgentImplementation
   }
+  supervisor
+  hash
+  hardware {
+    cpuCount
+    memoryMib
+    gpus {
+      name
+      memoryMib
+    }
+  }
+  states {
+    id
+    interface
+  }
+  memoryShelve {
+    id
+    name
+  }
+  placements {
+    id
+    space {
+      id
+      name
+    }
+  }
+  # Its own 3D view: what the agent page shows behind its name.
+  scene: defaultBlok(context: SCENE) {
+    id
+  }
 }
 
 # One agent's implementation of an action: the action as the assign form needs
