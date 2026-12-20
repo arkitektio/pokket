@@ -25,17 +25,22 @@ type AgentEvent = { create?: WireAgentChange | null; update?: WireAgentChange | 
 /** The lists the server filters: a new agent is not written in, they are asked again. */
 export const AGENT_LIST_QUERIES = ["Agents", "AgentCounts"];
 
-/** Writes what changed onto the cached agent. */
-export const applyAgentChange = (client: ApolloClient<any>, change: WireAgentChange): void => {
+/** Writes what changed onto the cached agent; whether it came or went (`connected` flipped). */
+export const applyAgentChange = (client: ApolloClient<any>, change: WireAgentChange): boolean => {
+  let flipped = false;
   client.cache.modify({
     id: client.cache.identify({ __typename: "Agent", id: change.id }),
     fields: {
       name: () => change.name,
-      connected: () => change.connected,
+      connected: (previous: boolean) => {
+        flipped = previous !== change.connected;
+        return change.connected;
+      },
       blocked: () => change.blocked,
       lastSeen: () => change.last_seen ?? null,
     },
   });
+  return flipped;
 };
 
 /** A deleted agent leaves every list. */
@@ -70,10 +75,12 @@ export const useAgentStream = () => {
     const stop = session.watch("agents:org", {
       onData: (item) => {
         const event = item as AgentEvent;
-        if (event.update) applyAgentChange(client, event.update);
+        const flipped = event.update ? applyAgentChange(client, event.update) : false;
         if (event.delete) removeAgent(client, event.delete);
-        // An update is written in place; only the counts are asked again. A new agent joins the lists.
-        refetch(event.create ? AGENT_LIST_QUERIES : ["AgentCounts"]);
+        // An update is written in place: the counts are asked again only when one came or went.
+        // A new or deleted agent changes the lists too.
+        if (event.create || event.delete) refetch(AGENT_LIST_QUERIES);
+        else if (flipped) refetch(["AgentCounts"]);
       },
       onResync: (snapshot, reason) => {
         if (reason === "new") return;
