@@ -61,10 +61,23 @@ fragment ObjectAction on Action {
 fragment ProvidingImplementation on Implementation {
   id
   interface
+  # What it can take of a structure argument, by the object's descriptors and the agent's machine.
+  fits {
+    port
+    callJson
+    source
+  }
   agent {
     id
     name
     active
     connected
+    hardware {
+      cpuCount
+      memoryMib
+      gpus {
+        memoryMib
+      }
+    }
   }
 }

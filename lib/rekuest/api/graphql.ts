@@ -7948,7 +7948,7 @@ export type AssignActionFragment = { __typename?: 'Action', id: string, name: st
 
 export type ObjectActionFragment = { __typename?: 'Action', id: string, name: string, description?: string | null, args: Array<{ __typename?: 'ArgPort', key: string, kind: PortKind, identifier?: any | null, nullable: boolean, default?: any | null }> };
 
-export type ProvidingImplementationFragment = { __typename?: 'Implementation', id: string, interface: string, agent: { __typename?: 'Agent', id: string, name: string, active: boolean, connected: boolean } };
+export type ProvidingImplementationFragment = { __typename?: 'Implementation', id: string, interface: string, fits: Array<{ __typename?: 'ImplementationFit', port: string, callJson: any, source?: string | null }>, agent: { __typename?: 'Agent', id: string, name: string, active: boolean, connected: boolean, hardware?: { __typename?: 'AgentHardware', cpuCount?: number | null, memoryMib?: number | null, gpus: Array<{ __typename?: 'AgentGpu', memoryMib?: number | null }> } | null } };
 
 export type AgentLogoFragment = { __typename?: 'Agent', logo?: { __typename?: 'MaterializedBlok', id: string, blok: { __typename?: 'Blok', id: string, hash: string } } | null };
 
@@ -8241,7 +8241,7 @@ export type ActionImplementationsQueryVariables = Exact<{
 }>;
 
 
-export type ActionImplementationsQuery = { __typename?: 'Query', implementations: Array<{ __typename?: 'Implementation', id: string, interface: string, agent: { __typename?: 'Agent', id: string, name: string, active: boolean, connected: boolean } }> };
+export type ActionImplementationsQuery = { __typename?: 'Query', implementations: Array<{ __typename?: 'Implementation', id: string, interface: string, fits: Array<{ __typename?: 'ImplementationFit', port: string, callJson: any, source?: string | null }>, agent: { __typename?: 'Agent', id: string, name: string, active: boolean, connected: boolean, hardware?: { __typename?: 'AgentHardware', cpuCount?: number | null, memoryMib?: number | null, gpus: Array<{ __typename?: 'AgentGpu', memoryMib?: number | null }> } | null } }> };
 
 export type ActionSearchQueryVariables = Exact<{
   search: Scalars['String']['input'];
@@ -8489,11 +8489,23 @@ export const ProvidingImplementationFragmentDoc = gql`
     fragment ProvidingImplementation on Implementation {
   id
   interface
+  fits {
+    port
+    callJson
+    source
+  }
   agent {
     id
     name
     active
     connected
+    hardware {
+      cpuCount
+      memoryMib
+      gpus {
+        memoryMib
+      }
+    }
   }
 }
     `;

@@ -22022,6 +22022,14 @@ export type GetPlaceableLensesQueryVariables = Exact<{
 
 export type GetPlaceableLensesQuery = { __typename?: 'Query', labels: Array<{ __typename?: 'AnnotationLens', id: string } | { __typename?: 'ArrayLens', id: string } | { __typename?: 'FixtureLens', id: string } | { __typename?: 'MeshLens', id: string } | { __typename?: 'NetworkLens', id: string } | { __typename?: 'SparseLens', id: string } | { __typename?: 'TableLens', id: string }>, intensities: Array<{ __typename?: 'AnnotationLens', id: string } | { __typename?: 'ArrayLens', id: string } | { __typename?: 'FixtureLens', id: string } | { __typename?: 'MeshLens', id: string } | { __typename?: 'NetworkLens', id: string } | { __typename?: 'SparseLens', id: string } | { __typename?: 'TableLens', id: string }>, meshes: Array<{ __typename?: 'AnnotationLens', id: string } | { __typename?: 'ArrayLens', id: string } | { __typename?: 'FixtureLens', id: string } | { __typename?: 'MeshLens', id: string } | { __typename?: 'NetworkLens', id: string } | { __typename?: 'SparseLens', id: string } | { __typename?: 'TableLens', id: string }>, annotations: Array<{ __typename?: 'AnnotationLens', id: string } | { __typename?: 'ArrayLens', id: string } | { __typename?: 'FixtureLens', id: string } | { __typename?: 'MeshLens', id: string } | { __typename?: 'NetworkLens', id: string } | { __typename?: 'SparseLens', id: string } | { __typename?: 'TableLens', id: string }> };
 
+export type DescribeQueryVariables = Exact<{
+  identifier: Scalars['String']['input'];
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type DescribeQuery = { __typename?: 'Query', describe: Array<{ __typename?: 'DescriptorValue', key: string, value: any }> };
+
 export type GetArrayDatasetQueryVariables = Exact<{
   id: Scalars['ID']['input'];
 }>;
@@ -24373,6 +24381,43 @@ export function useGetPlaceableLensesLazyQuery(baseOptions?: ApolloReactHooks.La
 export type GetPlaceableLensesQueryHookResult = ReturnType<typeof useGetPlaceableLensesQuery>;
 export type GetPlaceableLensesLazyQueryHookResult = ReturnType<typeof useGetPlaceableLensesLazyQuery>;
 export type GetPlaceableLensesQueryResult = Apollo.QueryResult<GetPlaceableLensesQuery, GetPlaceableLensesQueryVariables>;
+export const DescribeDocument = gql`
+    query Describe($identifier: String!, $id: ID!) {
+  describe(identifier: $identifier, id: $id) {
+    key
+    value
+  }
+}
+    `;
+
+/**
+ * __useDescribeQuery__
+ *
+ * To run a query within a React component, call `useDescribeQuery` and pass it any options that fit your needs.
+ * When your component renders, `useDescribeQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useDescribeQuery({
+ *   variables: {
+ *      identifier: // value for 'identifier'
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useDescribeQuery(baseOptions: ApolloReactHooks.QueryHookOptions<DescribeQuery, DescribeQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<DescribeQuery, DescribeQueryVariables>(DescribeDocument, options);
+      }
+export function useDescribeLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<DescribeQuery, DescribeQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<DescribeQuery, DescribeQueryVariables>(DescribeDocument, options);
+        }
+export type DescribeQueryHookResult = ReturnType<typeof useDescribeQuery>;
+export type DescribeLazyQueryHookResult = ReturnType<typeof useDescribeLazyQuery>;
+export type DescribeQueryResult = Apollo.QueryResult<DescribeQuery, DescribeQueryVariables>;
 export const GetArrayDatasetDocument = gql`
     query GetArrayDataset($id: ID!) {
   arrayDataset(id: $id) {

@@ -1,11 +1,14 @@
 import { ActionForm } from '@/components/actions/ActionForm';
+import { FitGuard, type FitDecision } from '@/components/actions/FitGuard';
 import { type ChosenImplementation, RunOnRow } from '@/components/actions/RunOnRow';
 import { RunWhenRow } from '@/components/actions/RunWhenRow';
 import { showDetail } from '@/lib/navigation';
 import { prefill } from '@/lib/ports/prefill';
 import type { FormPort } from '@/lib/ports/types';
 import { notEmpty } from '@/lib/ports/kinds';
-import type { AssignActionFragment } from '@/lib/rekuest/api/graphql';
+import { useActionImplementationsQuery, type AssignActionFragment } from '@/lib/rekuest/api/graphql';
+import { portLabel } from '@/lib/ports/presentation';
+import { Text } from '@/components/ui/text';
 import { objectArgs, type parseOn } from '@/lib/rekuest/assign/runOrAsk';
 import { useAssign } from '@/lib/rekuest/assign/useAssignAction';
 import { isAhead, whenLabel, type RunWhen } from '@/lib/rekuest/assign/when';
@@ -54,17 +57,30 @@ export function AssignForm({
   const target = implementation ?? chosen;
   const [error, setError] = React.useState<string | null>(null);
   const [when, setWhen] = React.useState<RunWhen>({ kind: 'now' });
+  // Which agents can take what is picked, when the run is left to the server to place.
+  const { data: providing } = useActionImplementationsQuery({ variables: { hash: action.hash }, skip: !!target, fetchPolicy: 'cache-first' });
+  const [fit, setFit] = React.useState<FitDecision>({});
+  const fitPort = fit.refused ? ports.find((port) => port.key === fit.refused?.port) : undefined;
+  const refusedText = fit.refused
+    ? `No agent that runs this can take this ${fitPort ? portLabel(fitPort).toLowerCase() : fit.refused.port}${fit.refused.source ? ` (${fit.refused.source})` : ''}.`
+    : null;
+  const pinned = !target && fit.pin ? providing?.implementations.find((implementation) => implementation.id === fit.pin) : undefined;
   const { run, assigning } = useAssign();
 
   const submit = async (args: Record<string, unknown>) => {
     setError(null);
+    if (!target && refusedText) {
+      setError(refusedText);
+      return;
+    }
     if (when.kind === 'later' && !isAhead(when.at, new Date())) {
       setError('That time has passed: pick a later one, or run it now.');
       return;
     }
     try {
       const task = await run(
-        { action: action.id, implementation: target?.id },
+        // Left to the server, the run would go to the first free agent: one that fits is named instead.
+        { action: action.id, implementation: target?.id ?? pinned?.id },
         args,
         undefined,
         when.kind === 'later' ? { notBefore: when.at.toISOString() } : undefined,
@@ -104,6 +120,9 @@ export function AssignForm({
       bound={target ? { implementation: target.id, agent: target.agent.id } : undefined}
     >
       {implementation ? null : <RunOnRow hash={action.hash} chosen={chosen} onChange={setChosen} />}
+      {target ? null : <FitGuard ports={ports} implementations={providing?.implementations} onDecision={setFit} />}
+      {!target && refusedText ? <Text className="text-sm text-destructive">{refusedText}</Text> : null}
+      {pinned ? <Text className="text-xs text-muted-foreground">Runs on {pinned.agent.name}: not every agent can take what is picked.</Text> : null}
       <RunWhenRow when={when} onChange={setWhen} />
     </ActionForm>
   );

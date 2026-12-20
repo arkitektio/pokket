@@ -10,6 +10,7 @@ import { useDockAction } from '@/lib/dock';
 import { Play } from 'lucide-react-native';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import * as React from 'react';
+import { FormProvider } from 'react-hook-form';
 import { ActivityIndicator, View } from 'react-native';
 
 /**
@@ -41,7 +42,7 @@ export function ActionForm({
   /** Why the last submit was refused. */
   error?: string | null;
   icon?: React.ReactNode;
-  /** Between the arguments and the button: e.g. which agent runs it. */
+  /** Between the arguments and the button: e.g. which agent runs it. Inside the form, so it may watch its values. */
   children?: React.ReactNode;
   /** Its button in the dock, under this label (the page's one action), instead of under the form. Only for a form that is a page. */
   docked?: string;
@@ -58,23 +59,25 @@ export function ActionForm({
   useDockAction(docked ? { label: docked, icon: Play, busy, disabled: blocking.length > 0, run: send } : null);
 
   return (
-    <View className="gap-3">
-      <PortForm state={state} ports={ports} groups={groups} hidden={hidden} bound={bound} />
-      {children}
-      {blocking.length ? (
-        <Text className="text-sm text-destructive">
-          This needs {blocking.map(portLabel).join(', ')}, which this app cannot set yet. Run it once from the desktop app and it
-          reuses what you chose there.
-        </Text>
-      ) : null}
-      {error ? <Text className="text-sm text-destructive">{error}</Text> : null}
-      {invalid && !error ? <Text className="text-sm text-destructive">Some fields above need a look.</Text> : null}
-      {docked ? null : (
-        <Button disabled={busy || blocking.length > 0} onPress={send} className="flex-row gap-2">
-          {busy ? <ActivityIndicator color={colors.primaryForeground} /> : icon}
-          <Text>{submitLabel}</Text>
-        </Button>
-      )}
-    </View>
+    <FormProvider {...state.form}>
+      <View className="gap-3">
+        <PortForm state={state} ports={ports} groups={groups} hidden={hidden} bound={bound} />
+        {children}
+        {blocking.length ? (
+          <Text className="text-sm text-destructive">
+            This needs {blocking.map(portLabel).join(', ')}, which this app cannot set yet. Run it once from the desktop app and it
+            reuses what you chose there.
+          </Text>
+        ) : null}
+        {error ? <Text className="text-sm text-destructive">{error}</Text> : null}
+        {invalid && !error ? <Text className="text-sm text-destructive">Some fields above need a look.</Text> : null}
+        {docked ? null : (
+          <Button disabled={busy || blocking.length > 0} onPress={send} className="flex-row gap-2">
+            {busy ? <ActivityIndicator color={colors.primaryForeground} /> : icon}
+            <Text>{submitLabel}</Text>
+          </Button>
+        )}
+      </View>
+    </FormProvider>
   );
 }

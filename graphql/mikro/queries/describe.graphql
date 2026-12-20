@@ -1,0 +1,8 @@
+# What an object says of itself (its descriptors, `@mikro/size` and the
+# like): what an implementation's `Fits` reads to decide whether it can take it.
+query Describe($identifier: String!, $id: ID!) {
+  describe(identifier: $identifier, id: $id) {
+    key
+    value
+  }
+}
