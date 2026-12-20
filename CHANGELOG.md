@@ -1,3 +1,22 @@
+# [3.18.0](https://github.com/arkitektio/pokket/compare/v3.17.0...v3.18.0) (2026-12-20)
+
+
+### Bug Fixes
+
+* **actions:** only a panel assign blok in the form, and one start ([7cd55f7](https://github.com/arkitektio/pokket/commit/7cd55f77549223a5a360a890f385c325ef980c8b))
+* **ports:** keep a quantity's unit, show every structure result as one ([73a5fd4](https://github.com/arkitektio/pokket/commit/73a5fd44be21736166d275674eab860834397d45))
+
+
+### Features
+
+* **actions:** an action's assign blok in its form ([3d4d0e0](https://github.com/arkitektio/pokket/commit/3d4d0e0ea67ecde4b9649e76b4bc7cd1bf5bacac))
+* **actions:** run an action later ([e2fdce7](https://github.com/arkitektio/pokket/commit/e2fdce7c20f889649a0da1ee5f0af60479fa6d77))
+* **actions:** send a run to an agent that can take what is picked ([5b3e2f7](https://github.com/arkitektio/pokket/commit/5b3e2f756e9ecd4060f63e908f547db4db7ed587))
+* **ports:** choices from an agent's state and memory in the action form ([fe09c54](https://github.com/arkitektio/pokket/commit/fe09c543bfc53bf9162c261f87842189e38d5800))
+* **ports:** quantities, dictionaries and unions in the action form ([f64b15a](https://github.com/arkitektio/pokket/commit/f64b15a49c9e4beeb37fec73d3118187d2e52b30))
+* **ports:** search sheets with groups, colours, filters and paging ([89917e3](https://github.com/arkitektio/pokket/commit/89917e372fa7791ebb84a6c6f4fa302ff3674404))
+* **tasks:** results as structure cards and nested values ([d4a5121](https://github.com/arkitektio/pokket/commit/d4a51218c057b45a4f6535b5f87865d91404d290))
+
 # [3.17.0](https://github.com/arkitektio/pokket/compare/v3.16.0...v3.17.0) (2026-12-20)
 
 
