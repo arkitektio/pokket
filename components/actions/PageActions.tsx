@@ -2,6 +2,7 @@ import { MoreButton } from '@/components/navigation/MoreButton';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
 import { App } from '@/lib/app/App';
+import { isDetailPath } from '@/lib/search/scope';
 import type { DockAction } from '@/lib/dock';
 import { type CallStructure, objectForRoute } from '@/lib/lovekit/call/structures';
 import { showPage } from '@/lib/navigation';
@@ -37,10 +38,10 @@ export function usePageActions(pathname: string) {
   return { page, local: page?.actions ?? [], object };
 }
 
-/** Whether the page on show has actions for the dock to lay out instead of its search. */
+/** Whether the page on show has actions for the dock to lay out instead of its search: every page about one thing does. */
 export function useHasPageActions(pathname: string) {
   const { local, object } = usePageActions(pathname);
-  return pathname !== '/' && (local.length > 0 || !!object);
+  return pathname !== '/' && (local.length > 0 || !!object || isDetailPath(pathname));
 }
 
 /** A button in the dock's row: an icon and a word. `primary` is the page's main action, in the brand. */

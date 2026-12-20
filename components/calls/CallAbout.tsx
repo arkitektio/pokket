@@ -29,8 +29,10 @@ function CallItem({ structure, report }: { structure: CallStructure & { label: s
  * call can be about — orkestrator's `CallAboutAction`. Not offered where the
  * organization has no lovekit or no media server.
  */
-export function CallAboutItem({ report }: { report: Report }) {
-  const pathname = usePathname();
+export function CallAboutItem({ report, pathname: of }: { report: Report; pathname?: string }) {
+  const current = usePathname();
+  // Search opens over the page: it names the page's path, not its own.
+  const pathname = of ?? current;
   const lovekit = App.usePotentialService('lovekit');
   const livekit = App.usePotentialService('livekit');
   const structure = React.useMemo(() => structureForRoute(pathname), [pathname]);

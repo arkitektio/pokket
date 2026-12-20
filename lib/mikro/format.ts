@@ -108,3 +108,41 @@ export const dayLabel = (iso: string | null | undefined): string => {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(undefined, { dateStyle: "medium" });
 };
+
+/**
+ * A dataset's size as a person reads it: its picture's axes, widest first
+ * (x × y × z), and what else it has ("1 channel", "4 time points").
+ */
+export const spatialShape = (
+  shape: readonly number[] | null | undefined,
+  axisNames?: readonly string[] | null,
+): { main: string; detail: string } => {
+  if (!shape?.length) return { main: "", detail: "" };
+  if (axisNames?.length !== shape.length) return { main: shape.join(" × "), detail: "" };
+  const size = (axis: string) => shape[axisNames.indexOf(axis)];
+  const space = ["x", "y", "z"].filter((axis) => axisNames.includes(axis));
+  const other = axisNames.filter((axis) => !space.includes(axis));
+  const NAMES: Record<string, [string, string]> = { c: ["channel", "channels"], t: ["time point", "time points"] };
+  return {
+    main: space.map(size).join(" × "),
+    detail: [
+      space.join(" · "),
+      ...other.map((axis) => {
+        const n = size(axis);
+        const [one, many] = NAMES[axis] ?? [axis, axis];
+        return `${n} ${n === 1 ? one : many}`;
+      }),
+    ]
+      .filter(Boolean)
+      .join(", "),
+  };
+};
+
+/** A large count in a few characters: 3.07 M, 12.4 k, 980. */
+export const compactCount = (n: number): string => {
+  if (!Number.isFinite(n)) return "";
+  const abs = Math.abs(n);
+  const [div, unit] = abs >= 1e9 ? [1e9, " G"] : abs >= 1e6 ? [1e6, " M"] : abs >= 1e3 ? [1e3, " k"] : [1, ""];
+  const v = n / div;
+  return `${div === 1 ? v : Number(v.toPrecision(3))}${unit}`;
+};

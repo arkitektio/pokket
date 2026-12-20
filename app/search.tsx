@@ -9,7 +9,11 @@ import { iconFor, NamedIcon } from '@/lib/modules/registry';
 import { useAvailableModules } from '@/lib/modules/useAvailableModules';
 import { DOCK_HEIGHT, goToModule, useDockStore } from '@/lib/dock';
 import { type PageAction, usePageContextOf } from '@/lib/pageContext';
-import { searchScope } from '@/lib/search/scope';
+import { isDetailPath, searchScope } from '@/lib/search/scope';
+import { useMoreItems } from '@/components/navigation/MoreButton';
+import { type CallStructure, objectForRoute, structureKindName } from '@/lib/lovekit/call/structures';
+import { useActionsForQuery } from '@/lib/rekuest/api/graphql';
+import { useRunOn } from '@/lib/rekuest/assign/useRunOn';
 import { enterRise, GROW, selectHaptic, SHRINK } from '@/lib/motion';
 import { afterReturningToApp, showDetail, showPage, switchPlace, usePageOnShow } from '@/lib/navigation';
 import { rankByFilter } from '@/lib/search/filter';
@@ -17,7 +21,7 @@ import { loadRecents, RecentEntry, recordRecent } from '@/lib/search/recents';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { router, useLocalSearchParams } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
-import { Building2, ChevronRight, Globe, History, Search, X } from 'lucide-react-native';
+import { Building2, ChevronRight, Globe, History, MessageCircle, Phone, Play, Search, Share2, X } from 'lucide-react-native';
 import * as React from 'react';
 import { Alert, Pressable, ScrollView, SectionList, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -50,6 +54,12 @@ const useDebounced = <T,>(value: T, ms: number): T => {
 
 type Section = { title: string; data: SearchItem[] };
 
+/** Stands in for the object while the page shows none: `useRunOn` needs one. */
+const NO_OBJECT: CallStructure = { identifier: '', object: 0 };
+
+/** The icon of each thing that can be done about any page (`useMoreItems`). */
+const MORE_ICON: Record<string, typeof Share2> = { call: Phone, talk: MessageCircle, share: Share2 };
+
 /** What the panel is laid out to, once grown. */
 const PANEL_INSET = 8;
 
@@ -75,11 +85,13 @@ export default function SearchScreen() {
   const modules = useAvailableModules();
 
   // --- where it was opened from ---------------------------------------------
-  const { route: onShow } = usePageOnShow();
+  const { route: onShow, title: onShowTitle } = usePageOnShow();
   const shownKey = useDockStore((state) => state.shownKey);
   const onShowPath = pathOf(onShow);
   const page = usePageContextOf(onShowPath);
-  const opened = React.useMemo(() => searchScope(onShowPath, shownKey, !!page), [onShowPath, shownKey, page]);
+  // A page about one thing starts with what can be done there, whether or not it lists actions itself.
+  const detail = isDetailPath(onShowPath);
+  const opened = React.useMemo(() => searchScope(onShowPath, shownKey, !!page || detail), [onShowPath, shownKey, page, detail]);
   // The chip in the field takes the scope away: everything again.
   const [wide, setWide] = React.useState(false);
   const scope = React.useMemo(() => (wide ? ({ kind: 'everything' } as const) : opened), [wide, opened]);
@@ -89,6 +101,20 @@ export default function SearchScreen() {
   const filter = useDebounced(query, LOCAL_DEBOUNCE_MS);
   const term = useDebounced(filter.trim(), REMOTE_DEBOUNCE_MS);
   const typed = filter.trim().length > 0;
+
+  // What can be done about the thing on show: the actions that take it, and calling, chatting, sharing.
+  const rekuest = App.usePotentialService('rekuest');
+  const hereObject = React.useMemo(() => {
+    const found = detail && rekuest ? objectForRoute(onShowPath) : null;
+    return found && found.identifier !== '@rekuest/action' ? found : null;
+  }, [detail, rekuest, onShowPath]);
+  const { data: hereActions } = useActionsForQuery({
+    variables: { identifier: hereObject?.identifier ?? '', search: term || undefined },
+    skip: !hereObject,
+    fetchPolicy: 'cache-and-network',
+  });
+  const { pick: runOnHere } = useRunOn(hereObject ?? NO_OBJECT);
+  const { mounts: hereMounts, shown: hereItems } = useMoreItems(detail ? onShowPath : undefined);
 
   const [recents, setRecents] = React.useState<RecentEntry[]>([]);
   React.useEffect(() => {
@@ -164,16 +190,41 @@ export default function SearchScreen() {
     const moduleLabel = (route: string) => moduleForPath(pathOf(route), MODULE_CATALOG)?.label;
     const inScope = (route: string) => !scoped || moduleForPath(pathOf(route), MODULE_CATALOG)?.key === scoped.key;
 
-    // The page's own first: what can be done with the thing on show.
-    if (scope.kind === 'page' && page) {
-      const actionRows = rankByFilter(page.actions, (a) => [a.label, a.description ?? '', page.kind], filter).map((action) => ({
-        key: `action:${action.key}`,
-        title: action.label,
-        description: action.description,
-        icon: action.icon ?? ChevronRight,
-        onSelect: () => runAction(action),
+    // The page's own first: what can be done with the thing on show. Then the
+    // actions that take it, then calling, chatting and sharing.
+    if (scope.kind === 'page') {
+      const actionRows: SearchItem[] = page
+        ? rankByFilter(page.actions, (a) => [a.label, a.description ?? '', page.kind], filter).map((action) => ({
+            key: `action:${action.key}`,
+            title: action.label,
+            description: action.description,
+            icon: action.icon ?? ChevronRight,
+            onSelect: () => runAction(action),
+          }))
+        : [];
+      const kindName = hereObject ? structureKindName(hereObject.identifier).toLowerCase() : null;
+      const remoteRows: SearchItem[] = hereObject
+        ? (hereActions?.actions ?? []).map((action) => ({
+            key: `run:${action.id}`,
+            title: action.name,
+            description: `Run on this ${kindName}`,
+            icon: Play,
+            onSelect: () => leaveTo(() => void runOnHere(action)),
+          }))
+        : [];
+      const moreRows: SearchItem[] = rankByFilter(
+        hereItems.filter((item) => item.key !== 'run' || !hereObject),
+        (item) => [item.label],
+        filter,
+      ).map((item) => ({
+        key: `here:${item.key}`,
+        title: item.label,
+        icon: MORE_ICON[item.key] ?? Play,
+        onSelect: () => leaveTo(item.run),
       }));
-      if (actionRows.length) out.push({ title: page.title ? `${page.kind} · ${page.title}` : page.kind, data: actionRows });
+      const rows = [...actionRows, ...remoteRows, ...moreRows];
+      const title = page ? (page.title ? `${page.kind} · ${page.title}` : page.kind) : onShowTitle || 'Here';
+      if (rows.length) out.push({ title, data: rows });
     }
 
     const scopedRecents = recents.filter((entry) => inScope(entry.route));
@@ -251,7 +302,7 @@ export default function SearchScreen() {
     if (orgRows.length) out.push({ title: 'Organizations', data: orgRows });
 
     return out;
-  }, [typed, recents, filter, modules, profiles, profileId, openRoute, openEntity, openModule, askSwitch, scope, scoped, page, runAction]);
+  }, [typed, recents, filter, modules, profiles, profileId, openRoute, openEntity, openModule, askSwitch, scope, scoped, page, runAction, hereObject, hereActions, hereItems, runOnHere, leaveTo, onShowTitle]);
 
   const first = sections[0]?.data[0];
   const searching = term.length >= MIN_TERM_LENGTH;
@@ -501,6 +552,7 @@ export default function SearchScreen() {
 
   return (
     <View className="flex-1">
+      {hereMounts}
       <Animated.View style={backdrop} className="absolute inset-0 bg-black/60">
         <Pressable className="flex-1" onPress={() => router.back()} accessibilityLabel="Close search" />
       </Animated.View>

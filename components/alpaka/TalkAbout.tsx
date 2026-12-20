@@ -27,8 +27,10 @@ function TalkItem({ object, report }: { object: CallStructure; report: Report })
  * orkestrator's Alpaka section of an object's menu. Not on a chat's own page,
  * or where the organization has no alpaka.
  */
-export function TalkAboutItem({ report }: { report: Report }) {
-  const pathname = usePathname();
+export function TalkAboutItem({ report, pathname: of }: { report: Report; pathname?: string }) {
+  const current = usePathname();
+  // Search opens over the page: it names the page's path, not its own.
+  const pathname = of ?? current;
   const alpaka = App.usePotentialService('alpaka');
   const object = React.useMemo(() => objectForRoute(pathname), [pathname]);
   if (!object || !alpaka || object.identifier === '@alpaka/room') return null;

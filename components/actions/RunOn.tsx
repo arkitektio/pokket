@@ -71,8 +71,10 @@ function RunItem({ object, report }: { object: CallStructure; report: Report }) 
  * first argument is such an object. Not on an action's own page, or where
  * the organization has no rekuest.
  */
-export function RunOnItem({ report }: { report: Report }) {
-  const pathname = usePathname();
+export function RunOnItem({ report, pathname: of }: { report: Report; pathname?: string }) {
+  const current = usePathname();
+  // Search opens over the page: it names the page's path, not its own.
+  const pathname = of ?? current;
   const rekuest = App.usePotentialService('rekuest');
   const object = React.useMemo(() => objectForRoute(pathname), [pathname]);
   if (!object || !rekuest || object.identifier === '@rekuest/action') return null;

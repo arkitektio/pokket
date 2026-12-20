@@ -2,6 +2,8 @@ import { describe, expect, it } from "@jest/globals";
 import type { LensKind, ListLensFragment } from "../api/graphql";
 import {
   bytesLabel,
+  compactCount,
+  spatialShape,
   extensionOf,
   humanize,
   lensDetail,
@@ -95,5 +97,24 @@ describe("signing window", () => {
   it("gives a grant without an expiry the hour and the next", () => {
     expect(grantExpiresAt(900, 1000)).toBe(901_000);
     expect(grantExpiresAt(null, 10 * hour + 5)).toBe(12 * hour);
+  });
+});
+
+describe("spatialShape", () => {
+  it("reads x × y × z, and names what else there is", () => {
+    expect(spatialShape([1, 30, 320, 320], ["c", "z", "y", "x"])).toEqual({ main: "320 × 320 × 30", detail: "x · y · z, 1 channel" });
+    expect(spatialShape([4, 2, 512, 512], ["t", "c", "y", "x"])).toEqual({ main: "512 × 512", detail: "x · y, 4 time points, 2 channels" });
+  });
+
+  it("falls back to the bare sizes without axis names", () => {
+    expect(spatialShape([3, 4], null)).toEqual({ main: "3 × 4", detail: "" });
+  });
+});
+
+describe("compactCount", () => {
+  it("keeps three figures", () => {
+    expect(compactCount(3_072_000)).toBe("3.07 M");
+    expect(compactCount(12_400)).toBe("12.4 k");
+    expect(compactCount(980)).toBe("980");
   });
 });

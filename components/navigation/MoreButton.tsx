@@ -24,6 +24,39 @@ const ORDER = ['run', 'call', 'talk', 'share'];
 const AFTER_MENU_MS = 400;
 
 /**
+ * The entries that apply to a page (run an action on it, call or chat about
+ * it, share a link): `mounts` must be rendered for them to report themselves;
+ * `shown` is what reported, in menu order. `pathname`: the page's, when it is
+ * not the one rendering (search, over it).
+ */
+export function useMoreItems(pathname?: string) {
+  const [items, setItems] = React.useState<Record<string, MoreItem>>({});
+  const report = React.useCallback<Report>((key, item) => {
+    setItems((prev) => {
+      const had = prev[key];
+      if (!item) {
+        if (!had) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      }
+      if (had && had.label === item.label && had.busy === item.busy && had.run === item.run) return prev;
+      return { ...prev, [key]: item };
+    });
+  }, []);
+  const shown = ORDER.flatMap((key) => (items[key] ? [{ key, ...items[key] }] : []));
+  const mounts = (
+    <>
+      <RunOnItem report={report} pathname={pathname} />
+      <CallAboutItem report={report} pathname={pathname} />
+      <TalkAboutItem report={report} pathname={pathname} />
+      <ShareItem report={report} />
+    </>
+  );
+  return { mounts, shown };
+}
+
+/**
  * What can be done about the page on show, behind one "…" in the header:
  * run an action on it, call or chat about it, share a link. Each entry is
  * mounted only where it applies and reports itself; the icon spins while one
@@ -39,32 +72,13 @@ export function MoreButton({
   empty?: React.ReactNode;
 } = {}) {
   const colors = useThemeColors();
-  const [items, setItems] = React.useState<Record<string, MoreItem>>({});
+  const { mounts, shown } = useMoreItems();
   const [open, setOpen] = React.useState(false);
-
-  const report = React.useCallback<Report>((key, item) => {
-    setItems((prev) => {
-      const had = prev[key];
-      if (!item) {
-        if (!had) return prev;
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      }
-      if (had && had.label === item.label && had.busy === item.busy && had.run === item.run) return prev;
-      return { ...prev, [key]: item };
-    });
-  }, []);
-
-  const shown = ORDER.flatMap((key) => (items[key] ? [items[key]] : []));
   const busy = shown.some((item) => item.busy);
 
   return (
     <>
-      <RunOnItem report={report} />
-      <CallAboutItem report={report} />
-      <TalkAboutItem report={report} />
-      <ShareItem report={report} />
+      {mounts}
       {shown.length ? (
         <Pressable
           onPress={() => setOpen(true)}
