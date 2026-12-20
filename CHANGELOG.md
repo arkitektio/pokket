@@ -1,3 +1,10 @@
+# [3.16.0](https://github.com/arkitektio/pokket/compare/v3.15.1...v3.16.0) (2026-12-20)
+
+
+### Features
+
+* immersive dataset page; search starts with what to do on every detail page ([f44ec63](https://github.com/arkitektio/pokket/commit/f44ec63e4909965d76755bf0e8814b8f9788ec71))
+
 ## [3.15.1](https://github.com/arkitektio/pokket/compare/v3.15.0...v3.15.1) (2026-12-20)
 
 
