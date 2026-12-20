@@ -1,9 +1,9 @@
 import { Text } from '@/components/ui/text';
 import { PressableScale } from '@/components/ui/pressable-scale';
-import { DOCK_HEIGHT, DOCK_MARGIN, useDockShown, useDockStore } from '@/lib/dock';
+import { DOCK_HEIGHT, DOCK_MARGIN, goToModule, useDockShown, useDockStore } from '@/lib/dock';
 import { MODULE_CATALOG, moduleByKey, moduleForPath } from '@/lib/modules/catalog';
 import { NamedIcon } from '@/lib/modules/registry';
-import { showPage, switchPlace } from '@/lib/navigation';
+import { showPage } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { router, usePathname } from 'expo-router';
 import { Bell, ChevronLeft, Search } from 'lucide-react-native';
@@ -25,16 +25,20 @@ function usePlace() {
   return module ? { label: module.label, icon: module.icon, sub: null } : { label: 'Home', icon: 'home', sub: null };
 }
 
-/** Back: one step in the page's history, or Home from a place's own page (places start their history over). */
+/**
+ * Back: one step in the page's history; with none left (a place's own page,
+ * a module's page of Home), Home's first page, the last stop.
+ */
 const goBack = () => {
   if (router.canGoBack()) router.back();
-  else switchPlace('/');
+  else goToModule(null);
 };
 
 /**
  * The bottom of every page, direction B of the redesign: Back at the left,
  * search in the middle, and at the right what the page on show is for (its
- * `useDockAction`: Assign on an action), else its "…", else notifications.
+ * `useDockAction`: Assign on an action), else its "…". Home's first page,
+ * the last stop, has notifications where Back would be.
  * Search names the place you are in and lists the places when nothing is
  * typed; it grows out of the dock (`app/search.tsx`), so the dock tells it
  * where it stands. Hold it to go straight to the places.
@@ -48,7 +52,9 @@ export function Dock() {
   const action = useDockStore((state) => state.action);
   const setRect = useDockStore((state) => state.setRect);
   const ref = React.useRef<ViewInstance>(null);
-  const home = pathname === '/';
+  const shownKey = useDockStore((state) => state.shownKey);
+  // Home's first page has nothing behind it; a module's page of Home has that first page.
+  const home = pathname === '/' && shownKey === null;
 
   const measure = React.useCallback(() => {
     ref.current?.measureInWindow((x, y, width, height) => {
@@ -155,7 +161,8 @@ export function Dock() {
             </PressableScale>
           </Animated.View>
         ) : (
-          <MoreButton variant="dock" empty={home ? <View className="w-12" /> : bell} />
+          // Notifications live on Home's first page only; elsewhere the slot waits for the page's own.
+          <MoreButton variant="dock" empty={<View className="w-12" />} />
         )}
       </View>
     </Animated.View>

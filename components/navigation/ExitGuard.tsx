@@ -1,4 +1,4 @@
-import { switchPlace } from '@/lib/navigation';
+import { goToModule, useDockStore } from '@/lib/dock';
 import { router, useFocusEffect, usePathname } from 'expo-router';
 import * as React from 'react';
 import { BackHandler, Platform, ToastAndroid } from 'react-native';
@@ -7,8 +7,9 @@ import { BackHandler, Platform, ToastAndroid } from 'react-native';
 const EXIT_WINDOW_MS = 2000;
 
 /**
- * Android's back button with nothing to go back to: at a place's top it goes
- * Home; at Home it would close the app without a word, so the first press
+ * Android's back button with nothing to go back to: at a place's top, or on a
+ * module's page of Home, it goes to Home's first page — the last stop. Only
+ * there would it close the app, and never without a word: the first press
  * only interrupts, with a popout saying so, and a second within two seconds
  * closes it.
  *
@@ -26,8 +27,8 @@ export function ExitGuard() {
       if (Platform.OS !== 'android') return;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
         if (router.canGoBack()) return false;
-        if (pathname !== '/') {
-          switchPlace('/');
+        if (pathname !== '/' || useDockStore.getState().shownKey !== null) {
+          goToModule(null);
           return true;
         }
         const now = Date.now();
