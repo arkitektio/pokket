@@ -1,11 +1,29 @@
 import { DetailPage } from '@/components/mikro/Detail';
-import { Fact, FactsCard, Heading, Section, SectionTitle } from '@/components/mikro/Facts';
-import { MikroRow } from '@/components/mikro/MikroRow';
-import { describeEntity, KIND_CATEGORY_LABEL, MIKRO_ICONS } from '@/components/mikro/rows';
-import { GetEntityDocument, type GetEntityQuery, type ListEntityEventFragment } from '@/lib/mikro/api/graphql';
+import { KindTile } from '@/components/mikro/knowledge/KindTile';
+import { CardList, FactRow, Heading, KnowledgeHeader, LinkPill } from '@/components/mikro/knowledge/Pieces';
+import { Text } from '@/components/ui/text';
+import {
+  EventCategory,
+  type EntityHistoryEntryFragment,
+  type EntityRelationFragment,
+  GetEntityDocument,
+  type GetEntityQuery,
+  LineageNodeKind,
+  type ListEntityEventFragment,
+  useGetEntityHistoryQuery,
+} from '@/lib/mikro/api/graphql';
 import { dayLabel, humanize, mikroRoute } from '@/lib/mikro/format';
+import { attributeText, CATEGORY_LABEL, entityGraphRoute } from '@/lib/mikro/knowledge';
+import { showDetail, showPage } from '@/lib/navigation';
+import { useThemeColors } from '@/lib/theme/BrandProvider';
+import { ChevronRight, ClipboardList, FileText, History, type LucideIcon, Network, ScanLine, Sparkles } from 'lucide-react-native';
+import * as React from 'react';
+import { Pressable, Switch, View } from 'react-native';
 
 type Entity = NonNullable<GetEntityQuery['entity']>;
+
+/** How many parts are shown as pills; the rest are a count. */
+const PARTS_SHOWN = 12;
 
 /** What it is part of, outermost first. */
 const trail = (entity: Entity): { id: string; name: string }[] => {
@@ -18,98 +36,273 @@ const trail = (entity: Entity): { id: string; name: string }[] => {
   return out;
 };
 
-/** An attribute's value as text: lists joined, the rest as written. */
-const valueText = (value: unknown): string | null => {
-  if (value === null || value === undefined || value === '') return null;
-  if (Array.isArray(value)) return value.map(String).join(', ');
-  if (typeof value === 'object') return JSON.stringify(value);
-  return String(value);
+const EVENT_ICON: Record<EventCategory, LucideIcon> = {
+  [EventCategory.Measurement]: ScanLine,
+  [EventCategory.Procedure]: ClipboardList,
+  [EventCategory.Occurrence]: Sparkles,
 };
 
-type Step = { id: string; event: ListEntityEventFragment; role: string | null };
+/** Where the data that measured it opens, for the kinds pokket has pages for. */
+const DATA_ROUTE: Partial<Record<LineageNodeKind, (id: string) => string>> = {
+  [LineageNodeKind.Dataset]: mikroRoute.arrayDataset,
+  [LineageNodeKind.File]: mikroRoute.file,
+  [LineageNodeKind.TableDataset]: mikroRoute.tableDataset,
+  [LineageNodeKind.Annotation]: mikroRoute.annotation,
+};
 
-/** What happened to it and what measured it, oldest first: orkestrator's timeline, read as a story. */
-const timeline = (entity: Entity): Step[] => {
+type Step = { key: string; event: ListEntityEventFragment; role: string | null; from: { id: string; name: string } | null };
+
+/** Its history and what measured it as one story, oldest first; `inherited` steps came to what it is part of. */
+const story = (entity: Entity, history: readonly EntityHistoryEntryFragment[]): Step[] => {
   const steps = new Map<string, Step>();
-  for (const entry of entity.history) steps.set(entry.event.id, { id: entry.id, event: entry.event, role: entry.role });
-  for (const event of entity.measurements) if (!steps.has(event.id)) steps.set(event.id, { id: event.id, event, role: 'measured' });
+  for (const entry of history) {
+    const from = entry.entity.id === entity.id ? null : entry.entity;
+    const role = [entry.role, entry.direction ? humanize(entry.direction).toLowerCase() : null].filter(Boolean).join(' · ') || null;
+    steps.set(entry.event.id, { key: entry.id, event: entry.event, role, from });
+  }
+  for (const event of entity.measurements) if (!steps.has(event.id)) steps.set(event.id, { key: event.id, event, role: 'measured', from: null });
   const at = (step: Step) => step.event.start ?? step.event.createdAt;
   return [...steps.values()].sort((p, q) => at(p).localeCompare(at(q)));
 };
 
-/** One thing in the world: what kind, what it is part of, its attributes, what happened to it, its parts. */
-export default function EntityScreen() {
+/** One step of its story: a dot on the line, what happened, when, and how it took part. */
+function StepRow({ step, last }: { step: Step; last: boolean }) {
+  const icon = EVENT_ICON[step.event.category] ?? ClipboardList;
+  const title = step.event.name || step.event.protocol?.name || humanize(step.event.category);
   return (
-    <DetailPage
-      document={GetEntityDocument}
-      pick={(data: GetEntityQuery) => data.entity}
-      title={(entity) => entity.name}
-      what="entity"
+    <View style={step.from ? { opacity: 0.55 } : undefined} className="flex-row gap-3 px-4">
+      <View className="items-center">
+        <KindTile icon={icon} size={30} round />
+        {last ? null : <View className="w-0.5 flex-1 bg-border" />}
+      </View>
+      <View className="min-w-0 flex-1 pb-4">
+        <View className="flex-row items-baseline gap-2">
+          <Text numberOfLines={1} className="flex-1 text-[14px] font-semibold text-foreground">
+            {title}
+          </Text>
+          <Text className="text-[11px] text-muted-foreground">{dayLabel(step.event.start ?? step.event.createdAt)}</Text>
+        </View>
+        <Text numberOfLines={2} className="text-xs text-muted-foreground">
+          {[step.from ? `to ${step.from.name}` : null, step.role, step.event.protocol?.name && step.event.name ? step.event.protocol.name : null]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/** What happened to it, with a switch for what happened to what it is part of. */
+function Timeline({ entity }: { entity: Entity }) {
+  const colors = useThemeColors();
+  const [inherited, setInherited] = React.useState(false);
+  const { data } = useGetEntityHistoryQuery({ variables: { id: entity.id, inherited }, fetchPolicy: 'cache-and-network' });
+  const steps = story(entity, data?.entity?.history ?? entity.history.map((entry) => ({ ...entry, direction: null, entity })));
+  const ancestors = !!entity.partOf;
+  if (!steps.length && !ancestors) return null;
+  return (
+    <>
+      <Heading
+        title="Timeline"
+        note={
+          ancestors ? (
+            <View className="flex-row items-center gap-1.5">
+              <Text className="text-xs text-muted-foreground">with {entity.partOf?.name}</Text>
+              <Switch
+                value={inherited}
+                onValueChange={setInherited}
+                trackColor={{ true: colors.primary, false: colors.muted }}
+                style={{ transform: [{ scale: 0.8 }] }}
+              />
+            </View>
+          ) : undefined
+        }
+      />
+      {steps.length ? (
+        steps.map((step, index) => <StepRow key={step.key} step={step} last={index === steps.length - 1} />)
+      ) : (
+        <Text className="px-4 text-sm text-muted-foreground">Nothing has happened to it yet.</Text>
+      )}
+    </>
+  );
+}
+
+/** A relation read from this entity's side: "expresses GFP", "next to Slice 5". */
+const readRelation = (relation: EntityRelationFragment, self: string) => {
+  const outgoing = relation.source.id === self;
+  const partner = outgoing ? relation.target : relation.source;
+  const verb = outgoing ? relation.type.label : (relation.type.inverseLabel ?? relation.type.label);
+  return { partner, verb };
+};
+
+function RelationRow({ relation, self }: { relation: EntityRelationFragment; self: string }) {
+  const colors = useThemeColors();
+  const { partner, verb } = readRelation(relation, self);
+  return (
+    <Pressable onPress={() => showDetail(mikroRoute.entity(partner.id))} className="flex-row items-center gap-3 px-4 py-3 active:bg-muted">
+      <KindTile kind={partner.kind} size={30} />
+      <View className="min-w-0 flex-1">
+        <Text numberOfLines={1} className="text-[14px] text-foreground">
+          <Text className="text-[14px] text-muted-foreground">{verb} </Text>
+          {partner.name}
+        </Text>
+        <Text numberOfLines={1} className="text-xs text-muted-foreground">
+          {partner.kind.label}
+        </Text>
+      </View>
+      <ChevronRight size={16} color={colors.mutedForeground} />
+    </Pressable>
+  );
+}
+
+/** A way into the graph around it. */
+function GraphButton({ icon, label, onPress }: { icon: LucideIcon; label: string; onPress: () => void }) {
+  const colors = useThemeColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      className="h-11 flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card active:bg-muted"
     >
+      {React.createElement(icon, { size: 16, color: colors.primary })}
+      <Text className="text-[13px] font-semibold text-foreground">{label}</Text>
+    </Pressable>
+  );
+}
+
+/** One thing in the world: its kind and whole, its attributes, its story, its relations and parts. */
+export default function EntityScreen() {
+  const colors = useThemeColors();
+  return (
+    <DetailPage document={GetEntityDocument} pick={(data: GetEntityQuery) => data.entity} title={(entity) => entity.name} what="entity">
       {(entity) => {
         const ancestors = trail(entity);
+        const values = (entity.attributes ?? {}) as Record<string, unknown>;
         const attributes = entity.kind.attributes
-          .map((parameter) => ({ parameter, value: valueText((entity.attributes as Record<string, unknown> | null)?.[parameter.key]) }))
-          .filter((row) => row.value !== null);
-        const steps = timeline(entity);
+          .map((parameter) => ({ parameter, value: attributeText(values[parameter.key]) }))
+          .filter((row): row is { parameter: typeof row.parameter; value: string } => row.value !== null);
+        const storage = entity.placement?.storage?.name;
         return (
-          <>
-            <Heading
+          <View className="pb-10">
+            <KnowledgeHeader
+              kind={entity.kind}
               title={entity.name}
-              detail={[entity.kind.label, KIND_CATEGORY_LABEL[entity.kind.category], entity.partOf ? `part of ${entity.partOf.name}` : null]
-                .filter(Boolean)
-                .join(' · ')}
-            />
-            <MikroRow href={mikroRoute.entityKind(entity.kind.id)} icon={MIKRO_ICONS.entityKind} title={entity.kind.label} detail="Its kind" />
-            <FactsCard>
-              <Fact label="Reference" value={entity.reference} />
-              <Fact label="Part of" value={ancestors.map((a) => a.name).join(' › ') || null} />
-              <Fact
-                label="Recorded"
-                value={[dayLabel(entity.createdAt), entity.creator?.preferredUsername ? `by ${entity.creator.preferredUsername}` : null]
-                  .filter(Boolean)
-                  .join(' ')}
-              />
-            </FactsCard>
+              line={
+                <Text className="text-[13px] text-muted-foreground">
+                  <Text onPress={() => showDetail(mikroRoute.entityKind(entity.kind.id))} className="text-[13px] font-medium text-primary">
+                    {entity.kind.label}
+                  </Text>
+                  {` · ${CATEGORY_LABEL[entity.kind.category]}`}
+                  {storage ? ` · in ${storage}` : ''}
+                </Text>
+              }
+            >
+              {ancestors.length ? (
+                <View className="flex-row flex-wrap items-center gap-1">
+                  {ancestors.map((ancestor) => (
+                    <Pressable key={ancestor.id} onPress={() => showDetail(mikroRoute.entity(ancestor.id))} className="flex-row items-center gap-1">
+                      <Text className="text-[13px] text-muted-foreground">{ancestor.name}</Text>
+                      <ChevronRight size={12} color={colors.mutedForeground} />
+                    </Pressable>
+                  ))}
+                  <Text className="text-[13px] font-semibold text-foreground">{entity.name}</Text>
+                </View>
+              ) : null}
+              <View className="flex-row gap-2">
+                <GraphButton icon={Network} label="Relations" onPress={() => showPage(entityGraphRoute(entity.id, 'relations'))} />
+                <GraphButton icon={History} label="Lineage" onPress={() => showPage(entityGraphRoute(entity.id, 'lineage'))} />
+              </View>
+            </KnowledgeHeader>
+
             {attributes.length ? (
               <>
-                <SectionTitle title="Attributes" />
-                <FactsCard>
+                <Heading title="Attributes" />
+                <CardList>
                   {attributes.map(({ parameter, value }) => (
-                    <Fact
+                    <FactRow
                       key={parameter.key}
                       label={parameter.label || humanize(parameter.key)}
                       value={parameter.unit ? `${value} ${parameter.unit}` : value}
                     />
                   ))}
-                </FactsCard>
+                </CardList>
               </>
             ) : null}
-            {steps.length ? (
+
+            <Timeline entity={entity} />
+
+            {entity.relations.length ? (
               <>
-                <SectionTitle title="Timeline" />
-                <FactsCard>
-                  {steps.map((step) => (
-                    <Fact
-                      key={step.id}
-                      label={dayLabel(step.event.start ?? step.event.createdAt)}
-                      value={[step.event.name || step.event.protocol?.name || humanize(step.event.category), step.role]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    />
+                <Heading title="Relations" note={String(entity.relations.length)} />
+                <CardList>
+                  {entity.relations.map((relation) => (
+                    <RelationRow key={relation.id} relation={relation} self={entity.id} />
                   ))}
-                </FactsCard>
+                </CardList>
               </>
             ) : null}
-            <Section
-              title="Part of"
-              items={ancestors}
-              render={(ancestor) => (
-                <MikroRow key={ancestor.id} href={mikroRoute.entity(ancestor.id)} icon={MIKRO_ICONS.entity} title={ancestor.name} />
-              )}
-            />
-            <Section title="Parts" items={entity.parts} render={(part) => <MikroRow key={part.id} {...describeEntity(part)} />} />
-          </>
+
+            {entity.parts.length ? (
+              <>
+                <Heading title="Parts" note={String(entity.parts.length)} />
+                <View className="flex-row flex-wrap gap-1.5 px-4">
+                  {entity.parts.slice(0, PARTS_SHOWN).map((part) => (
+                    <LinkPill key={part.id} href={mikroRoute.entity(part.id)} label={part.name} kind={part.kind} />
+                  ))}
+                  {entity.parts.length > PARTS_SHOWN ? (
+                    <Pressable
+                      onPress={() => showPage(entityGraphRoute(entity.id, 'relations'))}
+                      className="h-9 justify-center rounded-full border border-dashed border-border px-3 active:bg-muted"
+                    >
+                      <Text className="text-[13px] text-muted-foreground">+{entity.parts.length - PARTS_SHOWN}</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              </>
+            ) : null}
+
+            {entity.measured.length ? (
+              <>
+                <Heading title="Measured in" note={String(entity.measured.length)} />
+                <CardList>
+                  {entity.measured.map((node) => {
+                    const route = DATA_ROUTE[node.kind]?.(node.id);
+                    return (
+                      <Pressable
+                        key={node.key}
+                        disabled={!route}
+                        onPress={() => route && showDetail(route)}
+                        className="flex-row items-center gap-3 px-4 py-3 active:bg-muted"
+                      >
+                        <KindTile icon={FileText} size={30} />
+                        <View className="min-w-0 flex-1">
+                          <Text numberOfLines={1} className="text-[14px] text-foreground">
+                            {node.name}
+                          </Text>
+                          <Text className="text-xs text-muted-foreground">{humanize(node.kind)}</Text>
+                        </View>
+                        {route ? <ChevronRight size={16} color={colors.mutedForeground} /> : null}
+                      </Pressable>
+                    );
+                  })}
+                </CardList>
+              </>
+            ) : null}
+
+            <Heading title="About" />
+            <CardList>
+              {[
+                entity.reference ? <FactRow key="ref" label="Reference" value={entity.reference} /> : null,
+                <FactRow
+                  key="rec"
+                  label="Recorded"
+                  value={[dayLabel(entity.createdAt), entity.creator?.preferredUsername ? `by ${entity.creator.preferredUsername}` : null]
+                    .filter(Boolean)
+                    .join(' ')}
+                />,
+              ].filter(Boolean)}
+            </CardList>
+          </View>
         );
       }}
     </DetailPage>
