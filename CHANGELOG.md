@@ -1,3 +1,10 @@
+# [3.17.0](https://github.com/arkitektio/pokket/compare/v3.16.0...v3.17.0) (2026-12-20)
+
+
+### Features
+
+* **ports:** every structure port is a searchable picker ([2424698](https://github.com/arkitektio/pokket/commit/2424698c2e118edb964bf84fc2dd0d2a5ba8f1af))
+
 # [3.16.0](https://github.com/arkitektio/pokket/compare/v3.15.1...v3.16.0) (2026-12-20)
 
 
