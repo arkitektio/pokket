@@ -162,21 +162,6 @@ function RelationRow({ relation, self }: { relation: EntityRelationFragment; sel
   );
 }
 
-/** A way into the graph around it. */
-function GraphButton({ icon, label, onPress }: { icon: LucideIcon; label: string; onPress: () => void }) {
-  const colors = useThemeColors();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      className="h-11 flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-border bg-card active:bg-muted"
-    >
-      {React.createElement(icon, { size: 16, color: colors.primary })}
-      <Text className="text-[13px] font-semibold text-foreground">{label}</Text>
-    </Pressable>
-  );
-}
-
 /** One thing in the world: its kind and whole, its attributes, its story, its relations and parts. */
 /** What search offers on an entity: its graphs, its kind, what it is part of. */
 function EntityContext({ entity, onPutAway }: { entity: Entity; onPutAway?: () => void }) {
@@ -272,10 +257,6 @@ export default function EntityScreen() {
                   <Text className="text-[13px] font-semibold text-foreground">{entity.name}</Text>
                 </View>
               ) : null}
-              <View className="flex-row gap-2">
-                <GraphButton icon={Network} label="Relations" onPress={() => showPage(entityGraphRoute(entity.id, 'relations'))} />
-                <GraphButton icon={History} label="Lineage" onPress={() => showPage(entityGraphRoute(entity.id, 'lineage'))} />
-              </View>
             </KnowledgeHeader>
 
             {entity.expiresOn || entity.stock ? (

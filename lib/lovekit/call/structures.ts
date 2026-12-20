@@ -36,6 +36,7 @@ const KINDS: readonly StructureKind[] = [
   { identifier: "@mikro/annotation", name: "Annotation", prefix: "/mikro/annotations/", callable: true },
   { identifier: "@mikro/entity", name: "Entity", prefix: "/mikro/entities/", callable: true },
   { identifier: "@mikro/entitykind", name: "Kind", prefix: "/mikro/entitykinds/", callable: true },
+  { identifier: "@mikro/storage", name: "Storage", prefix: "/mikro/storages/", callable: true },
   { identifier: "@alpaka/room", name: "Chat", prefix: "/alpaka/rooms/", callable: false },
 ];
 

@@ -1,5 +1,7 @@
 import { DetailPage } from '@/components/mikro/Detail';
 import { KindBehaviours } from '@/components/mikro/knowledge/Behaviours';
+import { NewEntitySheet } from '@/components/mikro/knowledge/NewEntitySheet';
+import { useDockAction } from '@/lib/dock';
 import { CardList, FactRow, Heading, KnowledgeHeader, LinkPill, Stats, Tag } from '@/components/mikro/knowledge/Pieces';
 import { Text } from '@/components/ui/text';
 import {
@@ -15,7 +17,7 @@ import { dayLabel, humanize, mikroRoute } from '@/lib/mikro/format';
 import { attributeText, CATEGORY_LABEL } from '@/lib/mikro/knowledge';
 import { showDetail, showPage } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { ArrowDown, ChevronRight, List, Tags } from 'lucide-react-native';
+import { ArrowDown, ChevronRight, List, Plus, Tags } from 'lucide-react-native';
 import { usePageContext } from '@/lib/pageContext';
 import * as React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -128,10 +130,14 @@ function KindTable({ kind }: { kind: Kind }) {
 /** A kind of thing: what it records about each one, what it may hold, and its things as a table. */
 /** What search offers on a kind: its things, and the kinds' list. */
 function KindContext({ kind }: { kind: Kind }) {
+  const [making, setMaking] = React.useState(false);
+  const make = () => setMaking(true);
+  useDockAction({ label: 'New', icon: Plus, run: make });
   usePageContext({
     kind: 'Kind',
     title: kind.label,
     actions: [
+      { key: 'new', label: `New ${kind.label}`, description: 'Record one more', icon: Plus, run: make },
       {
         key: 'all',
         label: `All ${kind.label}`,
@@ -142,7 +148,7 @@ function KindContext({ kind }: { kind: Kind }) {
       { key: 'kinds', label: 'Every kind', description: 'Knowledge', icon: Tags, route: '/mikro/entitykinds' },
     ],
   });
-  return null;
+  return <NewEntitySheet kind={kind} visible={making} onClose={() => setMaking(false)} />;
 }
 
 export default function EntityKindScreen() {

@@ -3,16 +3,13 @@ import { type Report, useMoreItem } from '@/components/navigation/moreItems';
 import { Text } from '@/components/ui/text';
 import { App } from '@/lib/app/App';
 import { type CallStructure, objectForRoute, structureKindName } from '@/lib/lovekit/call/structures';
-import { showDetail } from '@/lib/navigation';
 import { type ObjectActionFragment, useActionsForQuery } from '@/lib/rekuest/api/graphql';
-import { actionRoute, runOrAsk } from '@/lib/rekuest/assign/runOrAsk';
-import { useAssign } from '@/lib/rekuest/assign/useAssignAction';
+import { useRunOn } from '@/lib/rekuest/assign/useRunOn';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { usePathname } from 'expo-router';
 import { Play } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, ScrollView } from 'react-native';
-import { toast } from 'sonner-native';
 
 /** The actions that take this object, to search and pick from. Mounted per showing. */
 function Actions({ object, onDone }: { object: CallStructure; onDone: () => void }) {
@@ -28,24 +25,8 @@ function Actions({ object, onDone }: { object: CallStructure; onDone: () => void
     variables: { identifier: object.identifier, search: search || undefined },
     fetchPolicy: 'cache-and-network',
   });
-  const { run, assigning } = useAssign();
-
-  const pick = async (action: ObjectActionFragment) => {
-    const decision = runOrAsk(action.args, object);
-    if (decision.kind === 'run') {
-      try {
-        const task = await run({ action: action.id }, decision.args);
-        onDone();
-        showDetail(`/tasks/${task.id}`);
-      } catch (e) {
-        toast.error(`Could not run ${action.name}: ${e instanceof Error ? e.message : String(e)}`);
-      }
-      return;
-    }
-    // It takes more than the object (or the object differently): its form sorts that out.
-    onDone();
-    showDetail(actionRoute(action.id, decision.kind === 'ask' ? { on: object } : undefined));
-  };
+  const { pick: runOn, assigning } = useRunOn(object);
+  const pick = (action: ObjectActionFragment) => runOn(action, onDone);
 
   const actions = data?.actions ?? [];
   return (

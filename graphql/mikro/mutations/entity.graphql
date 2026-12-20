@@ -1,0 +1,6 @@
+# A new thing of a kind, by its name.
+mutation CreateEntity($input: CreateEntityInput!) {
+  createEntity(input: $input) {
+    ...ListEntity
+  }
+}

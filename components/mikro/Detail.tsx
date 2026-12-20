@@ -1,3 +1,4 @@
+import { ActionBar } from '@/components/actions/ActionBar';
 import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { useQuery } from '@/lib/mikro/funcs';
@@ -84,6 +85,7 @@ function Body<TData, TItem>({
         contentContainerStyle={{ paddingBottom: 40 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />}
       >
+        <ActionBar />
         {children(item)}
       </ScrollView>
     </>
