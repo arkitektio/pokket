@@ -1,3 +1,14 @@
+# [3.11.0](https://github.com/arkitektio/pokket/compare/v3.10.0...v3.11.0) (2026-12-20)
+
+
+### Features
+
+* **home:** a module's page on Home is its home; Mikro shows roots ([0bafe64](https://github.com/arkitektio/pokket/commit/0bafe64b406dbbb316216e7492c0a3b24dd12ba0))
+* **knowledge:** a kind is drawn by its own symbol ([83ca46e](https://github.com/arkitektio/pokket/commit/83ca46e43482a2b82a101278028aea4e45a6f110))
+* **login:** orkestrator's welcome, on the phone ([a7b7278](https://github.com/arkitektio/pokket/commit/a7b72783180c569c828b57dc896137e0e1fb494b))
+* **navigation:** Home's first page is the last stop ([a0c4998](https://github.com/arkitektio/pokket/commit/a0c4998a2c5ab7f7800501dda7f463c8a5c2f58a))
+* **search:** search where you are, and what the page offers ([9fb8b1d](https://github.com/arkitektio/pokket/commit/9fb8b1d624c6193ec887eb183496f9557e882262))
+
 # [3.10.0](https://github.com/arkitektio/pokket/compare/v3.9.0...v3.10.0) (2026-12-20)
 
 
