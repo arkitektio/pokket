@@ -21677,7 +21677,7 @@ export type EntityParameterFragment = { __typename?: 'Parameter', key: string, l
 
 export type ListEntityEventFragment = { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null };
 
-export type DetailEntityFragment = { __typename?: 'Entity', attributes: any, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null }>, relations: Array<{ __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } } }>, measured: Array<{ __typename?: 'MeasuredNode', id: string, key: string, kind: LineageNodeKind, name: string }>, placement?: { __typename?: 'Placement', id: string, storage: { __typename?: 'Storage', id: string, name: string } } | null };
+export type DetailEntityFragment = { __typename?: 'Entity', attributes: any, expiresOn?: any | null, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, behaviours: Array<{ __typename?: 'KindBehaviour', id: string, type: BehaviourType, perEntity: boolean, attribute?: string | null, expiresOn?: any | null, excitation?: any | null, emission?: any | null, absorbance?: any | null, stainVector?: Array<number> | null, pseudonymTemplate?: string | null, target?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null, relation?: { __typename?: 'RelationType', id: string, label: string } | null, storageConditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, offer?: { __typename?: 'Offer', vendor: string, catalogNumber?: string | null, packSize?: string | null, url?: string | null } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, stock?: { __typename?: 'Stock', unit: string, amount?: number | null, since: string, sinceCheck: boolean, used: number, uses: number, uncountedUses: number, leftover?: number | null, probablyEmpty: boolean } | null, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null }>, relations: Array<{ __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } } }>, measured: Array<{ __typename?: 'MeasuredNode', id: string, key: string, kind: LineageNodeKind, name: string }>, placement?: { __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } } | null };
 
 export type EntityRelationFragment = { __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } } };
 
@@ -21685,7 +21685,11 @@ export type KindEntityRowFragment = { __typename?: 'Entity', id: string, name: s
 
 export type EntityHistoryEntryFragment = { __typename?: 'Participant', id: string, role: string, direction?: RoleDirection | null, entity: { __typename?: 'Entity', id: string, name: string }, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } };
 
-export type DetailEntityKindFragment = { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, symbol?: { __typename?: 'KindSymbol', hash: string } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null };
+export type DetailEntityKindFragment = { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, symbol?: { __typename?: 'KindSymbol', hash: string } | null }>, behaviours: Array<{ __typename?: 'KindBehaviour', id: string, type: BehaviourType, perEntity: boolean, attribute?: string | null, expiresOn?: any | null, excitation?: any | null, emission?: any | null, absorbance?: any | null, stainVector?: Array<number> | null, pseudonymTemplate?: string | null, target?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null, relation?: { __typename?: 'RelationType', id: string, label: string } | null, storageConditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, offer?: { __typename?: 'Offer', vendor: string, catalogNumber?: string | null, packSize?: string | null, url?: string | null } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null };
+
+export type BehaviourKindRefFragment = { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null };
+
+export type KindBehaviourFragment = { __typename?: 'KindBehaviour', id: string, type: BehaviourType, perEntity: boolean, attribute?: string | null, expiresOn?: any | null, excitation?: any | null, emission?: any | null, absorbance?: any | null, stainVector?: Array<number> | null, pseudonymTemplate?: string | null, target?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null, relation?: { __typename?: 'RelationType', id: string, label: string } | null, storageConditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, offer?: { __typename?: 'Offer', vendor: string, catalogNumber?: string | null, packSize?: string | null, url?: string | null } | null };
 
 export type EntityGraphNodeFragment = { __typename?: 'EntityGraphNode', key: string, kind: EntityGraphNodeKind, id: string, name: string, depth: number, hasMore: boolean, lineageKind?: LineageNodeKind | null, coded: boolean, category?: EventCategory | null, start?: string | null, end?: string | null, setupName?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, more: Array<{ __typename?: 'EntityGraphMore', kind: EntityGraphEdgeKind, count: number }>, entityKind?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null };
 
@@ -21786,6 +21790,20 @@ export type DetailAnnotationFragment = { __typename?: 'Annotation', description?
 export type ListSceneFragment = { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null };
 
 export type DetailSceneFragment = { __typename?: 'Scene', preferredView: PreferredView, backgroundColor?: Array<number> | null, id: string, name: string, worldCoordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, layers: Array<{ __typename?: 'AnnotationLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'FixtureLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'ImageLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'IntensityLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'LabelLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'MeshLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'NetworkLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'PhasorLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'PointLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'RgbLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'TrackLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'VectorLayer', id: string, name?: string | null, kind: LayerKind }>, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null };
+
+export type StorageLayoutFragment = { __typename?: 'StorageLayout', rows: number, columns: number, levels?: number | null, labelling: SlotLabelling, capacity: number };
+
+export type StorageSlotFragment = { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string };
+
+export type StorageConditionsFragment = { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null };
+
+export type ListStorageFragment = { __typename?: 'Storage', id: string, name: string, description?: string | null, occupied: number, capacity?: number | null, layout?: { __typename?: 'StorageLayout', rows: number, columns: number, levels?: number | null, labelling: SlotLabelling, capacity: number } | null, conditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, type?: { __typename?: 'StorageType', id: string, name: string } | null, parentSlot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, path: Array<{ __typename?: 'Storage', id: string, name: string }> };
+
+export type StoragePlacementFragment = { __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } };
+
+export type DetailStorageFragment = { __typename?: 'Storage', createdAt: string, id: string, name: string, description?: string | null, occupied: number, capacity?: number | null, creator?: { __typename?: 'User', sub: string } | null, parent?: { __typename?: 'Storage', id: string, name: string, layout?: { __typename?: 'StorageLayout', rows: number, columns: number, levels?: number | null, labelling: SlotLabelling, capacity: number } | null } | null, children: Array<{ __typename?: 'Storage', id: string, name: string, description?: string | null, occupied: number, capacity?: number | null, layout?: { __typename?: 'StorageLayout', rows: number, columns: number, levels?: number | null, labelling: SlotLabelling, capacity: number } | null, conditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, type?: { __typename?: 'StorageType', id: string, name: string } | null, parentSlot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, path: Array<{ __typename?: 'Storage', id: string, name: string }> }>, slots: Array<{ __typename?: 'SlotState', slot: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string }, placement?: { __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } } | null, storage?: { __typename?: 'Storage', id: string, name: string, occupied: number, capacity?: number | null } | null }>, contents: Array<{ __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } }>, layout?: { __typename?: 'StorageLayout', rows: number, columns: number, levels?: number | null, labelling: SlotLabelling, capacity: number } | null, conditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, type?: { __typename?: 'StorageType', id: string, name: string } | null, parentSlot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, path: Array<{ __typename?: 'Storage', id: string, name: string }> };
+
+export type ListStorageTypeFragment = { __typename?: 'StorageType', id: string, name: string, description?: string | null, layout?: { __typename?: 'StorageLayout', rows: number, columns: number, levels?: number | null, labelling: SlotLabelling, capacity: number } | null, conditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null };
 
 export type SceneSnapshotFragment = { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } };
 
@@ -21908,6 +21926,20 @@ export type RequestGeneralMediaAccessMutationVariables = Exact<{
 
 
 export type RequestGeneralMediaAccessMutation = { __typename?: 'Mutation', requestGeneralMediaAccess: { __typename?: 'GeneralMediaAccessGrant', accessKey: string, secretKey: string, sessionToken: string, expiresIn: number, region: string, bucket: string } };
+
+export type PlaceEntityMutationVariables = Exact<{
+  input: PlaceEntityInput;
+}>;
+
+
+export type PlaceEntityMutation = { __typename?: 'Mutation', placeEntity: { __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } } };
+
+export type RemoveFromStorageMutationVariables = Exact<{
+  input: RemoveFromStorageInput;
+}>;
+
+
+export type RemoveFromStorageMutation = { __typename?: 'Mutation', removeFromStorage: { __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } } };
 
 export type AutoVisualizeMutationVariables = Exact<{
   input: AutoVisualizeInput;
@@ -22089,7 +22121,7 @@ export type GetEntityQueryVariables = Exact<{
 }>;
 
 
-export type GetEntityQuery = { __typename?: 'Query', entity: { __typename?: 'Entity', attributes: any, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null }>, relations: Array<{ __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } } }>, measured: Array<{ __typename?: 'MeasuredNode', id: string, key: string, kind: LineageNodeKind, name: string }>, placement?: { __typename?: 'Placement', id: string, storage: { __typename?: 'Storage', id: string, name: string } } | null } };
+export type GetEntityQuery = { __typename?: 'Query', entity: { __typename?: 'Entity', attributes: any, expiresOn?: any | null, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, behaviours: Array<{ __typename?: 'KindBehaviour', id: string, type: BehaviourType, perEntity: boolean, attribute?: string | null, expiresOn?: any | null, excitation?: any | null, emission?: any | null, absorbance?: any | null, stainVector?: Array<number> | null, pseudonymTemplate?: string | null, target?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null, relation?: { __typename?: 'RelationType', id: string, label: string } | null, storageConditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, offer?: { __typename?: 'Offer', vendor: string, catalogNumber?: string | null, packSize?: string | null, url?: string | null } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, stock?: { __typename?: 'Stock', unit: string, amount?: number | null, since: string, sinceCheck: boolean, used: number, uses: number, uncountedUses: number, leftover?: number | null, probablyEmpty: boolean } | null, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null }>, relations: Array<{ __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } } }>, measured: Array<{ __typename?: 'MeasuredNode', id: string, key: string, kind: LineageNodeKind, name: string }>, placement?: { __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } } | null } };
 
 export type GetEntityHistoryQueryVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -22104,7 +22136,7 @@ export type GetEntityKindQueryVariables = Exact<{
 }>;
 
 
-export type GetEntityKindQuery = { __typename?: 'Query', entityKind: { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, symbol?: { __typename?: 'KindSymbol', hash: string } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null } };
+export type GetEntityKindQuery = { __typename?: 'Query', entityKind: { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, symbol?: { __typename?: 'KindSymbol', hash: string } | null }>, behaviours: Array<{ __typename?: 'KindBehaviour', id: string, type: BehaviourType, perEntity: boolean, attribute?: string | null, expiresOn?: any | null, excitation?: any | null, emission?: any | null, absorbance?: any | null, stainVector?: Array<number> | null, pseudonymTemplate?: string | null, target?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null, relation?: { __typename?: 'RelationType', id: string, label: string } | null, storageConditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, offer?: { __typename?: 'Offer', vendor: string, catalogNumber?: string | null, packSize?: string | null, url?: string | null } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null } };
 
 export type KindSymbolTreeQueryVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -22251,6 +22283,47 @@ export type GetKindEntitiesQueryVariables = Exact<{
 
 
 export type GetKindEntitiesQuery = { __typename?: 'Query', entities: Array<{ __typename?: 'Entity', id: string, name: string, createdAt: string, attributes: any }> };
+
+export type GetStoragesQueryVariables = Exact<{
+  filters?: InputMaybe<StorageFilter>;
+  ordering?: InputMaybe<Array<StorageOrder> | StorageOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+}>;
+
+
+export type GetStoragesQuery = { __typename?: 'Query', storages: Array<{ __typename?: 'Storage', id: string, name: string, description?: string | null, occupied: number, capacity?: number | null, layout?: { __typename?: 'StorageLayout', rows: number, columns: number, levels?: number | null, labelling: SlotLabelling, capacity: number } | null, conditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, type?: { __typename?: 'StorageType', id: string, name: string } | null, parentSlot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, path: Array<{ __typename?: 'Storage', id: string, name: string }> }> };
+
+export type GetStorageQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type GetStorageQuery = { __typename?: 'Query', storage: { __typename?: 'Storage', createdAt: string, id: string, name: string, description?: string | null, occupied: number, capacity?: number | null, creator?: { __typename?: 'User', sub: string } | null, parent?: { __typename?: 'Storage', id: string, name: string, layout?: { __typename?: 'StorageLayout', rows: number, columns: number, levels?: number | null, labelling: SlotLabelling, capacity: number } | null } | null, children: Array<{ __typename?: 'Storage', id: string, name: string, description?: string | null, occupied: number, capacity?: number | null, layout?: { __typename?: 'StorageLayout', rows: number, columns: number, levels?: number | null, labelling: SlotLabelling, capacity: number } | null, conditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, type?: { __typename?: 'StorageType', id: string, name: string } | null, parentSlot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, path: Array<{ __typename?: 'Storage', id: string, name: string }> }>, slots: Array<{ __typename?: 'SlotState', slot: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string }, placement?: { __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } } | null, storage?: { __typename?: 'Storage', id: string, name: string, occupied: number, capacity?: number | null } | null }>, contents: Array<{ __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } }>, layout?: { __typename?: 'StorageLayout', rows: number, columns: number, levels?: number | null, labelling: SlotLabelling, capacity: number } | null, conditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, type?: { __typename?: 'StorageType', id: string, name: string } | null, parentSlot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, path: Array<{ __typename?: 'Storage', id: string, name: string }> } };
+
+export type StorageOptionsQueryVariables = Exact<{
+  search?: InputMaybe<Scalars['String']['input']>;
+  values?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
+  hasSpace?: InputMaybe<Scalars['Boolean']['input']>;
+  hasLayout?: InputMaybe<Scalars['Boolean']['input']>;
+}>;
+
+
+export type StorageOptionsQuery = { __typename?: 'Query', options: Array<{ __typename?: 'Storage', value: string, label: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> }> };
+
+export type GetStorageTypesQueryVariables = Exact<{
+  filters?: InputMaybe<StorageTypeFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+}>;
+
+
+export type GetStorageTypesQuery = { __typename?: 'Query', storageTypes: Array<{ __typename?: 'StorageType', id: string, name: string, description?: string | null, layout?: { __typename?: 'StorageLayout', rows: number, columns: number, levels?: number | null, labelling: SlotLabelling, capacity: number } | null, conditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null }> };
+
+export type GetEntityStorageQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type GetEntityStorageQuery = { __typename?: 'Query', entity: { __typename?: 'Entity', id: string, name: string, placement?: { __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } } | null, placements: Array<{ __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } }> } };
 
 export const MediaStoreFragmentDoc = gql`
     fragment MediaStore on MediaStore {
@@ -22581,6 +22654,54 @@ export const EntityParameterFragmentDoc = gql`
   description
 }
     `;
+export const BehaviourKindRefFragmentDoc = gql`
+    fragment BehaviourKindRef on EntityKind {
+  id
+  key
+  label
+  category
+  symbol {
+    ...KindSymbolRef
+  }
+}
+    ${KindSymbolRefFragmentDoc}`;
+export const StorageConditionsFragmentDoc = gql`
+    fragment StorageConditions on StorageConditions {
+  temperature
+  note
+}
+    `;
+export const KindBehaviourFragmentDoc = gql`
+    fragment KindBehaviour on KindBehaviour {
+  id
+  type
+  perEntity
+  attribute
+  expiresOn
+  excitation
+  emission
+  absorbance
+  stainVector
+  pseudonymTemplate
+  target {
+    ...BehaviourKindRef
+  }
+  relation {
+    id
+    label
+  }
+  storageConditions {
+    ...StorageConditions
+  }
+  offer {
+    vendor
+    catalogNumber
+    packSize
+    url
+  }
+}
+    ${BehaviourKindRefFragmentDoc}
+${StorageConditionsFragmentDoc}`;
 export const ListEntityEventFragmentDoc = gql`
     fragment ListEntityEvent on Event {
   id
@@ -22631,6 +22752,55 @@ export const EntityRelationFragmentDoc = gql`
   }
 }
     ${KindSymbolRefFragmentDoc}`;
+export const StorageSlotFragmentDoc = gql`
+    fragment StorageSlot on Slot {
+  row
+  column
+  level
+  label
+}
+    `;
+export const StoragePlacementFragmentDoc = gql`
+    fragment StoragePlacement on Placement {
+  id
+  current
+  placedAt
+  removedAt
+  note
+  removalNote
+  placedBy {
+    sub
+  }
+  removedBy {
+    sub
+  }
+  slot {
+    ...StorageSlot
+  }
+  entity {
+    id
+    name
+    kind {
+      id
+      key
+      label
+      category
+      symbol {
+        ...KindSymbolRef
+      }
+    }
+  }
+  storage {
+    id
+    name
+    path {
+      id
+      name
+    }
+  }
+}
+    ${StorageSlotFragmentDoc}
+${KindSymbolRefFragmentDoc}`;
 export const DetailEntityFragmentDoc = gql`
     fragment DetailEntity on Entity {
   ...ListEntity
@@ -22644,6 +22814,21 @@ export const DetailEntityFragmentDoc = gql`
     attributes {
       ...EntityParameter
     }
+    behaviours {
+      ...KindBehaviour
+    }
+  }
+  expiresOn
+  stock {
+    unit
+    amount
+    since
+    sinceCheck
+    used
+    uses
+    uncountedUses
+    leftover
+    probablyEmpty
   }
   partOf {
     id
@@ -22680,17 +22865,15 @@ export const DetailEntityFragmentDoc = gql`
     name
   }
   placement {
-    id
-    storage {
-      id
-      name
-    }
+    ...StoragePlacement
   }
 }
     ${ListEntityFragmentDoc}
 ${EntityParameterFragmentDoc}
+${KindBehaviourFragmentDoc}
 ${ListEntityEventFragmentDoc}
-${EntityRelationFragmentDoc}`;
+${EntityRelationFragmentDoc}
+${StoragePlacementFragmentDoc}`;
 export const KindEntityRowFragmentDoc = gql`
     fragment KindEntityRow on Entity {
   id
@@ -22741,9 +22924,13 @@ export const DetailEntityKindFragmentDoc = gql`
   contains {
     ...ListEntityKind
   }
+  behaviours {
+    ...KindBehaviour
+  }
 }
     ${ListEntityKindFragmentDoc}
-${EntityParameterFragmentDoc}`;
+${EntityParameterFragmentDoc}
+${KindBehaviourFragmentDoc}`;
 export const EntityGraphNodeFragmentDoc = gql`
     fragment EntityGraphNode on EntityGraphNode {
   key
@@ -22982,6 +23169,96 @@ export const DetailSceneFragmentDoc = gql`
   }
 }
     ${ListSceneFragmentDoc}`;
+export const StorageLayoutFragmentDoc = gql`
+    fragment StorageLayout on StorageLayout {
+  rows
+  columns
+  levels
+  labelling
+  capacity
+}
+    `;
+export const ListStorageFragmentDoc = gql`
+    fragment ListStorage on Storage {
+  id
+  name
+  description
+  occupied
+  capacity
+  layout {
+    ...StorageLayout
+  }
+  conditions {
+    ...StorageConditions
+  }
+  type {
+    id
+    name
+  }
+  parentSlot {
+    ...StorageSlot
+  }
+  path {
+    id
+    name
+  }
+}
+    ${StorageLayoutFragmentDoc}
+${StorageConditionsFragmentDoc}
+${StorageSlotFragmentDoc}`;
+export const DetailStorageFragmentDoc = gql`
+    fragment DetailStorage on Storage {
+  ...ListStorage
+  createdAt
+  creator {
+    sub
+  }
+  parent {
+    id
+    name
+    layout {
+      ...StorageLayout
+    }
+  }
+  children(pagination: {limit: 500}) {
+    ...ListStorage
+  }
+  slots {
+    slot {
+      ...StorageSlot
+    }
+    placement {
+      ...StoragePlacement
+    }
+    storage {
+      id
+      name
+      occupied
+      capacity
+    }
+  }
+  contents {
+    ...StoragePlacement
+  }
+}
+    ${ListStorageFragmentDoc}
+${StorageLayoutFragmentDoc}
+${StorageSlotFragmentDoc}
+${StoragePlacementFragmentDoc}`;
+export const ListStorageTypeFragmentDoc = gql`
+    fragment ListStorageType on StorageType {
+  id
+  name
+  description
+  layout {
+    ...StorageLayout
+  }
+  conditions {
+    ...StorageConditions
+  }
+}
+    ${StorageLayoutFragmentDoc}
+${StorageConditionsFragmentDoc}`;
 export const GeneralMediaAccessGrantFragmentDoc = gql`
     fragment GeneralMediaAccessGrant on GeneralMediaAccessGrant {
   accessKey
@@ -23594,6 +23871,72 @@ export function useRequestGeneralMediaAccessMutation(baseOptions?: ApolloReactHo
 export type RequestGeneralMediaAccessMutationHookResult = ReturnType<typeof useRequestGeneralMediaAccessMutation>;
 export type RequestGeneralMediaAccessMutationResult = Apollo.MutationResult<RequestGeneralMediaAccessMutation>;
 export type RequestGeneralMediaAccessMutationOptions = Apollo.BaseMutationOptions<RequestGeneralMediaAccessMutation, RequestGeneralMediaAccessMutationVariables>;
+export const PlaceEntityDocument = gql`
+    mutation PlaceEntity($input: PlaceEntityInput!) {
+  placeEntity(input: $input) {
+    ...StoragePlacement
+  }
+}
+    ${StoragePlacementFragmentDoc}`;
+export type PlaceEntityMutationFn = Apollo.MutationFunction<PlaceEntityMutation, PlaceEntityMutationVariables>;
+
+/**
+ * __usePlaceEntityMutation__
+ *
+ * To run a mutation, you first call `usePlaceEntityMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `usePlaceEntityMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [placeEntityMutation, { data, loading, error }] = usePlaceEntityMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function usePlaceEntityMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<PlaceEntityMutation, PlaceEntityMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<PlaceEntityMutation, PlaceEntityMutationVariables>(PlaceEntityDocument, options);
+      }
+export type PlaceEntityMutationHookResult = ReturnType<typeof usePlaceEntityMutation>;
+export type PlaceEntityMutationResult = Apollo.MutationResult<PlaceEntityMutation>;
+export type PlaceEntityMutationOptions = Apollo.BaseMutationOptions<PlaceEntityMutation, PlaceEntityMutationVariables>;
+export const RemoveFromStorageDocument = gql`
+    mutation RemoveFromStorage($input: RemoveFromStorageInput!) {
+  removeFromStorage(input: $input) {
+    ...StoragePlacement
+  }
+}
+    ${StoragePlacementFragmentDoc}`;
+export type RemoveFromStorageMutationFn = Apollo.MutationFunction<RemoveFromStorageMutation, RemoveFromStorageMutationVariables>;
+
+/**
+ * __useRemoveFromStorageMutation__
+ *
+ * To run a mutation, you first call `useRemoveFromStorageMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useRemoveFromStorageMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [removeFromStorageMutation, { data, loading, error }] = useRemoveFromStorageMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useRemoveFromStorageMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<RemoveFromStorageMutation, RemoveFromStorageMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<RemoveFromStorageMutation, RemoveFromStorageMutationVariables>(RemoveFromStorageDocument, options);
+      }
+export type RemoveFromStorageMutationHookResult = ReturnType<typeof useRemoveFromStorageMutation>;
+export type RemoveFromStorageMutationResult = Apollo.MutationResult<RemoveFromStorageMutation>;
+export type RemoveFromStorageMutationOptions = Apollo.BaseMutationOptions<RemoveFromStorageMutation, RemoveFromStorageMutationVariables>;
 export const AutoVisualizeDocument = gql`
     mutation AutoVisualize($input: AutoVisualizeInput!) {
   autoVisualize(input: $input) {
@@ -25270,3 +25613,199 @@ export function useGetKindEntitiesLazyQuery(baseOptions?: ApolloReactHooks.LazyQ
 export type GetKindEntitiesQueryHookResult = ReturnType<typeof useGetKindEntitiesQuery>;
 export type GetKindEntitiesLazyQueryHookResult = ReturnType<typeof useGetKindEntitiesLazyQuery>;
 export type GetKindEntitiesQueryResult = Apollo.QueryResult<GetKindEntitiesQuery, GetKindEntitiesQueryVariables>;
+export const GetStoragesDocument = gql`
+    query GetStorages($filters: StorageFilter, $ordering: [StorageOrder!], $pagination: OffsetPaginationInput) {
+  storages(filters: $filters, ordering: $ordering, pagination: $pagination) {
+    ...ListStorage
+  }
+}
+    ${ListStorageFragmentDoc}`;
+
+/**
+ * __useGetStoragesQuery__
+ *
+ * To run a query within a React component, call `useGetStoragesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetStoragesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetStoragesQuery({
+ *   variables: {
+ *      filters: // value for 'filters'
+ *      ordering: // value for 'ordering'
+ *      pagination: // value for 'pagination'
+ *   },
+ * });
+ */
+export function useGetStoragesQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<GetStoragesQuery, GetStoragesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetStoragesQuery, GetStoragesQueryVariables>(GetStoragesDocument, options);
+      }
+export function useGetStoragesLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetStoragesQuery, GetStoragesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetStoragesQuery, GetStoragesQueryVariables>(GetStoragesDocument, options);
+        }
+export type GetStoragesQueryHookResult = ReturnType<typeof useGetStoragesQuery>;
+export type GetStoragesLazyQueryHookResult = ReturnType<typeof useGetStoragesLazyQuery>;
+export type GetStoragesQueryResult = Apollo.QueryResult<GetStoragesQuery, GetStoragesQueryVariables>;
+export const GetStorageDocument = gql`
+    query GetStorage($id: ID!) {
+  storage(id: $id) {
+    ...DetailStorage
+  }
+}
+    ${DetailStorageFragmentDoc}`;
+
+/**
+ * __useGetStorageQuery__
+ *
+ * To run a query within a React component, call `useGetStorageQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetStorageQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetStorageQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useGetStorageQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetStorageQuery, GetStorageQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetStorageQuery, GetStorageQueryVariables>(GetStorageDocument, options);
+      }
+export function useGetStorageLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetStorageQuery, GetStorageQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetStorageQuery, GetStorageQueryVariables>(GetStorageDocument, options);
+        }
+export type GetStorageQueryHookResult = ReturnType<typeof useGetStorageQuery>;
+export type GetStorageLazyQueryHookResult = ReturnType<typeof useGetStorageLazyQuery>;
+export type GetStorageQueryResult = Apollo.QueryResult<GetStorageQuery, GetStorageQueryVariables>;
+export const StorageOptionsDocument = gql`
+    query StorageOptions($search: String, $values: [ID!], $hasSpace: Boolean, $hasLayout: Boolean) {
+  options: storages(
+    filters: {search: $search, ids: $values, hasSpace: $hasSpace, hasLayout: $hasLayout}
+    pagination: {limit: 20}
+  ) {
+    value: id
+    label: name
+    path {
+      id
+      name
+    }
+  }
+}
+    `;
+
+/**
+ * __useStorageOptionsQuery__
+ *
+ * To run a query within a React component, call `useStorageOptionsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useStorageOptionsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useStorageOptionsQuery({
+ *   variables: {
+ *      search: // value for 'search'
+ *      values: // value for 'values'
+ *      hasSpace: // value for 'hasSpace'
+ *      hasLayout: // value for 'hasLayout'
+ *   },
+ * });
+ */
+export function useStorageOptionsQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<StorageOptionsQuery, StorageOptionsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<StorageOptionsQuery, StorageOptionsQueryVariables>(StorageOptionsDocument, options);
+      }
+export function useStorageOptionsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<StorageOptionsQuery, StorageOptionsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<StorageOptionsQuery, StorageOptionsQueryVariables>(StorageOptionsDocument, options);
+        }
+export type StorageOptionsQueryHookResult = ReturnType<typeof useStorageOptionsQuery>;
+export type StorageOptionsLazyQueryHookResult = ReturnType<typeof useStorageOptionsLazyQuery>;
+export type StorageOptionsQueryResult = Apollo.QueryResult<StorageOptionsQuery, StorageOptionsQueryVariables>;
+export const GetStorageTypesDocument = gql`
+    query GetStorageTypes($filters: StorageTypeFilter, $pagination: OffsetPaginationInput) {
+  storageTypes(filters: $filters, pagination: $pagination) {
+    ...ListStorageType
+  }
+}
+    ${ListStorageTypeFragmentDoc}`;
+
+/**
+ * __useGetStorageTypesQuery__
+ *
+ * To run a query within a React component, call `useGetStorageTypesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetStorageTypesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetStorageTypesQuery({
+ *   variables: {
+ *      filters: // value for 'filters'
+ *      pagination: // value for 'pagination'
+ *   },
+ * });
+ */
+export function useGetStorageTypesQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<GetStorageTypesQuery, GetStorageTypesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetStorageTypesQuery, GetStorageTypesQueryVariables>(GetStorageTypesDocument, options);
+      }
+export function useGetStorageTypesLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetStorageTypesQuery, GetStorageTypesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetStorageTypesQuery, GetStorageTypesQueryVariables>(GetStorageTypesDocument, options);
+        }
+export type GetStorageTypesQueryHookResult = ReturnType<typeof useGetStorageTypesQuery>;
+export type GetStorageTypesLazyQueryHookResult = ReturnType<typeof useGetStorageTypesLazyQuery>;
+export type GetStorageTypesQueryResult = Apollo.QueryResult<GetStorageTypesQuery, GetStorageTypesQueryVariables>;
+export const GetEntityStorageDocument = gql`
+    query GetEntityStorage($id: ID!) {
+  entity(id: $id) {
+    id
+    name
+    placement {
+      ...StoragePlacement
+    }
+    placements {
+      ...StoragePlacement
+    }
+  }
+}
+    ${StoragePlacementFragmentDoc}`;
+
+/**
+ * __useGetEntityStorageQuery__
+ *
+ * To run a query within a React component, call `useGetEntityStorageQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetEntityStorageQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetEntityStorageQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useGetEntityStorageQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetEntityStorageQuery, GetEntityStorageQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetEntityStorageQuery, GetEntityStorageQueryVariables>(GetEntityStorageDocument, options);
+      }
+export function useGetEntityStorageLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetEntityStorageQuery, GetEntityStorageQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetEntityStorageQuery, GetEntityStorageQueryVariables>(GetEntityStorageDocument, options);
+        }
+export type GetEntityStorageQueryHookResult = ReturnType<typeof useGetEntityStorageQuery>;
+export type GetEntityStorageLazyQueryHookResult = ReturnType<typeof useGetEntityStorageLazyQuery>;
+export type GetEntityStorageQueryResult = Apollo.QueryResult<GetEntityStorageQuery, GetEntityStorageQueryVariables>;

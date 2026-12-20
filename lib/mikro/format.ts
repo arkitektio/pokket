@@ -13,6 +13,7 @@ export const mikroRoute = {
   annotation: (id: string) => `/mikro/annotations/${id}`,
   entity: (id: string) => `/mikro/entities/${id}`,
   entityKind: (id: string) => `/mikro/entitykinds/${id}`,
+  storage: (id: string) => `/mikro/storages/${id}`,
 };
 
 /** `COORDINATE_FIELD` → `Coordinate field`. */

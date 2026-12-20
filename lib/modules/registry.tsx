@@ -1,6 +1,8 @@
 import type { LucideIcon, LucideProps } from "lucide-react-native";
 import {
   Bell,
+  LayoutTemplate,
+  Refrigerator,
   ChartLine,
   File,
   Folder,
@@ -47,6 +49,8 @@ const ICONS: Record<string, LucideIcon> = {
   bluetooth: Bluetooth,
   bot: Bot,
   box: Box,
+  "layout-template": LayoutTemplate,
+  refrigerator: Refrigerator,
   bug: Bug,
   "chart-line": ChartLine,
   file: File,

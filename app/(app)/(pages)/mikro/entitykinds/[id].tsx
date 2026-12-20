@@ -1,4 +1,5 @@
 import { DetailPage } from '@/components/mikro/Detail';
+import { KindBehaviours } from '@/components/mikro/knowledge/Behaviours';
 import { CardList, FactRow, Heading, KnowledgeHeader, LinkPill, Stats, Tag } from '@/components/mikro/knowledge/Pieces';
 import { Text } from '@/components/ui/text';
 import {
@@ -175,6 +176,7 @@ export default function EntityKindScreen() {
               [String(kind.contains.length), 'may contain'],
             ]}
           />
+          <KindBehaviours behaviours={kind.behaviours} />
           {kind.contains.length ? (
             <>
               <Heading title="May contain" />

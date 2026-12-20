@@ -70,6 +70,22 @@ fragment DetailEntity on Entity {
     attributes {
       ...EntityParameter
     }
+    behaviours {
+      ...KindBehaviour
+    }
+  }
+  expiresOn
+  # QUANTIFIED: what it had, what its uses took, what is left.
+  stock {
+    unit
+    amount
+    since
+    sinceCheck
+    used
+    uses
+    uncountedUses
+    leftover
+    probablyEmpty
   }
   # Three levels of what it is part of: the trail.
   partOf {
@@ -107,11 +123,7 @@ fragment DetailEntity on Entity {
     name
   }
   placement {
-    id
-    storage {
-      id
-      name
-    }
+    ...StoragePlacement
   }
 }
 
@@ -185,5 +197,50 @@ fragment DetailEntityKind on EntityKind {
   }
   contains {
     ...ListEntityKind
+  }
+  behaviours {
+    ...KindBehaviour
+  }
+}
+
+# A kind's kin in a behaviour: what it binds or bears, what it relates to.
+fragment BehaviourKindRef on EntityKind {
+  id
+  key
+  label
+  category
+  symbol {
+    ...KindSymbolRef
+  }
+}
+
+# One thing a kind does: the same for every one of its entities, or each its
+# own (`perEntity`, then `attribute` names the column holding it).
+fragment KindBehaviour on KindBehaviour {
+  id
+  type
+  perEntity
+  attribute
+  expiresOn
+  excitation
+  emission
+  absorbance
+  stainVector
+  pseudonymTemplate
+  target {
+    ...BehaviourKindRef
+  }
+  relation {
+    id
+    label
+  }
+  storageConditions {
+    ...StorageConditions
+  }
+  offer {
+    vendor
+    catalogNumber
+    packSize
+    url
   }
 }

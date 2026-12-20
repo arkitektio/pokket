@@ -1,0 +1,46 @@
+query GetStorages($filters: StorageFilter, $ordering: [StorageOrder!], $pagination: OffsetPaginationInput) {
+  storages(filters: $filters, ordering: $ordering, pagination: $pagination) {
+    ...ListStorage
+  }
+}
+
+query GetStorage($id: ID!) {
+  storage(id: $id) {
+    ...DetailStorage
+  }
+}
+
+# Pickers: storages by name, the whole path as the label so two "Box 1"s differ.
+query StorageOptions($search: String, $values: [ID!], $hasSpace: Boolean, $hasLayout: Boolean) {
+  options: storages(
+    filters: { search: $search, ids: $values, hasSpace: $hasSpace, hasLayout: $hasLayout }
+    pagination: { limit: 20 }
+  ) {
+    value: id
+    label: name
+    path {
+      id
+      name
+    }
+  }
+}
+
+query GetStorageTypes($filters: StorageTypeFilter, $pagination: OffsetPaginationInput) {
+  storageTypes(filters: $filters, pagination: $pagination) {
+    ...ListStorageType
+  }
+}
+
+# Where an entity is now, and where it has been (newest first, the current one included).
+query GetEntityStorage($id: ID!) {
+  entity(id: $id) {
+    id
+    name
+    placement {
+      ...StoragePlacement
+    }
+    placements {
+      ...StoragePlacement
+    }
+  }
+}

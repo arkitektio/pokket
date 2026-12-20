@@ -1,8 +1,14 @@
 import { DetailPage } from '@/components/mikro/Detail';
+import { Expiry } from '@/components/mikro/knowledge/Behaviours';
+import { EntityStorage } from '@/components/mikro/storage/EntityStorage';
+import { PutAwaySheet } from '@/components/mikro/storage/PutAwaySheet';
+import { useDockAction } from '@/lib/dock';
+import { amountText } from '@/lib/mikro/behaviours';
 import { KindTile } from '@/components/mikro/knowledge/KindTile';
 import { CardList, FactRow, Heading, KnowledgeHeader, LinkPill } from '@/components/mikro/knowledge/Pieces';
 import { Text } from '@/components/ui/text';
 import {
+  BehaviourType,
   EventCategory,
   type EntityHistoryEntryFragment,
   type EntityRelationFragment,
@@ -16,7 +22,7 @@ import { dayLabel, humanize, mikroRoute } from '@/lib/mikro/format';
 import { attributeText, CATEGORY_LABEL, entityGraphRoute } from '@/lib/mikro/knowledge';
 import { showDetail, showPage } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { Box, ChevronRight, ClipboardList, FileText, History, type LucideIcon, Network, ScanLine, Sparkles, Tag } from 'lucide-react-native';
+import { Box, ChevronRight, PackagePlus, ClipboardList, FileText, History, type LucideIcon, Network, ScanLine, Sparkles, Tag } from 'lucide-react-native';
 import { usePageContext } from '@/lib/pageContext';
 import * as React from 'react';
 import { Pressable, Switch, View } from 'react-native';
@@ -173,7 +179,8 @@ function GraphButton({ icon, label, onPress }: { icon: LucideIcon; label: string
 
 /** One thing in the world: its kind and whole, its attributes, its story, its relations and parts. */
 /** What search offers on an entity: its graphs, its kind, what it is part of. */
-function EntityContext({ entity }: { entity: Entity }) {
+function EntityContext({ entity, onPutAway }: { entity: Entity; onPutAway?: () => void }) {
+  useDockAction(onPutAway ? { label: entity.placement ? 'Move' : 'Put away', icon: PackagePlus, run: onPutAway } : null);
   usePageContext({
     kind: entity.kind.label,
     title: entity.name,
@@ -184,9 +191,48 @@ function EntityContext({ entity }: { entity: Entity }) {
         ? [{ key: 'whole', label: entity.partOf.name, description: 'What it is part of', icon: Box, route: mikroRoute.entity(entity.partOf.id) }]
         : []),
       { key: 'kind', label: `All ${entity.kind.label}`, description: 'Its kind', icon: Tag, route: mikroRoute.entityKind(entity.kind.id) },
+      ...(onPutAway
+        ? [{ key: 'putaway', label: entity.placement ? 'Move' : 'Put away', description: 'Into a freezer, a rack, a box', icon: PackagePlus, run: onPutAway }]
+        : []),
     ],
   });
   return null;
+}
+
+/** Its stock, when its kind counts it: what is left, and how sure that is. */
+function Stock({ stock }: { stock: NonNullable<Entity['stock']> }) {
+  const left = stock.leftover != null ? amountText(stock.leftover, stock.unit) : null;
+  return (
+    <FactRow
+      label="Left"
+      value={
+        <Text className="text-sm text-foreground">
+          {left ?? 'Never said'}
+          {stock.probablyEmpty ? <Text className="text-xs text-destructive"> · probably empty, check it</Text> : null}
+          {stock.amount != null ? (
+            <Text className="text-xs text-muted-foreground">
+              {` · ${amountText(stock.amount, stock.unit)} ${stock.sinceCheck ? 'at its check' : 'to start'}, ${amountText(stock.used, stock.unit)} used`}
+            </Text>
+          ) : null}
+        </Text>
+      }
+    />
+  );
+}
+
+/** Where it is kept, and the sheet that puts it away. */
+function Storing({ entity }: { entity: Entity }) {
+  const [open, setOpen] = React.useState(false);
+  const storing = entity.kind.behaviours.find((b) => b.type === BehaviourType.Storable);
+  const storable = storing ? (storing.storageConditions ?? null) : false;
+  const offer = storable !== false || !!entity.placement;
+  return (
+    <>
+      <EntityContext entity={entity} onPutAway={offer ? () => setOpen(true) : undefined} />
+      <EntityStorage entity={entity.id} storable={storable} onPutAway={() => setOpen(true)} />
+      <PutAwaySheet entity={entity.id} name={entity.name} visible={open} onClose={() => setOpen(false)} />
+    </>
+  );
 }
 
 export default function EntityScreen() {
@@ -202,7 +248,6 @@ export default function EntityScreen() {
         const storage = entity.placement?.storage?.name;
         return (
           <View className="pb-10">
-            <EntityContext entity={entity} />
             <KnowledgeHeader
               kind={entity.kind}
               title={entity.name}
@@ -233,6 +278,18 @@ export default function EntityScreen() {
               </View>
             </KnowledgeHeader>
 
+            {entity.expiresOn || entity.stock ? (
+              <>
+                <Heading title="Use by" />
+                <CardList>
+                  {[
+                    entity.expiresOn ? <FactRow key="exp" label="Expires" value={<Expiry on={entity.expiresOn} />} /> : null,
+                    entity.stock ? <Stock key="stock" stock={entity.stock} /> : null,
+                  ].filter(Boolean)}
+                </CardList>
+              </>
+            ) : null}
+
             {attributes.length ? (
               <>
                 <Heading title="Attributes" />
@@ -247,6 +304,8 @@ export default function EntityScreen() {
                 </CardList>
               </>
             ) : null}
+
+            <Storing entity={entity} />
 
             <Timeline entity={entity} />
 

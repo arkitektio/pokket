@@ -1,0 +1,136 @@
+# Storage: where things are kept (a room, a freezer, a rack, a box). A tree,
+# never an entity; an entity is in one through its current placement.
+
+fragment StorageLayout on StorageLayout {
+  rows
+  columns
+  levels
+  labelling
+  capacity
+}
+
+fragment StorageSlot on Slot {
+  row
+  column
+  level
+  label
+}
+
+fragment StorageConditions on StorageConditions {
+  temperature
+  note
+}
+
+# What a row, a card or a breadcrumb shows of a storage. `path` ends with itself.
+fragment ListStorage on Storage {
+  id
+  name
+  description
+  occupied
+  capacity
+  layout {
+    ...StorageLayout
+  }
+  conditions {
+    ...StorageConditions
+  }
+  type {
+    id
+    name
+  }
+  parentSlot {
+    ...StorageSlot
+  }
+  path {
+    id
+    name
+  }
+}
+
+# An entity in a storage: where, since when, by whom; closed ones are its history.
+fragment StoragePlacement on Placement {
+  id
+  current
+  placedAt
+  removedAt
+  note
+  removalNote
+  placedBy {
+    sub
+  }
+  removedBy {
+    sub
+  }
+  slot {
+    ...StorageSlot
+  }
+  entity {
+    id
+    name
+    kind {
+      id
+      key
+      label
+      category
+      symbol {
+        ...KindSymbolRef
+      }
+    }
+  }
+  storage {
+    id
+    name
+    path {
+      id
+      name
+    }
+  }
+}
+
+# One storage's page: its slots drawn as a grid, what sits in them, what it holds without a slot.
+fragment DetailStorage on Storage {
+  ...ListStorage
+  createdAt
+  creator {
+    sub
+  }
+  parent {
+    id
+    name
+    layout {
+      ...StorageLayout
+    }
+  }
+  children(pagination: { limit: 500 }) {
+    ...ListStorage
+  }
+  slots {
+    slot {
+      ...StorageSlot
+    }
+    placement {
+      ...StoragePlacement
+    }
+    storage {
+      id
+      name
+      occupied
+      capacity
+    }
+  }
+  contents {
+    ...StoragePlacement
+  }
+}
+
+fragment ListStorageType on StorageType {
+  id
+  name
+  description
+  layout {
+    ...StorageLayout
+  }
+  conditions {
+    ...StorageConditions
+  }
+}

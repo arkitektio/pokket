@@ -263,6 +263,22 @@ export const MODULE_CATALOG: ModuleDecl[] = [
         description: "What kinds of things there are",
         keywords: ["knowledge", "entity kinds", "types", "categories"],
       },
+      {
+        label: "Storage",
+        route: "/mikro/storages",
+        group: "Knowledge",
+        icon: "refrigerator",
+        description: "Where things are kept: freezers, racks, boxes",
+        keywords: ["freezer", "fridge", "box", "rack", "where", "location", "slot", "cryobox"],
+      },
+      {
+        label: "Storage types",
+        route: "/mikro/storagetypes",
+        group: "Knowledge",
+        icon: "layout-template",
+        description: "Templates a storage is made from: a 9 × 9 cryobox, a 5-shelf rack",
+        keywords: ["storage classes", "templates", "cryobox", "layouts"],
+      },
     ],
   },
   {

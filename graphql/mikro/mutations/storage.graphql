@@ -1,0 +1,12 @@
+# Putting a thing away, and taking it out again.
+mutation PlaceEntity($input: PlaceEntityInput!) {
+  placeEntity(input: $input) {
+    ...StoragePlacement
+  }
+}
+
+mutation RemoveFromStorage($input: RemoveFromStorageInput!) {
+  removeFromStorage(input: $input) {
+    ...StoragePlacement
+  }
+}
