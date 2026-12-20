@@ -43,7 +43,7 @@ const answer: EntityGraphFragment = {
 
 const texts = (tree: ReactTestRenderer) =>
   tree.root
-    .findAll((node) => typeof node.type === 'string' && node.type === 'Text')
+    .findAll((node) => (node.type as unknown) === 'Text')
     .map((node) => [node.props.children].flat().join(''))
     .join(' | ');
 
