@@ -9,7 +9,7 @@ import { CategoryTabs } from '@/components/mikro/knowledge/CategoryTabs';
 import { CardPairs, EntityRow, KindCard } from '@/components/mikro/knowledge/KnowledgeCards';
 import { MikroRow, MikroTile } from '@/components/mikro/MikroRow';
 import { describeArrayDataset, describeFile } from '@/components/mikro/rows';
-import { HomeEmpty, HomeError, HomeLoading, ModulePageLinks } from '@/components/navigation/ModuleHome';
+import { HomeEmpty, HomeError, HomeLoading } from '@/components/navigation/ModuleHome';
 import { TaskRow } from '@/components/tasks/TaskRow';
 import { Text } from '@/components/ui/text';
 import { useRecentRoomsQuery } from '@/lib/alpaka/api/graphql';
@@ -221,15 +221,17 @@ function BankView() {
 function MikroView() {
   const { data, loading, error, refetch } = useMikroHomeQuery({ fetchPolicy: 'cache-and-network' });
   if (!data) return loading ? <HomeLoading /> : failed('mikro', error, refetch);
-  if (!data.arrayDatasets.length && !data.files.length) {
+  // Roots only: what was derived is reached from what it came from.
+  const datasets = data.arrayDatasets.filter((dataset) => dataset.isLineageRoot);
+  if (!datasets.length && !data.files.length) {
     return <HomeEmpty title="No data yet">Upload or acquire data from the desktop and it shows up here.</HomeEmpty>;
   }
   return (
     <>
-      {data.arrayDatasets.length ? (
+      {datasets.length ? (
         <ModuleSection title="Recent data" more="/mikro/arraydatasets">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 px-4">
-            {data.arrayDatasets.map((dataset, index) => (
+            {datasets.map((dataset, index) => (
               <Animated.View key={dataset.id} entering={enterRise(index)}>
                 <MikroTile {...describeArrayDataset(dataset)} />
               </Animated.View>
@@ -364,18 +366,13 @@ const VIEWS: Record<string, Guarded> = {
   streams: { view: StreamsView, guards: [Guard.Lovekit] },
 };
 
-/**
- * A module's view, inside its guards. A module without one of its own
- * (lokate, the phone) shows its pages, so every page of the pager leads somewhere.
- */
+/** Whether a module shows what is going on in it on Home (lokate and Settings only have their pages). */
+export const hasModuleView = (moduleKey: string) => moduleKey in VIEWS;
+
+/** A module's view, inside its guards; nothing for a module without one (its pages are listed under it). */
 export function ModuleView({ moduleKey }: { moduleKey: string }) {
   const entry = VIEWS[moduleKey];
-  const pages = (
-    <ModuleSection title="Pages">
-      <ModulePageLinks moduleKey={moduleKey} />
-    </ModuleSection>
-  );
-  if (!entry) return pages;
+  if (!entry) return null;
   const unavailable = <HomeEmpty title="Not connected">This organization’s server for it is not answering. Long-press it in Places for details.</HomeEmpty>;
   const View_ = entry.view;
   const guarded = entry.guards.reduceRight<React.ReactNode>(

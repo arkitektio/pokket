@@ -2,8 +2,14 @@ import { MikroRow } from '@/components/mikro/MikroRow';
 import { Chips, PagedList } from '@/components/mikro/PagedList';
 import { describeArrayDataset } from '@/components/mikro/rows';
 import { MikroScreen } from '@/components/mikro/states';
+import { Text } from '@/components/ui/text';
 import { GetArrayDatasetsDocument, type ListArrayDatasetFragment } from '@/lib/mikro/api/graphql';
+import { usePageTitle } from '@/lib/navigation';
+import { router, useLocalSearchParams } from 'expo-router';
+import { X } from 'lucide-react-native';
+import { useThemeColors } from '@/lib/theme/BrandProvider';
 import * as React from 'react';
+import { Pressable, View } from 'react-native';
 
 /** Orkestrator opens on "acquired only" too: what a pipeline derived is reached from its source. */
 const VIEWS = [
@@ -12,21 +18,44 @@ const VIEWS = [
   { key: 'all', label: 'All', filters: {} },
 ] as const;
 
+/**
+ * The datasets: roots first ("Acquired"), or (`?derivedFrom=`, from a
+ * dataset's "Show derived") what was computed from one of them.
+ */
 export default function ArrayDatasetsScreen() {
+  const colors = useThemeColors();
+  const params = useLocalSearchParams<{ derivedFrom?: string; fromLabel?: string }>();
   const [view, setView] = React.useState<(typeof VIEWS)[number]['key']>('acquired');
   const active = VIEWS.find((v) => v.key === view) ?? VIEWS[0];
+  const from = params.derivedFrom;
+  usePageTitle(from ? `Derived from ${params.fromLabel ?? 'a dataset'}` : null);
   return (
     <MikroScreen>
-      <Chips options={VIEWS} active={view} onSelect={setView} />
+      {from ? (
+        <View className="flex-row px-4 pb-2">
+          <Pressable
+            onPress={() => router.setParams({ derivedFrom: undefined, fromLabel: undefined })}
+            className="h-9 flex-row items-center gap-2 rounded-full border border-primary/35 bg-primary/15 px-3.5"
+          >
+            <Text className="text-sm font-medium text-foreground">Derived from {params.fromLabel ?? 'a dataset'}</Text>
+            <X size={14} color={colors.mutedForeground} />
+          </Pressable>
+        </View>
+      ) : (
+        <Chips options={VIEWS} active={view} onSelect={setView} />
+      )}
       <PagedList<ListArrayDatasetFragment>
-        key={view}
+        key={from ? `from:${from}` : view}
         document={GetArrayDatasetsDocument}
         field="arrayDatasets"
-        filters={active.filters}
+        filters={from ? { derivedFrom: from } : active.filters}
         ordering={[{ createdAt: 'DESC' }]}
-        renderItem={(dataset) => <MikroRow {...describeArrayDataset(dataset)} />}
+        renderItem={(dataset) =>
+          // "Acquired" is roots only; the server's filter lets a few derived ones through.
+          !from && view === 'acquired' && !dataset.isLineageRoot ? <></> : <MikroRow {...describeArrayDataset(dataset)} />
+        }
         what="datasets"
-        empty={{ title: 'No datasets', description: 'Images and volumes show up here once something is uploaded or acquired.' }}
+        empty={{ title: 'No datasets', description: from ? 'Nothing was computed from it yet.' : 'Images and volumes show up here once something is uploaded or acquired.' }}
       />
     </MikroScreen>
   );

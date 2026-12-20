@@ -2,7 +2,8 @@ import { Aurora } from '@/components/ui/aurora';
 import { Text } from '@/components/ui/text';
 import { MODULE_CATALOG, moduleForPath } from '@/lib/modules/catalog';
 import { NamedIcon } from '@/lib/modules/registry';
-import { switchPlace, usePageTitleOf } from '@/lib/navigation';
+import { usePageTitleOf } from '@/lib/navigation';
+import { goToModule } from '@/lib/dock';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { usePathname } from 'expo-router';
 import { type NativeStackHeaderProps } from 'expo-router/native-stack';
@@ -88,11 +89,10 @@ export function PageHeader({ navigation, route, options, back }: NativeStackHead
   const history = state.routes.slice(0, index + 1);
   const module = moduleForPath(pathname, MODULE_CATALOG);
 
-  const crumbs: Crumb[] = [{ key: 'home', label: 'Home', icon: 'home', onPress: () => switchPlace('/') }];
+  const crumbs: Crumb[] = [{ key: 'home', label: 'Home', icon: 'home', onPress: () => goToModule(null) }];
   const firstTitle = titles[history[0]?.key] ?? '';
   if (module && module.key !== 'home' && module.label !== firstTitle) {
-    const home = module.navLinks.find((l) => l.home)?.route ?? module.route;
-    crumbs.push({ key: `module:${module.key}`, label: module.label, icon: module.icon, onPress: () => switchPlace(home) });
+    crumbs.push({ key: `module:${module.key}`, label: module.label, icon: module.icon, onPress: () => goToModule(module.key) });
   }
   history.forEach((r: { key: string }, at: number) => {
     const label = at === history.length - 1 ? title : titles[r.key];

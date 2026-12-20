@@ -1,4 +1,4 @@
-import { ModuleView } from '@/components/modules/ModuleViews';
+import { hasModuleView, ModuleView } from '@/components/modules/ModuleViews';
 import { SearchPill } from '@/components/navigation/SearchPill';
 import { Aurora } from '@/components/ui/aurora';
 import { PressableScale } from '@/components/ui/pressable-scale';
@@ -6,13 +6,11 @@ import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
 import { useDockStore } from '@/lib/dock';
 import { useMeQuery, useMyOrganizationQuery } from '@/lib/lok/api/graphql';
-import { type ModuleDecl } from '@/lib/modules/catalog';
 import { NamedIcon } from '@/lib/modules/registry';
 import { type AvailableModule, useAvailableModules } from '@/lib/modules/useAvailableModules';
 import { enterRise, selectHaptic } from '@/lib/motion';
-import { switchPlace } from '@/lib/navigation';
+import { showPage } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { ChevronRight } from 'lucide-react-native';
 import * as React from 'react';
 import { type LayoutChangeEvent, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -26,7 +24,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-const homeOf = (module: ModuleDecl) => module.navLinks.find((l) => l.home)?.route ?? module.route;
 
 function Greeting() {
   const { data } = useMeQuery({});
@@ -84,7 +81,40 @@ function Front({ modules, onPick }: { modules: AvailableModule[]; onPick: (index
   );
 }
 
-/** One module's page of the pager: its name, the way into it, and what is going on in it. */
+/**
+ * A module's pages, under what is going on in it: the way on, since its page
+ * here is its home. Its own first page (All Inboxes, Overview) comes first
+ * when it is a list of its own, and always for a module with nothing else to
+ * show here (Settings).
+ */
+function ModulePages({ module }: { module: AvailableModule }) {
+  const colors = useThemeColors();
+  const home = module.navLinks.find((link) => link.home);
+  const lead = home && (home.label !== module.label || !hasModuleView(module.key)) ? home : null;
+  const links = [...(lead ? [{ ...lead, label: lead.label === module.label ? `All of ${module.label}` : lead.label }] : []), ...module.navLinks.filter((link) => !link.home)];
+  if (!links.length) return null;
+  return (
+    <View className="gap-2 px-4">
+      <Text className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Pages</Text>
+      <View className="flex-row flex-wrap gap-1.5">
+        {links.map((link) => (
+          <PressableScale
+            key={link.route}
+            haptic
+            onPress={() => showPage(link.route)}
+            accessibilityRole="link"
+            className="h-10 flex-row items-center gap-1.5 rounded-full border border-border/60 bg-card px-3.5"
+          >
+            <NamedIcon name={link.icon ?? module.icon} size={15} color={colors.primary} />
+            <Text className="text-sm text-foreground">{link.label}</Text>
+          </PressableScale>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** One module's page of the pager, which is its home: its name, what is going on in it, its pages. */
 function ModulePage({ module }: { module: AvailableModule }) {
   const colors = useThemeColors();
   return (
@@ -103,13 +133,7 @@ function ModulePage({ module }: { module: AvailableModule }) {
         </View>
       </View>
       <ModuleView moduleKey={module.key} />
-      <PressableScale
-        onPress={() => switchPlace(homeOf(module))}
-        className="mx-4 flex-row items-center justify-center gap-1.5 rounded-2xl border border-primary/35 bg-primary/10 py-3.5"
-      >
-        <Text className="font-semibold text-primary">Open {module.label}</Text>
-        <ChevronRight size={16} color={colors.primary} />
-      </PressableScale>
+      <ModulePages module={module} />
     </ScrollView>
   );
 }
@@ -156,6 +180,24 @@ export function ModulePager() {
   );
 
   React.useEffect(() => setShownKey(keys[start] ?? null), []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A module asked for while Home is up (search, a crumb): turn to it.
+  const turnTo = React.useRef((key: string | null) => void key);
+  React.useEffect(() => {
+    turnTo.current = (key) => {
+      const page = keys.indexOf(key);
+      if (page < 0) return;
+      pager.current?.scrollTo({ x: page * width, animated: true });
+      settle(page);
+    };
+  });
+  React.useEffect(
+    () =>
+      useDockStore.subscribe((state, before) => {
+        if (state.moduleAsked && state.moduleAsked !== before.moduleAsked) turnTo.current(state.moduleAsked.key);
+      }),
+    [],
+  );
 
   const onScroll = useAnimatedScrollHandler({ onScroll: (event) => x.set(event.contentOffset.x) });
 

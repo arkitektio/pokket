@@ -5,6 +5,8 @@ fragment ListArrayDataset on ArrayDataset {
   axisNames
   shape
   multiscale
+  # Whether its lineage starts here: Home and the "Acquired" list show roots only.
+  isLineageRoot
   spec
   # The newest picture of the scene this dataset nominates; null until
   # something nominates one, so a tile must stand without it.
@@ -36,5 +38,9 @@ fragment DetailArrayDataset on ArrayDataset {
   derivedFrom {
     id
     kind
+  }
+  # What was computed from it, one step down: "Show derived" in search.
+  derivedDatasets {
+    id
   }
 }

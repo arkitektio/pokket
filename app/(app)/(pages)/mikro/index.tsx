@@ -51,7 +51,7 @@ function Recent({ query: { data, loading, error, refetch } }: { query: ReturnTyp
       {data.arrayDatasets.length ? (
         <HomeSection title="Recent data" more="/mikro/arraydatasets">
           <Tiles>
-            {data.arrayDatasets.map((dataset) => (
+            {data.arrayDatasets.filter((dataset) => dataset.isLineageRoot).map((dataset) => (
               <MikroTile key={dataset.id} {...describeArrayDataset(dataset)} />
             ))}
           </Tiles>

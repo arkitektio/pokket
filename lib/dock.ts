@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react-native";
 import * as React from "react";
 import { Keyboard, Platform } from "react-native";
 import { create } from "zustand";
+import { switchPlace } from "./navigation";
 
 /** The dock's own height, without the safe area under it. */
 export const DOCK_HEIGHT = 60;
@@ -26,6 +27,8 @@ type DockState = {
   rect: DockRect | null;
   /** On Home: the module whose page is swiped to, which the dock names. `null` is Home's own first page. */
   shownKey: string | null;
+  /** A module asked for from elsewhere (search, a crumb): Home turns to its page. `n` tells two asks for one module apart. */
+  moduleAsked: { key: string | null; n: number } | null;
   /** The focused page's action, and which mounted page it belongs to. */
   action: (DockAction & { owner: string }) | null;
   setRect: (rect: DockRect) => void;
@@ -39,10 +42,21 @@ type DockState = {
 export const useDockStore = create<DockState>((set) => ({
   rect: null,
   shownKey: null,
+  moduleAsked: null,
   action: null,
   setRect: (rect) => set({ rect }),
   setShownKey: (shownKey) => set({ shownKey }),
 }));
+
+/**
+ * Go to a module: its page on Home, which is its home (there is no other).
+ * Home starts on it, or turns to it when it is already up. `null` is Home's
+ * own first page.
+ */
+export const goToModule = (key: string | null) => {
+  useDockStore.setState((state) => ({ shownKey: key, moduleAsked: { key, n: (state.moduleAsked?.n ?? 0) + 1 } }));
+  switchPlace("/");
+};
 
 /**
  * Pages that bring their own bottom: a call, a chat room's composer, the
