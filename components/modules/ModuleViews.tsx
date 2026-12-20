@@ -5,6 +5,8 @@ import { TransactionRow } from '@/components/bank/TransactionRow';
 import { CallRow } from '@/components/calls/CallRow';
 import { InviteRow } from '@/components/calls/InviteRow';
 import { ThreadRow } from '@/components/mail/ThreadRow';
+import { CategoryTabs } from '@/components/mikro/knowledge/CategoryTabs';
+import { CardPairs, EntityRow, KindCard } from '@/components/mikro/knowledge/KnowledgeCards';
 import { MikroRow, MikroTile } from '@/components/mikro/MikroRow';
 import { describeArrayDataset, describeFile } from '@/components/mikro/rows';
 import { HomeEmpty, HomeError, HomeLoading, ModulePageLinks } from '@/components/navigation/ModuleHome';
@@ -19,7 +21,9 @@ import { type ListThreadFragment, useListThreadsQuery } from '@/lib/kuvert/api/g
 import { markThreadRead, trashThread, useKuvertClient } from '@/lib/kuvert/mailOps';
 import { StreamKind, useListCallsQuery, useListStreamsQuery } from '@/lib/lovekit/api/graphql';
 import { useCallInvites } from '@/lib/lovekit/call/invites';
-import { useMikroHomeQuery } from '@/lib/mikro/api/graphql';
+import { KindCategory, Ordering as MikroOrdering, useGetEntitiesQuery, useGetEntityKindsQuery, useMikroHomeQuery } from '@/lib/mikro/api/graphql';
+import { dayLabel } from '@/lib/mikro/format';
+import { CATEGORY_HINT, CATEGORY_PLURAL } from '@/lib/mikro/knowledge';
 import { enterRise, layoutSpring } from '@/lib/motion';
 import { switchPlace, showDetail } from '@/lib/navigation';
 import { Ordering, useListTasksQuery } from '@/lib/rekuest/api/graphql';
@@ -242,6 +246,67 @@ function MikroView() {
   );
 }
 
+// --- knowledge -----------------------------------------------------------------
+
+/** How many kinds of a category Home shows; the rest are on the kinds page. */
+const KINDS_SHOWN = 12;
+
+/**
+ * Knowledge on Home, as orkestrator's knowledge page: the kinds of one
+ * category (specimens, structures, reagents), pinned first, each with how
+ * many there are; under them what was recorded last.
+ */
+function KnowledgeView() {
+  const [category, setCategory] = React.useState<KindCategory>(KindCategory.Specimen);
+  const kinds = useGetEntityKindsQuery({
+    variables: { filters: { category: [category] }, ordering: [{ label: MikroOrdering.Asc }], pagination: { limit: 60 } },
+    fetchPolicy: 'cache-and-network',
+  });
+  const recent = useGetEntitiesQuery({
+    variables: { filters: { category: [category] }, ordering: [{ createdAt: MikroOrdering.Desc }], pagination: { limit: 4 } },
+    fetchPolicy: 'cache-and-network',
+  });
+  const all = kinds.data?.entityKinds ?? [];
+  const pinned = all.filter((kind) => kind.pinned);
+  const rest = all.filter((kind) => !kind.pinned).slice(0, KINDS_SHOWN);
+
+  return (
+    <>
+      <View className="gap-2 px-4">
+        <CategoryTabs active={category} onSelect={setCategory} />
+        <Text className="px-1 text-xs text-muted-foreground">{CATEGORY_HINT[category]}</Text>
+      </View>
+      {!kinds.data ? (
+        kinds.loading ? <HomeLoading /> : failed('kinds', kinds.error, kinds.refetch)
+      ) : !all.length ? (
+        <HomeEmpty title={`No ${CATEGORY_PLURAL[category].toLowerCase()} yet`}>Kinds of things are made on the desktop.</HomeEmpty>
+      ) : (
+        <>
+          {pinned.length ? (
+            <ModuleSection title="Pinned">
+              <CardPairs items={pinned} keyOf={(kind) => kind.id} render={(kind) => <KindCard kind={kind} />} />
+            </ModuleSection>
+          ) : null}
+          {rest.length ? (
+            <ModuleSection title={pinned.length ? 'All kinds' : CATEGORY_PLURAL[category]} more="/mikro/entitykinds">
+              <CardPairs items={rest} keyOf={(kind) => kind.id} render={(kind) => <KindCard kind={kind} />} />
+            </ModuleSection>
+          ) : null}
+        </>
+      )}
+      {recent.data?.entities.length ? (
+        <ModuleSection title="Recently recorded" more="/mikro/entities">
+          <Rows
+            items={recent.data.entities}
+            keyOf={(entity) => entity.id}
+            render={(entity) => <EntityRow entity={entity} trailing={dayLabel(entity.createdAt)} />}
+          />
+        </ModuleSection>
+      ) : null}
+    </>
+  );
+}
+
 // --- streams -----------------------------------------------------------------
 
 function StreamsView() {
@@ -295,6 +360,7 @@ const VIEWS: Record<string, Guarded> = {
   mail: { view: MailView, guards: [Guard.Kuvert] },
   bank: { view: BankView, guards: [Guard.Bank] },
   mikro: { view: MikroView, guards: [Guard.Mikro] },
+  knowledge: { view: KnowledgeView, guards: [Guard.Mikro] },
   streams: { view: StreamsView, guards: [Guard.Lovekit] },
 };
 
