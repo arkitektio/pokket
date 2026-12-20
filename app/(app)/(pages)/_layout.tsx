@@ -124,6 +124,8 @@ export default function PagesLayout() {
         <Stack.Screen name="mikro/annotations/[id]" options={{ title: 'Annotation' }} />
         <Stack.Screen name="mikro/entities/[id]" options={{ title: 'Entity' }} />
         <Stack.Screen name="mikro/entitykinds/[id]" options={{ title: 'Kind' }} />
+        {/* The graph pans under the finger: no swipe back over it. */}
+        <Stack.Screen name="mikro/entitygraph/[kind]/[id]" options={{ title: 'Graph', gestureEnabled: false }} />
         <Stack.Screen name="stream/start" options={{ title: 'Stream This Camera' }} />
         <Stack.Screen name="stream/[id]" options={{ title: 'Stream' }} />
         <Stack.Screen name="wifi/eduroam" options={{ title: 'Eduroam' }} />
