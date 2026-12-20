@@ -1,3 +1,17 @@
+# [3.9.0](https://github.com/arkitektio/pokket/compare/v3.8.0...v3.9.0) (2026-12-20)
+
+
+### Features
+
+* **knowledge:** a kind's page, its things as a table ([e6a700b](https://github.com/arkitektio/pokket/commit/e6a700b78a3048fd4b9a0e3b9631aed6fe48e957))
+* **knowledge:** an entity's page, its timeline and relations ([e919998](https://github.com/arkitektio/pokket/commit/e919998416701006d42f1362475793856b5e7dec))
+* **knowledge:** entities and kinds as cards, searched ([b913630](https://github.com/arkitektio/pokket/commit/b913630178875d100c752c887d00fc220f41dba7))
+* **knowledge:** Knowledge on Home, kinds by category ([ebbd61a](https://github.com/arkitektio/pokket/commit/ebbd61a9f1d8acfb65c5c9c7d9e023c15a63b237))
+* **knowledge:** the entity graph, relations and lineage ([6321dec](https://github.com/arkitektio/pokket/commit/6321dec08dad3e8b8d1ee5541a6739261e3f6ac3))
+* **mikro:** ask for the entity graph, relations and kinds' tables ([d6f5733](https://github.com/arkitektio/pokket/commit/d6f57333466e580d8a6e730432592a9085003fc0))
+* **mikro:** orkestrator's entity graph logic, with its tests ([af0e031](https://github.com/arkitektio/pokket/commit/af0e031b85342f0a48f01c7ad6273b1b5117f17e))
+* **navigation:** the crumbs are the header, the page named by its own name ([b7c888c](https://github.com/arkitektio/pokket/commit/b7c888cec7ddf4bce170f0a88d551d554585800a))
+
 # [3.8.0](https://github.com/arkitektio/pokket/compare/v3.7.1...v3.8.0) (2026-12-20)
 
 
