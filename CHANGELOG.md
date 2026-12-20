@@ -1,3 +1,19 @@
+# [3.8.0](https://github.com/arkitektio/pokket/compare/v3.7.1...v3.8.0) (2026-12-20)
+
+
+### Bug Fixes
+
+* **rekuest:** ask the agent counts again only when one comes or goes ([6040656](https://github.com/arkitektio/pokket/commit/60406566084f9c8e994bdb6ae120a77f2da72704))
+
+
+### Features
+
+* **home:** sort the modules from Home's menu ([9c5cde7](https://github.com/arkitektio/pokket/commit/9c5cde764dc6d09ca390bc3b659b02ac22aada89))
+* **mail:** hold a conversation for read and trash, instead of swiping ([f49cb72](https://github.com/arkitektio/pokket/commit/f49cb72348ed0a5daa14f7737099262d6bf95eb4))
+* **navigation:** pages in Home's look, with the crumbs of the way there ([324fc04](https://github.com/arkitektio/pokket/commit/324fc04ef4b176a4c24d9efb4217d82af42102a0))
+* **rekuest:** agents as rekuest shows them, live, greyed out when away ([c7cccd9](https://github.com/arkitektio/pokket/commit/c7cccd906f005de1055821f41cf2c333d2e39abb))
+* **tasks:** the task page as in the mockup, JSON only in debug mode ([95f1706](https://github.com/arkitektio/pokket/commit/95f1706d38f3afe37cd51692cb3512de88586bda))
+
 ## [3.7.1](https://github.com/arkitektio/pokket/compare/v3.7.0...v3.7.1) (2026-12-19)
 
 
