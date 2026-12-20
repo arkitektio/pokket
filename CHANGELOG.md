@@ -1,3 +1,10 @@
+# [3.12.0](https://github.com/arkitektio/pokket/compare/v3.11.0...v3.12.0) (2026-12-20)
+
+
+### Features
+
+* **dock:** your account on Home, each module's own action on its page ([9ae0688](https://github.com/arkitektio/pokket/commit/9ae0688a298158b9c2091a28227f2a89e31240a4))
+
 # [3.11.0](https://github.com/arkitektio/pokket/compare/v3.10.0...v3.11.0) (2026-12-20)
 
 
