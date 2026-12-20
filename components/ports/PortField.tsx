@@ -10,7 +10,6 @@ import { DateField } from './fields/DateField';
 import { ListField } from './fields/ListField';
 import { BoolSwitch, type FieldProps, NumberField, StringField, UnsupportedField } from './fields/Scalars';
 import { PickerField } from './fields/PickerField';
-import { SearchField } from './fields/SearchField';
 import { SliderField } from './fields/SliderField';
 import { PortRow } from './PortRow';
 
@@ -24,8 +23,7 @@ function Control(props: FieldProps) {
   if (!isEditablePort(port)) return <UnsupportedField {...props} />;
   switch (widget?.__typename) {
     case 'SearchAssignWidget':
-      // Filters are drawn inside the search sheet; a plain search is the picker.
-      return (widget.filters?.length ?? 0) > 0 ? <SearchField {...props} /> : <PickerField {...props} />;
+      return <PickerField {...props} />;
     case 'SliderAssignWidget':
       return <SliderField {...props} />;
     case 'ChoiceAssignWidget':

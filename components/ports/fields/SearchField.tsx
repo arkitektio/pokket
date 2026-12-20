@@ -1,17 +1,13 @@
-import { PickerRow, PickerSearch, PickerSheet } from '@/components/bank/PickerSheet';
+import { PickerRow, PickerSearch, PickerSectionHeader } from '@/components/bank/PickerSheet';
+import { ColorDots, hasColors } from '@/components/structures/ColorDots';
 import { Text } from '@/components/ui/text';
 import { PortKind } from '@/lib/ports/kinds';
-import { portLabel, portPlaceholder } from '@/lib/ports/presentation';
-import { runSearch, type SearchOption } from '@/lib/ports/search';
+import { byGroup, declaredVariables, runSearch, type SearchOption } from '@/lib/ports/search';
 import type { FormPort, StructureValue } from '@/lib/ports/types';
-import { useWardClient } from '@/lib/ports/wards';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import type { ApolloClient } from '@apollo/client';
 import * as React from 'react';
-import { ActivityIndicator, ScrollView } from 'react-native';
-import { usePortField, useWidgetDependencies } from '../context';
-import { PickerButton } from './ChoiceField';
-import { StructureField, type FieldProps } from './Scalars';
+import { ActivityIndicator, FlatList } from 'react-native';
 
 const PAGE = 25;
 
@@ -55,7 +51,19 @@ export const useOptionLabels = (search: Search | null, ids: readonly string[]): 
   return labels;
 };
 
-/** The sheet's body: type to search, tap to pick. Mounted per showing, so it starts clean. */
+type Row = { heading: string } | { option: SearchOption };
+
+/** Headings only when some option names a group. */
+const rowsOf = (options: readonly SearchOption[]): Row[] =>
+  options.some((option) => option.group)
+    ? byGroup(options).flatMap(([heading, members]) => [{ heading }, ...members.map((option) => ({ option }))])
+    : options.map((option) => ({ option }));
+
+/**
+ * The sheet's body: type to search, tap to pick, more at the end of the list
+ * when the query pages (declares `$limit` and `$offset`). Options are listed
+ * under their group, with their colours. Mounted per showing, so it starts clean.
+ */
 export function SearchResults({
   search,
   isSelected,
@@ -70,109 +78,85 @@ export function SearchResults({
 }) {
   const colors = useThemeColors();
   const [term, setTerm] = React.useState('');
-  const [state, setState] = React.useState<{ options: SearchOption[]; loading: boolean; error: string | null }>({
+  const [state, setState] = React.useState<{ options: SearchOption[]; loading: boolean; error: string | null; more: boolean }>({
     options: [],
     loading: true,
     error: null,
+    more: false,
   });
   const { client, query } = search;
   const dependenciesKey = JSON.stringify(search.dependencies);
+  const paged = React.useMemo(() => {
+    const declared = declaredVariables(query);
+    return 'limit' in declared && 'offset' in declared;
+  }, [query]);
+  const requestRef = React.useRef(0);
+
+  const fetchPage = React.useCallback(
+    (offset: number) => {
+      const request = ++requestRef.current;
+      setState((previous) => ({ ...previous, loading: true }));
+      runSearch(client, query, { ...JSON.parse(dependenciesKey), search: term.trim() || undefined, limit: PAGE, offset }).then(
+        (page) =>
+          request === requestRef.current &&
+          setState((previous) => ({
+            options: offset > 0 ? [...previous.options, ...page] : page,
+            loading: false,
+            error: null,
+            more: paged && page.length === PAGE,
+          })),
+        (e) =>
+          request === requestRef.current &&
+          setState({ options: [], loading: false, error: e instanceof Error ? e.message : String(e), more: false }),
+      );
+    },
+    [client, query, dependenciesKey, term, paged],
+  );
 
   React.useEffect(() => {
-    let live = true;
-    const timeout = setTimeout(() => {
-      runSearch(client, query, { ...JSON.parse(dependenciesKey), search: term.trim() || undefined, limit: PAGE, offset: 0 }).then(
-        (options) => live && setState({ options, loading: false, error: null }),
-        (e) => live && setState({ options: [], loading: false, error: e instanceof Error ? e.message : String(e) }),
-      );
-    }, 250);
-    return () => {
-      live = false;
-      clearTimeout(timeout);
-    };
-  }, [client, query, dependenciesKey, term]);
+    const timeout = setTimeout(() => fetchPage(0), term ? 250 : 0);
+    return () => clearTimeout(timeout);
+  }, [fetchPage, term]);
 
   return (
     <>
       <PickerSearch value={term} onChangeText={setTerm} placeholder="Search" />
-      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" className="flex-1">
-        {state.options.map((option) => (
-          <PickerRow
-            key={option.value}
-            title={option.label}
-            detail={option.description}
-            selected={isSelected(option)}
-            onPress={() => {
-              onLabel?.(option);
-              onPick(option);
-            }}
-          />
-        ))}
-        {state.loading ? <ActivityIndicator className="py-6" color={colors.primary} /> : null}
-        {state.error ? <Text className="px-3 py-4 text-sm text-destructive">{state.error}</Text> : null}
-        {!state.loading && !state.error && state.options.length === 0 ? (
-          <Text className="px-3 py-4 text-sm text-muted-foreground">Nothing found.</Text>
-        ) : null}
-      </ScrollView>
-    </>
-  );
-}
-
-/**
- * A value picked from a search the port brings with it: a GraphQL query, run
- * on the service its `ward` names. A search that depends on other fields
- * waits for them and is asked again when they change.
- */
-export function SearchField(props: FieldProps) {
-  const { port, path, widget } = props;
-  const client = useWardClient(widget?.ward);
-  const { value, onChange } = usePortField(path);
-  const { values, met, waitingFor } = useWidgetDependencies(widget?.dependencies, path);
-  const [open, setOpen] = React.useState(false);
-  const [seen, setSeen] = React.useState<Record<string, string>>({});
-
-  const query: string = widget?.query ?? '';
-  const search = React.useMemo(() => (client && query && met ? { client, query, dependencies: values } : null), [client, query, met, values]);
-  const id = valueId(value);
-  const asked = useOptionLabels(search, id ? [id] : []);
-
-  // No client for this ward (pokket does not connect to that service): the id can still be typed.
-  if (!client || !query) {
-    if (port.kind === PortKind.Structure) return <StructureField {...props} />;
-    return <Text className="text-sm text-muted-foreground">This app cannot search {widget?.ward || 'this service'}.</Text>;
-  }
-
-  return (
-    <>
-      <PickerButton
-        text={id ? (seen[id] ?? asked[id] ?? id) : null}
-        placeholder={met ? portPlaceholder(port, widget) || 'Search…' : `Waiting for ${waitingFor.join(', ')}`}
-        disabled={!met}
-        onPress={() => setOpen(true)}
+      <FlatList
+        className="flex-1"
+        data={rowsOf(state.options)}
+        keyExtractor={(row) => ('heading' in row ? `heading:${row.heading}` : row.option.value)}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        onEndReachedThreshold={0.5}
+        onEndReached={() => {
+          if (state.more && !state.loading) fetchPage(state.options.length);
+        }}
+        renderItem={({ item: row }) =>
+          'heading' in row ? (
+            <PickerSectionHeader title={row.heading} />
+          ) : (
+            <PickerRow
+              leading={hasColors(row.option.colors) ? <ColorDots colors={row.option.colors} /> : undefined}
+              title={row.option.label}
+              detail={row.option.description}
+              selected={isSelected(row.option)}
+              onPress={() => {
+                onLabel?.(row.option);
+                onPick(row.option);
+              }}
+            />
+          )
+        }
+        ListFooterComponent={
+          <>
+            {state.loading ? <ActivityIndicator className="py-6" color={colors.primary} /> : null}
+            {state.error ? <Text className="px-3 py-4 text-sm text-destructive">{state.error}</Text> : null}
+            {!state.loading && !state.error && state.options.length === 0 ? (
+              <Text className="px-3 py-4 text-sm text-muted-foreground">Nothing found.</Text>
+            ) : null}
+          </>
+        }
       />
-      <PickerSheet visible={open} title={portLabel(port)} onClose={() => setOpen(false)}>
-        {port.nullable && id ? (
-          <PickerRow
-            title="None"
-            tone="primary"
-            onPress={() => {
-              onChange(null);
-              setOpen(false);
-            }}
-          />
-        ) : null}
-        {search ? (
-          <SearchResults
-            search={search}
-            isSelected={(option) => option.value === id}
-            onLabel={(option) => setSeen((known) => ({ ...known, [option.value]: option.label }))}
-            onPick={(option) => {
-              onChange(optionValue(port, option));
-              setOpen(false);
-            }}
-          />
-        ) : null}
-      </PickerSheet>
     </>
   );
 }

@@ -38,7 +38,15 @@ import { RecentRoomsDocument, type RecentRoomsQuery, type RecentRoomsQueryVariab
  */
 
 /** One candidate, as a search answers it. */
-export type StructureOption = { value: string; label: string; description?: string };
+export type StructureOption = {
+  value: string;
+  label: string;
+  description?: string;
+  /** A heading the option is listed under. */
+  group?: string | null;
+  /** A dot per entry, RGBA 0..255. */
+  colors?: readonly (readonly number[] | null)[] | null;
+};
 
 /** One of an action input's descriptor constraints (`port.requires`). */
 export type DescriptorConstraint = { key: string; operator: string; value?: unknown };

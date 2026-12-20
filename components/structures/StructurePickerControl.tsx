@@ -1,5 +1,7 @@
-import { PickerRow, PickerSearch, PickerSheet } from '@/components/bank/PickerSheet';
+import { PickerRow, PickerSearch, PickerSectionHeader, PickerSheet } from '@/components/bank/PickerSheet';
+import { ColorDots, hasColors } from '@/components/structures/ColorDots';
 import { Text } from '@/components/ui/text';
+import { byGroup } from '@/lib/ports/search';
 import type { DescriptorConstraint, StructureOption } from '@/lib/structures/options';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { cn } from '@/lib/utils';
@@ -23,7 +25,7 @@ export type PickerScope = { label: string; active: boolean; onToggle: () => void
 
 /** The chosen object in the closed field, resolved by id; the id itself while unknown. */
 const Chosen = ({ id, load }: { id: string; load: (request: PickerRequest) => Promise<StructureOption[]> }) => {
-  const [label, setLabel] = React.useState<string | null>(null);
+  const [option, setOption] = React.useState<StructureOption | null>(null);
   // The latest `load`, without asking again each time the caller rebuilds it.
   const loadRef = React.useRef(load);
   React.useEffect(() => {
@@ -32,7 +34,7 @@ const Chosen = ({ id, load }: { id: string; load: (request: PickerRequest) => Pr
   React.useEffect(() => {
     let live = true;
     loadRef.current({ ids: [id], limit: 1, offset: 0 }).then(
-      (found) => live && setLabel(found[0]?.label ?? null),
+      (found) => live && setOption(found[0] ?? null),
       () => undefined,
     );
     return () => {
@@ -40,11 +42,23 @@ const Chosen = ({ id, load }: { id: string; load: (request: PickerRequest) => Pr
     };
   }, [id]);
   return (
-    <Text numberOfLines={1} className={cn('shrink text-base text-foreground', label === null && 'font-mono text-sm text-muted-foreground')}>
-      {label ?? id}
-    </Text>
+    <View className="shrink flex-row items-center gap-2">
+      <ColorDots colors={option?.colors} />
+      <Text numberOfLines={1} className={cn('shrink text-base text-foreground', option === null && 'font-mono text-sm text-muted-foreground')}>
+        {option?.label ?? id}
+      </Text>
+    </View>
   );
 };
+
+/** A list row: a group's heading, or an option. */
+type Row = { heading: string } | { option: StructureOption };
+
+/** Headings only when some option names a group: a plain list stays plain. */
+const rowsOf = (items: readonly StructureOption[]): Row[] =>
+  items.some((item) => item.group)
+    ? byGroup(items).flatMap(([heading, members]) => [{ heading }, ...members.map((option) => ({ option }))])
+    : items.map((option) => ({ option }));
 
 /** A constraint as a chip: `key operator value`. */
 const constraintText = ({ key, operator, value }: DescriptorConstraint): string =>
@@ -71,6 +85,7 @@ export function StructurePickerControl({
   placeholder,
   disabled,
   className,
+  header,
 }: {
   /** The id of the chosen object, if any. */
   value: string | undefined;
@@ -86,6 +101,8 @@ export function StructurePickerControl({
   placeholder?: string;
   disabled?: boolean;
   className?: string;
+  /** Drawn under the search: a search's own filters. */
+  header?: React.ReactNode;
 }) {
   const colors = useThemeColors();
   const [open, setOpen] = React.useState(false);
@@ -175,6 +192,7 @@ export function StructurePickerControl({
       </Pressable>
       <PickerSheet visible={open} title={`Pick a ${noun}`} busy={loading} onClose={() => setOpen(false)}>
         <PickerSearch value={term} onChangeText={setTerm} placeholder={`Search ${noun}…`} />
+        {header}
         {constrained || scope ? (
           <View className="mb-2 flex-row flex-wrap items-center gap-1.5 px-1">
             {constrained ? <Text className="text-xs text-muted-foreground">Only</Text> : null}
@@ -202,22 +220,27 @@ export function StructurePickerControl({
           </View>
         ) : null}
         <FlatList
-          data={items}
-          keyExtractor={(item) => item.value}
+          data={rowsOf(items)}
+          keyExtractor={(row) => ('heading' in row ? `heading:${row.heading}` : row.option.value)}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           onEndReachedThreshold={0.5}
           onEndReached={() => {
             if (hasMore && !loading) fetchPage(term.trim(), offsetRef.current);
           }}
-          renderItem={({ item }) => (
-            <PickerRow
-              title={item.label}
-              detail={item.description}
-              selected={item.value === value}
-              onPress={() => choose(item.value === value ? undefined : item.value)}
-            />
-          )}
+          renderItem={({ item: row }) =>
+            'heading' in row ? (
+              <PickerSectionHeader title={row.heading} />
+            ) : (
+              <PickerRow
+                leading={hasColors(row.option.colors) ? <ColorDots colors={row.option.colors} /> : undefined}
+                title={row.option.label}
+                detail={row.option.description}
+                selected={row.option.value === value}
+                onPress={() => choose(row.option.value === value ? undefined : row.option.value)}
+              />
+            )
+          }
           ListEmptyComponent={
             loaded && !error && !loading ? (
               <View className="items-center gap-2 px-3 py-6">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { asVariable, declaredVariables, onlyDeclared, toOptions } from "../search";
+import { asVariable, byGroup, declaredVariables, onlyDeclared, toOptions } from "../search";
 
 const QUERY = `query Search($search: String, $values: [ID!], $arg0: ID) {
   options: things(filters: { search: $search, ids: $values, parent: $arg0 }) { value: id label: name }
@@ -20,6 +20,18 @@ describe("its answer", () => {
     expect(toOptions({ options: [{ value: 3, label: "Three", description: "d" }, { value: "4" }, null, { label: "no value" }] })).toEqual([
       { value: "3", label: "Three", description: "d" },
       { value: "4", label: "4", description: null },
+    ]);
+  });
+  it("keeps a group and colours when it has them", () => {
+    expect(toOptions({ options: [{ value: 1, label: "L", group: "Lenses", colors: [[255, 0, 0, 255], "x", null] }] })).toEqual([
+      { value: "1", label: "L", description: null, group: "Lenses", colors: [[255, 0, 0, 255], null, null] },
+    ]);
+  });
+  it("is listed by group, in order of first appearance", () => {
+    const options = [{ v: 1, group: "B" }, { v: 2 }, { v: 3, group: "B" }];
+    expect(byGroup(options)).toEqual([
+      ["B", [options[0], options[2]]],
+      ["Options", [options[1]]],
     ]);
   });
   it("is nothing when the query was not aliased to options", () => {

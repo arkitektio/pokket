@@ -7,7 +7,33 @@ import type { DocumentNode, OperationDefinitionNode, TypeNode } from "graphql";
  * ports carry the GraphQL query that lists their options, aliased `options`
  * with `value` and `label`. Orkestrator's `buildGraphQlWard`.
  */
-export type SearchOption = { value: string; label: string; description?: string | null };
+export type SearchOption = {
+  value: string;
+  label: string;
+  description?: string | null;
+  /** A heading the option is listed under. */
+  group?: string | null;
+  /** A dot per entry, RGBA 0..255 (a lens's channel colours); null entries draw none. */
+  colors?: readonly (readonly number[] | null)[] | null;
+};
+
+/** The colours of an answer, kept only when each is a list of numbers. */
+const colorsOf = (raw: unknown): SearchOption["colors"] =>
+  Array.isArray(raw)
+    ? raw.map((entry) => (Array.isArray(entry) && entry.every((n) => typeof n === "number") ? (entry as number[]) : null))
+    : null;
+
+/** Options under their group, groups in order of first appearance; ungrouped ones under `fallback`. */
+export const byGroup = <T extends { group?: string | null }>(options: readonly T[], fallback = "Options"): [string, T[]][] => {
+  const groups = new Map<string, T[]>();
+  for (const option of options) {
+    const heading = option.group || fallback;
+    const members = groups.get(heading);
+    if (members) members.push(option);
+    else groups.set(heading, [option]);
+  }
+  return [...groups.entries()];
+};
 
 const documents = new Map<string, DocumentNode>();
 const parse = (query: string): DocumentNode => {
@@ -76,9 +102,17 @@ export const toOptions = (data: unknown): SearchOption[] => {
   if (!Array.isArray(options)) return [];
   return options.flatMap((option) => {
     if (!option || typeof option !== "object") return [];
-    const { value, label, description } = option as Record<string, unknown>;
+    const { value, label, description, group, colors } = option as Record<string, unknown>;
     if (value === null || value === undefined) return [];
-    return [{ value: String(value), label: typeof label === "string" && label ? label : String(value), description: typeof description === "string" ? description : null }];
+    return [
+      {
+        value: String(value),
+        label: typeof label === "string" && label ? label : String(value),
+        description: typeof description === "string" ? description : null,
+        ...(typeof group === "string" && group ? { group } : {}),
+        ...(Array.isArray(colors) ? { colors: colorsOf(colors) } : {}),
+      },
+    ];
   });
 };
 
