@@ -114,3 +114,11 @@ export const kindIcon = (kind: KindLike): LucideIcon => {
 /** Where the graph around an entity is (orkestrator's path, so links line up). */
 export const entityGraphRoute = (id: string, view: "lineage" | "relations" = "relations") =>
   `/mikro/entitygraph/entity/${id}?view=${view}`;
+
+/** An attribute's value as text: lists joined, objects as written, nothing for empty. */
+export const attributeText = (value: unknown): string | null => {
+  if (value === null || value === undefined || value === "") return null;
+  if (Array.isArray(value)) return value.map(String).join(", ");
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+};

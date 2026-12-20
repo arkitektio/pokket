@@ -1,33 +1,129 @@
 import { DetailPage } from '@/components/mikro/Detail';
-import { Fact, FactsCard, Heading, Section, SectionTitle } from '@/components/mikro/Facts';
-import { MikroRow } from '@/components/mikro/MikroRow';
-import { describeEntity, describeEntityKind, KIND_CATEGORY_LABEL } from '@/components/mikro/rows';
+import { CardList, FactRow, Heading, KnowledgeHeader, LinkPill, Stats, Tag } from '@/components/mikro/knowledge/Pieces';
+import { Text } from '@/components/ui/text';
 import {
-  GetEntitiesDocument,
-  type GetEntitiesQuery,
+  type EntityOrder,
+  type EntityParameterFragment,
   GetEntityKindDocument,
   type GetEntityKindQuery,
+  type KindEntityRowFragment,
+  Ordering,
+  useGetKindEntitiesQuery,
 } from '@/lib/mikro/api/graphql';
-import { dayLabel, humanize } from '@/lib/mikro/format';
-import { useQuery } from '@/lib/mikro/funcs';
+import { dayLabel, humanize, mikroRoute } from '@/lib/mikro/format';
+import { attributeText, CATEGORY_LABEL } from '@/lib/mikro/knowledge';
+import { showDetail, showPage } from '@/lib/navigation';
+import { useThemeColors } from '@/lib/theme/BrandProvider';
+import { ArrowDown, ChevronRight } from 'lucide-react-native';
+import * as React from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 
-const SHOWN = 50;
+type Kind = NonNullable<GetEntityKindQuery['entityKind']>;
 
-/** The newest things of a kind; the rest are on the entities page. */
-function OfKind({ kind, count }: { kind: string; count: number }) {
-  const { data } = useQuery<GetEntitiesQuery>(GetEntitiesDocument, {
-    variables: { filters: { kind }, pagination: { limit: SHOWN }, ordering: [{ createdAt: 'DESC' }] },
+/** How many rows the table shows; the rest are on the entities page. */
+const ROWS = 25;
+const NAME_WIDTH = 120;
+const COLUMN_WIDTH = 110;
+
+type Sort = 'newest' | 'name';
+const SORTS: Record<Sort, { label: string; ordering: EntityOrder[] }> = {
+  newest: { label: 'Newest', ordering: [{ createdAt: Ordering.Desc }] },
+  name: { label: 'Name', ordering: [{ name: Ordering.Asc }] },
+};
+
+/** An attribute's type in words: "Number · days". */
+const typeLine = (parameter: EntityParameterFragment) => [humanize(parameter.type), parameter.unit].filter(Boolean).join(' · ');
+
+/**
+ * The kind's things as a table (orkestrator's `KindEntityTable`, read only on
+ * the phone): a column per attribute it records, sideways when they do not
+ * fit; a row opens the thing.
+ */
+function KindTable({ kind }: { kind: Kind }) {
+  const colors = useThemeColors();
+  const [sort, setSort] = React.useState<Sort>('newest');
+  const { data, loading } = useGetKindEntitiesQuery({
+    variables: { filters: { kind: kind.id }, ordering: SORTS[sort].ordering, pagination: { limit: ROWS } },
+    fetchPolicy: 'cache-and-network',
   });
+  const rows: KindEntityRowFragment[] = data?.entities ?? [];
+  const columns = kind.attributes;
+
   return (
-    <Section
-      title={count > SHOWN ? `Entities (newest ${SHOWN} of ${count})` : 'Entities'}
-      items={data?.entities}
-      render={(entity) => <MikroRow key={entity.id} {...describeEntity(entity)} />}
-    />
+    <>
+      <Heading
+        title={`${kind.label} · ${kind.entityCount}`}
+        note={
+          <Pressable hitSlop={8} onPress={() => setSort(sort === 'newest' ? 'name' : 'newest')} className="flex-row items-center gap-1">
+            <Text className="text-xs font-medium text-primary">By {SORTS[sort].label.toLowerCase()}</Text>
+            <ArrowDown size={12} color={colors.primary} />
+          </Pressable>
+        }
+      />
+      {rows.length ? (
+        <View className="mx-4 overflow-hidden rounded-2xl border border-border bg-card">
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View>
+              <View className="flex-row bg-muted/50 px-3 py-2">
+                <Text style={{ width: NAME_WIDTH }} className="text-[11px] text-muted-foreground">
+                  Name
+                </Text>
+                {columns.map((column) => (
+                  <Text key={column.key} numberOfLines={1} style={{ width: COLUMN_WIDTH }} className="text-[11px] text-muted-foreground">
+                    {column.label || humanize(column.key)}
+                    {column.unit ? ` (${column.unit})` : ''}
+                  </Text>
+                ))}
+                {columns.length ? null : (
+                  <Text style={{ width: COLUMN_WIDTH }} className="text-[11px] text-muted-foreground">
+                    Recorded
+                  </Text>
+                )}
+              </View>
+              {rows.map((row) => {
+                const values = (row.attributes ?? {}) as Record<string, unknown>;
+                return (
+                  <Pressable
+                    key={row.id}
+                    onPress={() => showDetail(mikroRoute.entity(row.id))}
+                    className="flex-row items-center border-t border-border px-3 py-3 active:bg-muted"
+                  >
+                    <Text numberOfLines={1} style={{ width: NAME_WIDTH }} className="text-[13px] font-semibold text-foreground">
+                      {row.name}
+                    </Text>
+                    {columns.map((column) => (
+                      <Text key={column.key} numberOfLines={1} style={{ width: COLUMN_WIDTH }} className="text-[13px] text-foreground">
+                        {attributeText(values[column.key]) ?? '–'}
+                      </Text>
+                    ))}
+                    {columns.length ? null : (
+                      <Text style={{ width: COLUMN_WIDTH }} className="text-[13px] text-muted-foreground">
+                        {dayLabel(row.createdAt)}
+                      </Text>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </ScrollView>
+        </View>
+      ) : (
+        <Text className="px-4 text-sm text-muted-foreground">{loading ? 'Loading…' : `No ${kind.label.toLowerCase()} recorded yet.`}</Text>
+      )}
+      {kind.entityCount > rows.length && rows.length ? (
+        <Pressable
+          onPress={() => showPage(`/mikro/entities?kind=${kind.id}&kindLabel=${encodeURIComponent(kind.label)}`)}
+          className="mx-4 mt-2 flex-row items-center justify-center gap-1 rounded-xl py-2.5 active:bg-muted"
+        >
+          <Text className="text-sm font-medium text-primary">All {kind.entityCount}</Text>
+          <ChevronRight size={14} color={colors.primary} />
+        </Pressable>
+      ) : null}
+    </>
   );
 }
 
-/** A kind of thing: what it records about each one, its named parts, what it may hold, and its things. */
+/** A kind of thing: what it records about each one, what it may hold, and its things as a table. */
 export default function EntityKindScreen() {
   return (
     <DetailPage
@@ -37,41 +133,60 @@ export default function EntityKindScreen() {
       what="kind"
     >
       {(kind) => (
-        <>
-          <Heading title={kind.label} detail={kind.description} />
-          <FactsCard>
-            <Fact label="Key" value={kind.key} />
-            <Fact label="Category" value={KIND_CATEGORY_LABEL[kind.category] ?? humanize(kind.category)} />
-            <Fact label="Entities" value={String(kind.entityCount)} />
-            <Fact label="Created" value={dayLabel(kind.createdAt)} />
-          </FactsCard>
+        <View className="pb-10">
+          <KnowledgeHeader
+            kind={kind}
+            title={kind.label}
+            chips={
+              <>
+                <Tag on>{CATEGORY_LABEL[kind.category]}</Tag>
+                {kind.key ? <Tag>{kind.key}</Tag> : null}
+                {kind.pinned ? <Tag>Pinned</Tag> : null}
+              </>
+            }
+          >
+            {kind.description ? <Text className="text-sm text-muted-foreground">{kind.description}</Text> : null}
+          </KnowledgeHeader>
+          <Stats
+            items={[
+              [String(kind.entityCount), kind.entityCount === 1 ? 'entity' : 'entities'],
+              [String(kind.attributes.length), kind.attributes.length === 1 ? 'attribute' : 'attributes'],
+              [String(kind.contains.length), 'may contain'],
+            ]}
+          />
+          {kind.contains.length ? (
+            <>
+              <Heading title="May contain" />
+              <View className="flex-row flex-wrap gap-1.5 px-4">
+                {kind.contains.map((inner) => (
+                  <LinkPill key={inner.id} href={mikroRoute.entityKind(inner.id)} label={inner.label} kind={inner} />
+                ))}
+              </View>
+            </>
+          ) : null}
           {kind.attributes.length ? (
             <>
-              <SectionTitle title="Attributes" />
-              <FactsCard>
+              <Heading title="Attributes" />
+              <CardList>
                 {kind.attributes.map((parameter) => (
-                  <Fact
-                    key={parameter.key}
-                    label={parameter.label || humanize(parameter.key)}
-                    value={[humanize(parameter.type), parameter.unit].filter(Boolean).join(' · ')}
-                  />
+                  <FactRow key={parameter.key} label={parameter.label || humanize(parameter.key)} value={typeLine(parameter) || '–'} />
                 ))}
-              </FactsCard>
+              </CardList>
             </>
           ) : null}
           {kind.features.length ? (
             <>
-              <SectionTitle title="Features" />
-              <FactsCard>
+              <Heading title="Features" />
+              <View className="flex-row flex-wrap gap-1.5 px-4">
                 {kind.features.map((feature) => (
-                  <Fact key={feature.key} label={feature.label || feature.key} value={feature.key} />
+                  <Tag key={feature.key}>{feature.label || feature.key}</Tag>
                 ))}
-              </FactsCard>
+              </View>
             </>
           ) : null}
-          <Section title="May contain" items={kind.contains} render={(inner) => <MikroRow key={inner.id} {...describeEntityKind(inner)} />} />
-          <OfKind kind={kind.id} count={kind.entityCount} />
-        </>
+          <KindTable kind={kind} />
+          <Text className="px-4 pt-4 text-[11px] text-muted-foreground">Made {dayLabel(kind.createdAt)}</Text>
+        </View>
       )}
     </DetailPage>
   );
