@@ -3,7 +3,9 @@ import { PagedList } from '@/components/mikro/PagedList';
 import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
 import { useQuery } from '@/lib/lok/funcs';
+import { useLokResolve } from '@/lib/lok/media';
 import { useIsAdmin } from '@/lib/lok/roles';
+import { showPage } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import type { DocumentNode } from 'graphql';
 import { Search, X } from 'lucide-react-native';
@@ -40,18 +42,64 @@ const initials = (name: string) => {
   return (words[0] ?? '?').slice(0, 2).toUpperCase();
 };
 
-/** A person's (or an app's) badge: their picture when lok gives a full address, else their initials. */
+/**
+ * A person's (or an app's, an organization's) badge: their picture, from
+ * lok's media (`useLokResolve`), else their initials, also while it loads
+ * and when it does not.
+ */
 export function Initials({ name, url, size = 36, square }: { name: string; url?: string | null; size?: number; square?: boolean }) {
+  const resolve = useLokResolve();
+  const uri = resolve(url);
+  const [failed, setFailed] = React.useState<string | null>(null);
   const radius = square ? size * 0.28 : size / 2;
-  if (url && /^https?:\/\//.test(url)) {
-    return <Image source={{ uri: url }} style={{ width: size, height: size, borderRadius: radius }} />;
-  }
   return (
-    <View style={{ width: size, height: size, borderRadius: radius }} className="items-center justify-center bg-primary/15">
+    <View style={{ width: size, height: size, borderRadius: radius }} className="items-center justify-center overflow-hidden bg-primary/15">
       <Text style={{ fontSize: size * 0.36 }} className="font-bold text-primary">
         {initials(name)}
       </Text>
+      {uri && failed !== uri ? (
+        <Image
+          source={{ uri }}
+          onError={() => setFailed(uri)}
+          accessibilityIgnoresInvertColors
+          style={{ position: 'absolute', top: 0, left: 0, width: size, height: size, borderRadius: radius }}
+        />
+      ) : null}
     </View>
+  );
+}
+
+/** One lok thing in a list, wearing its picture (a logo, an avatar) instead of a glyph. */
+export function LokRow({
+  href,
+  title,
+  detail,
+  image,
+  square,
+  trailing,
+}: {
+  href: string;
+  title: string;
+  detail?: string | null;
+  image?: string | null;
+  square?: boolean;
+  trailing?: React.ReactNode;
+}) {
+  return (
+    <Pressable onPress={() => showPage(href)} accessibilityRole="link" className="flex-row items-center gap-3 border-b border-border bg-background px-4 py-2.5 active:bg-muted">
+      <Initials name={title} url={image} square={square} />
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text numberOfLines={1} className="text-base font-medium text-foreground">
+          {title}
+        </Text>
+        {detail ? (
+          <Text numberOfLines={1} className="text-xs text-muted-foreground">
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+      {trailing}
+    </Pressable>
   );
 }
 

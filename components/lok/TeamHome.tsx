@@ -342,7 +342,7 @@ export function TeamHome() {
         keyboardShouldPersistTaps="handled"
       >
         <View className="flex-row items-center gap-3 px-4 pt-4">
-          <Initials name={organization.name} size={52} square />
+          <Initials name={organization.name} url={organization.profile?.avatar?.presignedUrl ?? organization.avatar?.presignedUrl} size={52} square />
           <View className="min-w-0 flex-1">
             <Text numberOfLines={2} className="text-2xl font-bold text-foreground">
               {organization.name}

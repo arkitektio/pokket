@@ -1,11 +1,10 @@
-import { AdminScreen, FormSheet, Pill } from '@/components/lok/parts';
+import { AdminScreen, FormSheet, LokRow, Pill } from '@/components/lok/parts';
 import { DetailPage } from '@/components/mikro/Detail';
 import { Fact, FactsCard, Heading, Section } from '@/components/mikro/Facts';
-import { MikroRow } from '@/components/mikro/MikroRow';
 import { useDockAction } from '@/lib/dock';
 import { GetDeviceDocument, useUpdateDeviceMutation, type DetailDeviceFragment, type GetDeviceQuery } from '@/lib/lok/api/graphql';
 import { useQuery } from '@/lib/lok/funcs';
-import { Pencil, Plug } from 'lucide-react-native';
+import { Pencil } from 'lucide-react-native';
 import * as React from 'react';
 import { View } from 'react-native';
 
@@ -56,10 +55,11 @@ export default function DeviceScreen() {
             title="Clients on it"
             items={device.clients}
             render={(client) => (
-              <MikroRow
+              <LokRow
                 key={client.id}
                 href={`/team/clients/${client.id}`}
-                icon={Plug}
+                square
+                image={client.release?.logo?.presignedUrl ?? client.release?.app.logo?.presignedUrl}
                 title={client.name}
                 detail={client.release ? `${client.release.app.identifier} ${client.release.version}` : undefined}
               />

@@ -10,12 +10,13 @@ jest.mock('sonner-native', () => ({toast: {info: jest.fn(), error: jest.fn(), su
 jest.mock('expo-clipboard', () => ({setStringAsync: jest.fn(async () => true)}));
 jest.mock('@/lib/dock', () => ({useDockAction: jest.fn()}));
 jest.mock('@/lib/lok/roles', () => ({useIsAdmin: () => true}));
+jest.mock('@/lib/lok/media', () => ({useLokResolve: () => (key?: string | null) => (key ? `https://go.test${key}` : null)}));
 
 const member = (id: string, username: string, roles: string[]) => ({
   id: `m${id}`,
   createdAt: '2026-12-01T00:00:00Z',
   roles: roles.map(identifier => ({id: identifier, identifier})),
-  user: {id, username, firstName: null, lastName: null, profile: null},
+  user: {id, username, firstName: null, lastName: null, profile: id === '2' ? {id: 'p2', avatar: {presignedUrl: '/media/ada.png?sig=1'}} : null},
 });
 const organization = {
   id: 'o1',
@@ -71,6 +72,8 @@ describe('TeamHome', () => {
     for (const expected of ['Roos Lab', '2 members', '1 admin', 'Needs you', 'newbie', 'Open invite', 'New this month', 'People', 'jhnnsrs', '@ada']) {
       expect(texts).toContain(expected);
     }
+    const uris = renderer!.root.findAll(node => node.props?.source?.uri !== undefined).map(node => node.props.source.uri);
+    expect(uris).toContain('https://go.test/media/ada.png?sig=1');
     act(() => renderer!.unmount());
   });
 });
