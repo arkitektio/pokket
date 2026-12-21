@@ -118,6 +118,7 @@ fragment ProtocolParticipant on Participant {
 fragment ListProtocolRun on Event {
   id
   name
+  category
   start
   end
   createdAt

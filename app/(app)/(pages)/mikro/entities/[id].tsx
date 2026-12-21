@@ -72,12 +72,35 @@ const story = (entity: Entity, history: readonly EntityHistoryEntryFragment[]): 
   return [...steps.values()].sort((p, q) => at(p).localeCompare(at(q)));
 };
 
-/** One step of its story: a dot on the line, what happened, when, and how it took part. */
-function StepRow({ step, last }: { step: Step; last: boolean }) {
+/**
+ * Where a step opens: a measurement, the data it acquired (of this entity, if
+ * it names it: its dataset, table or annotation); anything else, the event
+ * itself, with the steps of the protocol it followed.
+ */
+const stepRoute = (step: Step, self: string): string => {
+  const { event } = step;
+  if (event.category === EventCategory.Measurement) {
+    const mentions = [...event.measured].sort((p, q) => Number(q.entity.id === self) - Number(p.entity.id === self));
+    for (const mention of mentions) {
+      if (mention.anchor?.dataset) return mikroRoute.arrayDataset(mention.anchor.dataset.id);
+      if (mention.anchor?.table) return mikroRoute.tableDataset(mention.anchor.table.id);
+      if (mention.annotation) return mikroRoute.annotation(mention.annotation.id);
+    }
+  }
+  return mikroRoute.run(event.id);
+};
+
+/** One step of its story: a dot on the line, what happened, when, and how it took part. Tap it to open what happened. */
+function StepRow({ step, last, self }: { step: Step; last: boolean; self: string }) {
   const icon = EVENT_ICON[step.event.category] ?? ClipboardList;
   const title = step.event.name || step.event.protocol?.name || humanize(step.event.category);
   return (
-    <View style={step.from ? { opacity: 0.55 } : undefined} className="flex-row gap-3 px-4">
+    <Pressable
+      onPress={() => showDetail(stepRoute(step, self))}
+      accessibilityRole="link"
+      style={step.from ? { opacity: 0.55 } : undefined}
+      className="flex-row gap-3 px-4 active:bg-muted"
+    >
       <View className="items-center">
         <KindTile icon={icon} size={30} round />
         {last ? null : <View className="w-0.5 flex-1 bg-border" />}
@@ -95,7 +118,7 @@ function StepRow({ step, last }: { step: Step; last: boolean }) {
             .join(' · ')}
         </Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -126,7 +149,7 @@ function Timeline({ entity }: { entity: Entity }) {
         }
       />
       {steps.length ? (
-        steps.map((step, index) => <StepRow key={step.key} step={step} last={index === steps.length - 1} />)
+        steps.map((step, index) => <StepRow key={step.key} step={step} last={index === steps.length - 1} self={entity.id} />)
       ) : (
         <Text className="px-4 text-sm text-muted-foreground">Nothing has happened to it yet.</Text>
       )}

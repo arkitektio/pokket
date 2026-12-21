@@ -56,6 +56,25 @@ fragment ListEntityEvent on Event {
     id
     name
   }
+  # (MEASUREMENT) the data it acquired, and of what: where its step opens.
+  measured {
+    id
+    entity {
+      id
+    }
+    anchor {
+      id
+      dataset {
+        id
+      }
+      table {
+        id
+      }
+    }
+    annotation {
+      id
+    }
+  }
 }
 
 fragment DetailEntity on Entity {

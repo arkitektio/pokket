@@ -3,7 +3,7 @@ import { KindTile } from '@/components/mikro/knowledge/KindTile';
 import { DIRECTION_ORDER, Section, ValueRow } from '@/components/mikro/protocols/parts';
 import { ProtocolText } from '@/components/mikro/protocols/ProtocolText';
 import { Text } from '@/components/ui/text';
-import { GetProtocolRunDocument, type GetProtocolRunQuery } from '@/lib/mikro/api/graphql';
+import { EventCategory, GetProtocolRunDocument, type GetProtocolRunQuery } from '@/lib/mikro/api/graphql';
 import { dayLabel, mikroRoute } from '@/lib/mikro/format';
 import { DIRECTION_LABEL, hasSteps, valueText } from '@/lib/mikro/protocols';
 import { showDetail } from '@/lib/navigation';
@@ -15,9 +15,15 @@ import { Pressable, View } from 'react-native';
 
 type Run = NonNullable<GetProtocolRunQuery['event']>;
 
+const EVENT_WORD: Record<EventCategory, string> = {
+  [EventCategory.Procedure]: 'Run',
+  [EventCategory.Measurement]: 'Measurement',
+  [EventCategory.Occurrence]: 'Occurrence',
+};
+
 function RunContext({ run }: { run: Run }) {
   usePageContext({
-    kind: 'Run',
+    kind: EVENT_WORD[run.category],
     title: run.protocol?.name ?? run.name,
     actions: run.protocol
       ? [{ key: 'protocol', label: run.protocol.name, description: 'The protocol it followed', icon: ClipboardList, route: mikroRoute.protocol(run.protocol.id) }]
@@ -54,7 +60,7 @@ export default function RunScreen() {
           <View className="pb-10">
             <RunContext run={run} />
             <View className="gap-1 px-4 pb-3 pt-3">
-              <Text className="text-xs font-semibold uppercase tracking-wide text-primary">Run</Text>
+              <Text className="text-xs font-semibold uppercase tracking-wide text-primary">{EVENT_WORD[run.category]}</Text>
               <Text selectable className="text-[24px] font-bold leading-8 tracking-tight text-foreground">
                 {run.protocol?.name ?? run.name}
               </Text>
