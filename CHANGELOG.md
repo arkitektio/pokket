@@ -1,3 +1,10 @@
+# [3.31.0](https://github.com/arkitektio/pokket/compare/v3.30.0...v3.31.0) (2026-12-21)
+
+
+### Features
+
+* **settings:** follow the phone's appearance by default, as orkestrator ([9096561](https://github.com/arkitektio/pokket/commit/90965618fac9f4cbd45510e4b9383efb0acd4529))
+
 # [3.30.0](https://github.com/arkitektio/pokket/compare/v3.29.0...v3.30.0) (2026-12-21)
 
 
