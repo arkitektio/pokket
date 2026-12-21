@@ -36,46 +36,16 @@ import {
   describeScene,
   describeTableDataset,
 } from '@/components/mikro/rows';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { Archive, ClipboardList, CreditCard, Mail, Play, Receipt, Store, Tag } from 'lucide-react-native';
-import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { SearchItem, SearchRow, SearchSectionHeader } from './SearchRow';
+import { SearchItem } from './SearchRow';
+import { MODULE_TYPE_GUARD, MODULE_TYPE_HITS } from './ModuleTypeHits';
+import { Group, toItem, TypeGroup, type EntityPick, type Props, type TypeProps } from './TypeGroup';
 
 /** A few rows per kind, as orkestrator's palette (`PER_TYPE_LIMIT`). */
 const PER_TYPE_LIMIT = 5;
 
-export type EntityPick = {
-  identifier: string;
-  id: string;
-  label: string;
-  description?: string;
-  route: string;
-};
-
-type Props = { term: string; onPick: (pick: EntityPick) => void };
-
-const toItem = (pick: EntityPick, icon: SearchItem['icon'], onPick: Props['onPick']): SearchItem => ({
-  key: `entity:${pick.identifier}:${pick.id}`,
-  title: pick.label,
-  description: pick.description,
-  icon,
-  onSelect: () => onPick(pick),
-});
-
-function Group({ title, items, loading }: { title: string; items: SearchItem[]; loading: boolean }) {
-  const colors = useThemeColors();
-  if (items.length === 0 && !loading) return null;
-  return (
-    <View>
-      <SearchSectionHeader title={title} />
-      {items.length === 0 ? (
-        <ActivityIndicator className="py-3" color={colors.mutedForeground} />
-      ) : (
-        items.map((item) => <SearchRow key={item.key} item={item} />)
-      )}
-    </View>
-  );
-}
+export type { EntityPick };
 
 /** Mail hits: messages by substring and meaning, opened as their conversation. */
 function MailHits({ term, onPick }: Props) {
@@ -243,21 +213,12 @@ export const searchesModule = (module: string) => HITS.some((hit) => hit.module 
 /** More rows when a page searches one kind of thing only. */
 const TYPE_LIMIT = 15;
 
-type Row = { href: string; icon: SearchItem['icon']; title: string; detail?: string };
-type TypeProps = Props & { kindId?: string };
-
-/** One kind of thing, as its list query finds it. */
-function TypeGroup({ title, identifier, rows, loading, onPick }: { title: string; identifier: string; rows: (Row & { id: string })[]; loading: boolean; onPick: Props['onPick'] }) {
-  const items = rows.map((row) => toItem({ identifier, id: row.id, label: row.title, description: row.detail, route: row.href }, row.icon, onPick));
-  return <Group title={title} items={items} loading={loading} />;
-}
-
 const listVars = (term: string, extra: object = {}) => ({
   variables: { filters: { search: term, ...extra }, pagination: { limit: TYPE_LIMIT } },
   fetchPolicy: 'cache-first' as const,
 });
 
-const TYPE_HITS: Record<SearchTypeKey, (props: TypeProps) => React.ReactNode> = {
+const MIKRO_TYPE_HITS: Partial<Record<SearchTypeKey, (props: TypeProps) => React.ReactNode>> = {
   arraydatasets: function Datasets({ term, onPick }) {
     const { data, loading } = useGetArrayDatasetsQuery(listVars(term));
     const rows = (data?.arrayDatasets ?? []).map((d) => ({ id: d.id, ...describeArrayDataset(d) }));
@@ -301,7 +262,7 @@ const TYPE_HITS: Record<SearchTypeKey, (props: TypeProps) => React.ReactNode> = 
   entities: function Things({ term, onPick }) {
     const { data, loading } = useGetEntitiesQuery(listVars(term));
     const rows = (data?.entities ?? []).map((e) => ({ id: e.id, ...describeEntity(e), icon: kindIcon(e.kind ?? {}) }));
-    return <TypeGroup title="Things" identifier="@mikro/entity" rows={rows} loading={loading} onPick={onPick} />;
+    return <TypeGroup title="Entities" identifier="@mikro/entity" rows={rows} loading={loading} onPick={onPick} />;
   },
   kindentities: function KindThings({ term, onPick, kindId }) {
     const { data, loading } = useGetEntitiesQuery(listVars(term, { kind: kindId }));
@@ -327,7 +288,7 @@ const TYPE_HITS: Record<SearchTypeKey, (props: TypeProps) => React.ReactNode> = 
       title: s.name,
       detail: s.path.map((p) => p.name).join(' / ') || s.type?.name,
     }));
-    return <TypeGroup title="Storages" identifier="@mikro/storage" rows={rows} loading={loading} onPick={onPick} />;
+    return <TypeGroup title="Storage" identifier="@mikro/storage" rows={rows} loading={loading} onPick={onPick} />;
   },
 };
 
@@ -339,8 +300,16 @@ const TYPE_HITS: Record<SearchTypeKey, (props: TypeProps) => React.ReactNode> = 
  */
 export function EntitySearch({ only, type, ...props }: Props & { only?: string; type?: SearchType | null }) {
   if (type) {
-    const Hits = TYPE_HITS[type.key];
-    return <View><Guard.Mikro><Hits {...props} kindId={type.kindId} /></Guard.Mikro></View>;
+    const Hits = MIKRO_TYPE_HITS[type.key] ?? MODULE_TYPE_HITS[type.key];
+    const Needs = MODULE_TYPE_GUARD[type.key] ?? Guard.Mikro;
+    if (!Hits) return null;
+    return (
+      <View>
+        <Needs>
+          <Hits {...props} kindId={type.kindId} />
+        </Needs>
+      </View>
+    );
   }
   return <View>{HITS.filter((hit) => !only || hit.module === only).map((hit) => hit.render(props))}</View>;
 }

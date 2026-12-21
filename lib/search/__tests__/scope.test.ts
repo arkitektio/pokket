@@ -54,6 +54,13 @@ describe("searchTypeFor", () => {
     expect(searchTypeFor("/mikro/entitykinds/schema/7")?.kindId).toBe("7");
     expect(searchTypeFor("/mikro/entitykinds")?.key).toBe("entitykinds");
   });
+  it("narrows other modules the same way", () => {
+    expect(searchTypeFor("/agents/3")?.key).toBe("agents");
+    expect(searchTypeFor("/bank/transaction/9")?.key).toBe("transactions");
+    expect(searchTypeFor("/alpaka/rooms/1")?.key).toBe("rooms");
+    expect(searchTypeFor("/elektro/experiments")?.key).toBe("elektro-experiments");
+    expect(searchTypeFor("/stream/5")?.key).toBe("streams");
+  });
   it("leaves other pages to their module", () => {
     expect(searchTypeFor("/mikro")).toBeNull();
     expect(searchTypeFor("/mail/thread/3")).toBeNull();

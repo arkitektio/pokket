@@ -58,7 +58,20 @@ export type SearchTypeKey =
   | "entitykinds"
   | "kindentities"
   | "protocols"
-  | "storages";
+  | "storages"
+  | "actions"
+  | "agents"
+  | "spaces"
+  | "bloks"
+  | "rooms"
+  | "transactions"
+  | "streams"
+  | "elektro-arraydatasets"
+  | "elektro-experiments"
+  | "elektro-files"
+  | "elektro-mechanisms"
+  | "elektro-modelcollections"
+  | "elektro-neuronmodels";
 
 const TYPES: { prefix: string; key: SearchTypeKey; label: string }[] = [
   { prefix: "/mikro/arraydatasets", key: "arraydatasets", label: "Datasets" },
@@ -69,10 +82,24 @@ const TYPES: { prefix: string; key: SearchTypeKey; label: string }[] = [
   { prefix: "/mikro/tabledatasets", key: "tabledatasets", label: "Tables" },
   { prefix: "/mikro/charts", key: "charts", label: "Charts" },
   { prefix: "/mikro/annotations", key: "annotations", label: "Annotations" },
-  { prefix: "/mikro/entities", key: "entities", label: "Things" },
+  { prefix: "/mikro/entities", key: "entities", label: "Entities" },
   { prefix: "/mikro/entitykinds", key: "entitykinds", label: "Kinds" },
   { prefix: "/mikro/protocols", key: "protocols", label: "Protocols" },
-  { prefix: "/mikro/storages", key: "storages", label: "Storages" },
+  { prefix: "/mikro/storages", key: "storages", label: "Storage" },
+  { prefix: "/actions", key: "actions", label: "Actions" },
+  { prefix: "/agents", key: "agents", label: "Agents" },
+  { prefix: "/spaces", key: "spaces", label: "Spaces" },
+  { prefix: "/bloks", key: "bloks", label: "Bloks" },
+  { prefix: "/alpaka", key: "rooms", label: "Rooms" },
+  { prefix: "/bank", key: "transactions", label: "Transactions" },
+  { prefix: "/streams", key: "streams", label: "Streams" },
+  { prefix: "/stream", key: "streams", label: "Streams" },
+  { prefix: "/elektro/arraydatasets", key: "elektro-arraydatasets", label: "Datasets" },
+  { prefix: "/elektro/experiments", key: "elektro-experiments", label: "Experiments" },
+  { prefix: "/elektro/files", key: "elektro-files", label: "Files" },
+  { prefix: "/elektro/mechanisms", key: "elektro-mechanisms", label: "Mechanisms" },
+  { prefix: "/elektro/modelcollections", key: "elektro-modelcollections", label: "Model collections" },
+  { prefix: "/elektro/neuronmodels", key: "elektro-neuronmodels", label: "Neuron models" },
 ];
 
 export const searchTypeFor = (path: string): SearchType | null => {
