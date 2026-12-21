@@ -1,3 +1,10 @@
+# [3.36.0](https://github.com/arkitektio/pokket/compare/v3.35.0...v3.36.0) (2026-12-21)
+
+
+### Features
+
+* **widgets:** put any page on the home screen ([06ec14d](https://github.com/arkitektio/pokket/commit/06ec14d2672e1dc74ade234221027d20abdcf73b))
+
 # [3.35.0](https://github.com/arkitektio/pokket/compare/v3.34.0...v3.35.0) (2026-12-21)
 
 
