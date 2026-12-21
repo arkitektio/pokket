@@ -29,6 +29,7 @@ import { registerGlobals } from '@livekit/react-native';
 import * as Notifications from 'expo-notifications';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useScheme } from '@/lib/theme/appearance';
 import { Toaster } from 'sonner-native';
 import * as React from 'react';
 import { Platform } from 'react-native';
@@ -84,6 +85,11 @@ export const AppLayout = () => {
 
 
 
+/** Light icons on the dark app, dark ones on the light. */
+function SchemeStatusBar() {
+  return <StatusBar style={useScheme() === 'light' ? 'dark' : 'light'} />;
+}
+
 export default function RootLayout() {
   const hasMounted = React.useRef(false);
   const { colorScheme, isDarkColorScheme } = useColorScheme();
@@ -113,7 +119,7 @@ export default function RootLayout() {
       <App.Provider>
         <BrandProvider>
           <AlertDialogProvider>
-            <StatusBar style={'light'} />
+            <SchemeStatusBar />
             {/* First: its reset lands before the gates open anything. */}
             <NavigationBoot />
             <AppLayout />

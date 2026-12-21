@@ -1,4 +1,5 @@
 import { DockSpacer } from '@/components/navigation/DockSpacer';
+import { Appearance } from '@/components/settings/Appearance';
 import { BrandColor } from '@/components/settings/BrandColor';
 import { ReorderModules } from '@/components/modules/ReorderModules';
 import { ModuleHome } from '@/components/navigation/ModuleHome';
@@ -274,7 +275,8 @@ export default function SettingsScreen() {
           <SortModulesRow />
         </View>
         <View className="gap-2">
-          <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Colour</Text>
+          <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Appearance</Text>
+          <Appearance />
           <BrandColor />
         </View>
         <View className="gap-2">

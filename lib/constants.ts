@@ -12,8 +12,9 @@ import { buildBrandTokens } from "./theme/brandTokens";
 export const buildNavTheme = (
     hue?: number,
     chroma?: number,
+    scheme: "light" | "dark" = "dark",
 ): Theme["colors"] => {
-    const t = buildBrandTokens(hue, chroma);
+    const t = buildBrandTokens(hue, chroma, scheme);
     const hsl = (token: string) => `hsl(${t[token]})`;
 
     return {

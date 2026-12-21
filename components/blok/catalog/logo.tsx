@@ -29,6 +29,7 @@ import {
 import {loadVocabulary} from '@arkitektio/bsx/spec/vocabulary';
 import {useBrand} from '@/lib/theme/BrandProvider';
 import {buildLogoPalette, type LogoPalette} from '@/lib/theme/brandTokens';
+import {useScheme} from '@/lib/theme/appearance';
 
 import type {logoCatalog} from '@arkitektio/bsx/catalogs';
 
@@ -93,7 +94,8 @@ const penColor = (palette: LogoPalette, pen: string): string =>
 /** The brand's palette, built once per brand. */
 const useLogoPalette = (): LogoPalette => {
   const {hue, chroma} = useBrand();
-  return React.useMemo(() => buildLogoPalette(hue, chroma), [hue, chroma]);
+  const scheme = useScheme();
+  return React.useMemo(() => buildLogoPalette(hue, chroma, scheme), [hue, chroma, scheme]);
 };
 
 /** A paint as drawn: a pen, a reference into the drawing; anything else in `ink`. */

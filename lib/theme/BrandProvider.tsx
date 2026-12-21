@@ -1,8 +1,8 @@
 import { ApolloClient } from '@apollo/client';
-import { DarkTheme, Theme, ThemeProvider } from 'expo-router/react-navigation';
+import { DarkTheme, DefaultTheme, Theme, ThemeProvider } from 'expo-router/react-navigation';
 import * as React from 'react';
 import { View } from 'react-native';
-import { vars } from 'nativewind';
+import { colorScheme as nativewindScheme, vars } from 'nativewind';
 
 import { useArkitektStore } from '../arkitekt/hooks';
 import { MyBrandQuery, useMyBrandQuery } from '../lok/api/graphql';
@@ -15,6 +15,7 @@ import {
   normalizeBrand,
   ThemeColors,
 } from './brandTokens';
+import { useScheme } from './appearance';
 
 /**
  * Tints the whole app with the logged-in user's brand color for the
@@ -129,19 +130,26 @@ export const BrandProvider = ({ children }: { children: React.ReactNode }) => {
   const brand =
     canQuery && resolved !== null && resolved.client === client ? resolved.brand : DEFAULT_BRAND;
 
+  // Light, dark or the phone's (Settings → Appearance): every token follows it.
+  const scheme = useScheme();
+  React.useEffect(() => {
+    // For the few `dark:` classes; the palette itself comes from `vars()` below.
+    nativewindScheme.set(scheme);
+  }, [scheme]);
+
   const tokens = React.useMemo(
-    () => vars(buildBrandTokens(brand.hue, brand.chroma)),
-    [brand.hue, brand.chroma],
+    () => vars(buildBrandTokens(brand.hue, brand.chroma, scheme)),
+    [brand.hue, brand.chroma, scheme],
   );
 
   const colors = React.useMemo(
-    () => buildThemeColors(brand.hue, brand.chroma),
-    [brand.hue, brand.chroma],
+    () => buildThemeColors(brand.hue, brand.chroma, scheme),
+    [brand.hue, brand.chroma, scheme],
   );
 
   const navTheme = React.useMemo<Theme>(
-    () => ({ ...DarkTheme, colors: buildNavTheme(brand.hue, brand.chroma) }),
-    [brand.hue, brand.chroma],
+    () => ({ ...(scheme === 'light' ? DefaultTheme : DarkTheme), colors: buildNavTheme(brand.hue, brand.chroma, scheme) }),
+    [brand.hue, brand.chroma, scheme],
   );
 
   return (

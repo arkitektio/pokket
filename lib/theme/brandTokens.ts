@@ -31,7 +31,7 @@ type TokenSpec = {
   dh?: number;
 };
 
-const TOKENS: Record<string, TokenSpec> = {
+const DARK_TOKENS: Record<string, TokenSpec> = {
   '--background': { l: 0.148, c: 0.004 },
   '--foreground': { l: 0.985, c: 0.005 },
 
@@ -49,6 +49,33 @@ const TOKENS: Record<string, TokenSpec> = {
   '--border': { l: 0.286, c: 0.01 },
   '--input': { l: 0.308, c: 0.011 },
   '--ring': { l: 0.556, c: { scale: 0.5 } },
+
+  '--chart-1': { l: 0.85, c: 0.13, dh: 0 },
+  '--chart-2': { l: 0.77, c: 0.15, dh: -2 },
+  '--chart-3': { l: 0.7, c: 0.15, dh: -3 },
+  '--chart-4': { l: 0.6, c: 0.13, dh: -2 },
+  '--chart-5': { l: 0.51, c: 0.1, dh: 1 },
+};
+
+/** orkestrator-next's `:root` (light) block, the same recipe at the other end. */
+const LIGHT_TOKENS: Record<string, TokenSpec> = {
+  '--background': { l: 0.985, c: 0.003 },
+  '--foreground': { l: 0.145, c: 0.005 },
+
+  '--card': { l: 0.998, c: 0.001 },
+  '--popover': { l: 0.998, c: 0.001 },
+
+  '--primary': { l: 0.31185, c: 'chroma' },
+  '--primary-foreground': { l: 0.98, c: 0.02 },
+
+  '--secondary': { l: 0.935, c: 0.006 },
+  '--muted': { l: 0.945, c: 0.004 },
+  '--muted-foreground': { l: 0.46, c: 0.012 },
+  '--accent': { l: 0.93, c: 0.012 },
+
+  '--border': { l: 0.865, c: 0.008 },
+  '--input': { l: 0.865, c: 0.008 },
+  '--ring': { l: 0.708, c: { scale: 0.5 } },
 
   '--chart-1': { l: 0.85, c: 0.13, dh: 0 },
   '--chart-2': { l: 0.77, c: 0.15, dh: -2 },
@@ -86,8 +113,7 @@ const CONSTANTS: Record<string, string> = {
  * - spectral roles `spectrum-<band>` and `spectrum-<band>-soft`: fixed hues,
  *   `--spectrum-chroma`, a per-band lightness, no near-brand shift.
  *
- * Pokket's palette is orkestrator's `.dark` one, so the app uses `dark`;
- * `light` is kept so the two stay comparable with orkestrator's.
+ * Both schemes are used: which one is Settings → Appearance (lib/theme/appearance.ts).
  */
 export type ColorScheme = 'light' | 'dark';
 
@@ -214,10 +240,13 @@ const resolveChroma = (c: ChromaSpec, chroma: number): number => {
 export function buildBrandTokens(
   hue: number = DEFAULT_BRAND.hue,
   chroma: number = DEFAULT_BRAND.chroma,
+  scheme: ColorScheme = 'dark',
 ): Record<string, string> {
   const tokens: Record<string, string> = { ...CONSTANTS };
+  // orkestrator's light destructive: oklch(0.58 0.22 27).
+  if (scheme === 'light') tokens['--destructive'] = oklchToHslTriplet(0.58, 0.22, 27);
 
-  for (const [name, spec] of Object.entries(TOKENS)) {
+  for (const [name, spec] of Object.entries(scheme === 'light' ? LIGHT_TOKENS : DARK_TOKENS)) {
     tokens[name] = oklchToHslTriplet(spec.l, resolveChroma(spec.c, chroma), hue + (spec.dh ?? 0));
   }
 
@@ -225,7 +254,7 @@ export function buildBrandTokens(
     tokens[name] = tokens[target];
   }
 
-  return { ...tokens, ...buildRoleTokens(hue, chroma, 'dark') };
+  return { ...tokens, ...buildRoleTokens(hue, chroma, scheme) };
 }
 
 /** A brand is only usable if both numbers are present and in range — the
@@ -269,8 +298,9 @@ export type ThemeColors = {
 export function buildThemeColors(
   hue: number = DEFAULT_BRAND.hue,
   chroma: number = DEFAULT_BRAND.chroma,
+  scheme: ColorScheme = 'dark',
 ): ThemeColors {
-  const tokens = buildBrandTokens(hue, chroma);
+  const tokens = buildBrandTokens(hue, chroma, scheme);
   const color = (name: string) => `hsl(${tokens[name]})`;
 
   return {
@@ -309,10 +339,12 @@ export type LogoPalette = {
 export function buildLogoPalette(
   hue: number = DEFAULT_BRAND.hue,
   chroma: number = DEFAULT_BRAND.chroma,
+  scheme: ColorScheme = 'dark',
 ): LogoPalette {
-  const colors = buildThemeColors(hue, chroma);
+  const colors = buildThemeColors(hue, chroma, scheme);
   const shade = (l: number, c: number) => `hsl(${oklchToHslTriplet(l, c, hue)})`;
-  const roles = buildRoleColors(hue, chroma, 'dark');
+  const roles = buildRoleColors(hue, chroma, scheme);
+  const light = scheme === 'light';
 
   return {
     // The status and spectral pens are their roles (`--logo-success: var(--success)`).
@@ -328,9 +360,10 @@ export function buildLogoPalette(
     'spectrum-red': roles['spectrum-red'],
     ink: colors.foreground,
     muted: colors.mutedForeground,
-    brand: shade(0.72, chroma),
-    'brand-strong': shade(0.87, chroma * 0.75),
-    'brand-soft': shade(0.42, chroma * 0.6),
+    // orkestrator's `--logo-brand*`, `:root` and `.dark`.
+    brand: light ? shade(0.55, chroma) : shade(0.72, chroma),
+    'brand-strong': light ? shade(0.36, chroma) : shade(0.87, chroma * 0.75),
+    'brand-soft': light ? shade(0.84, chroma * 0.5) : shade(0.42, chroma * 0.6),
     surface: colors.card,
   };
 }

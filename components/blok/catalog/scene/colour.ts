@@ -1,7 +1,8 @@
 import * as React from 'react';
 import {loadVocabulary} from '@arkitektio/bsx/spec/vocabulary';
 import {useBrand} from '@/lib/theme/BrandProvider';
-import {buildBrandTokens, type Brand} from '@/lib/theme/brandTokens';
+import {buildBrandTokens, type Brand, type ColorScheme} from '@/lib/theme/brandTokens';
+import {useScheme} from '@/lib/theme/appearance';
 
 /**
  * orkestrator's `bloks/scene/colour.ts`: a scene colour is a colour role of
@@ -39,8 +40,8 @@ export const resolveThemeColour = (value: string, reader: ThemeColourReader, fal
 const TRIPLET = /^(-?[\d.]+)\s+(-?[\d.]+)%\s+(-?[\d.]+)%$/;
 
 /** The reader of a brand's tokens: `--<role>` as `hsl(h, s%, l%)`, the spelling three.js parses. */
-export const brandThemeReader = (brand: Brand): ThemeColourReader => {
-  const tokens = buildBrandTokens(brand.hue, brand.chroma);
+export const brandThemeReader = (brand: Brand, scheme: ColorScheme = 'dark'): ThemeColourReader => {
+  const tokens = buildBrandTokens(brand.hue, brand.chroma, scheme);
   return {
     variable: role => tokens[`--${role}`] ?? '',
     paint: css => {
@@ -53,6 +54,7 @@ export const brandThemeReader = (brand: Brand): ThemeColourReader => {
 /** A scene colour prop resolved once per value and brand; undefined stays undefined (the prop was not given). */
 export const useThemeColour = (value: string | undefined | null, fallback?: string): string | undefined => {
   const brand = useBrand();
-  const reader = React.useMemo(() => brandThemeReader(brand), [brand]);
+  const scheme = useScheme();
+  const reader = React.useMemo(() => brandThemeReader(brand, scheme), [brand, scheme]);
   return React.useMemo(() => (value ? resolveThemeColour(value, reader, fallback) : undefined), [value, reader, fallback]);
 };
