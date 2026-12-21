@@ -1,3 +1,10 @@
+## [3.28.1](https://github.com/arkitektio/pokket/compare/v3.28.0...v3.28.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ports:** send a picker's requirements as the server takes them ([6ae8f8d](https://github.com/arkitektio/pokket/commit/6ae8f8d4af7f4b8cc2a284012be056078f4ec456))
+
 # [3.28.0](https://github.com/arkitektio/pokket/compare/v3.27.1...v3.28.0) (2026-12-21)
 
 
