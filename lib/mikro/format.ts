@@ -3,6 +3,7 @@ import type { DimSliceFragment, LensWindowFragment, ListLensFragment, SceneSnaps
 /** Where each kind of mikro object lives; the same paths as orkestrator, so links line up. */
 export const mikroRoute = {
   arrayDataset: (id: string) => `/mikro/arraydatasets/${id}`,
+  derivedDatasets: (id: string) => `/mikro/arraydatasets/derived/${id}`,
   lens: (id: string) => `/mikro/lenses/${id}`,
   folder: (id: string) => `/mikro/folders/${id}`,
   file: (id: string) => `/mikro/files/${id}`,

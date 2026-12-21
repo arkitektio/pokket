@@ -120,6 +120,7 @@ export default function PagesLayout() {
         <Stack.Screen name="calls/[id]" options={{ title: 'Call' }} />
         <Stack.Screen name="alpaka/rooms/[id]" options={{ title: 'Chat' }} />
         <Stack.Screen name="mikro/arraydatasets/[id]" options={{ title: 'Dataset' }} />
+        <Stack.Screen name="mikro/arraydatasets/derived/[id]" options={{ title: 'Derived' }} />
         <Stack.Screen name="mikro/lenses/[id]" options={{ title: 'Lens' }} />
         <Stack.Screen name="mikro/folders/[id]" options={{ title: 'Folder' }} />
         <Stack.Screen name="mikro/files/[id]" options={{ title: 'File' }} />

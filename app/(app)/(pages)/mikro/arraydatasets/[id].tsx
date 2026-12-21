@@ -97,8 +97,7 @@ function Tabs({ tab, onTab, counts }: { tab: Tab; onTab: (tab: Tab) => void; cou
   );
 }
 
-const derivedRoute = (dataset: Dataset) =>
-  `/mikro/arraydatasets?derivedFrom=${dataset.id}&fromLabel=${encodeURIComponent(dataset.name)}`;
+const derivedRoute = (dataset: Dataset) => mikroRoute.derivedDatasets(dataset.id);
 
 const originOf = (dataset: Dataset) =>
   dataset.derivedFrom.length
@@ -210,7 +209,7 @@ function DatasetContext({ dataset }: { dataset: Dataset }) {
               label: 'Show derived',
               description: `${derived} computed from it`,
               icon: GitFork,
-              route: `/mikro/arraydatasets?derivedFrom=${dataset.id}&fromLabel=${encodeURIComponent(dataset.name)}`,
+              route: derivedRoute(dataset),
             },
           ]
         : []),
