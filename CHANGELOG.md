@@ -1,3 +1,12 @@
+## [3.37.1](https://github.com/arkitektio/pokket/compare/v3.37.0...v3.37.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* failed saves are said, lists keep their place, and pages their name ([f214168](https://github.com/arkitektio/pokket/commit/f2141687f4ec8805dfcaffa14d743033c67c10be))
+* Home keeps its page as modules change, negative numbers on Android, and a tidy-up ([6cb7b21](https://github.com/arkitektio/pokket/commit/6cb7b21e6fb255c9582ca0065d1b5b348196cc4e))
+* the timeline's restore, the push loop, and logins that end or start offline ([08902c1](https://github.com/arkitektio/pokket/commit/08902c159f4756a9d0f7ebe163c22845233b87c5))
+
 # [3.37.0](https://github.com/arkitektio/pokket/compare/v3.36.0...v3.37.0) (2026-12-21)
 
 
