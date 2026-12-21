@@ -38,9 +38,6 @@ function HomeScreenEntry({ report, run }: { report: Report; run: () => void }) {
 
 const ORDER = ['run', 'call', 'talk', 'share', 'widget'];
 
-/** An entry runs once the menu's Modal is gone: iOS presents one sheet at a time (share, the run picker). */
-const AFTER_MENU_MS = 400;
-
 /**
  * The entries that apply to a page (run an action on it, call or chat about
  * it, share a link): `mounts` must be rendered for them to report themselves;
@@ -119,7 +116,7 @@ export function MoreButton({
       <ActionSheet
         visible={open}
         onClose={() => setOpen(false)}
-        options={shown.map((item) => ({ label: item.label, disabled: item.busy, onPress: () => setTimeout(item.run, AFTER_MENU_MS) }))}
+        options={shown.map((item) => ({ label: item.label, disabled: item.busy, onPress: item.run }))}
       />
     </>
   );

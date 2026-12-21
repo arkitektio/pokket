@@ -6,6 +6,7 @@ import { oklchToRgb } from '@/lib/theme/oklch';
 import { Check } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
+import { toast } from 'sonner-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 /** orkestrator's presets: the same names and numbers, so a colour picked on either app is one of these. */
@@ -114,9 +115,8 @@ export function BrandColor() {
             },
           }
         : undefined,
-    }).catch(() => {
-      // Said by the mutation's own error toast; the colour goes back with the cache.
-    });
+      // The colour goes back with the cache.
+    }).catch((error: Error) => toast.error(`Could not save the colour: ${error.message}`));
   };
 
   const hue = draft ?? brand.hue;

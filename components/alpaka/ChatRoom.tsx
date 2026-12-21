@@ -125,7 +125,8 @@ export function ChatRoom({ id, replyer }: { id: string; replyer: ReplyerControll
 
   const run = replyer?.run;
   const sendMessage = React.useCallback(
-    async (text: string) => {
+    async (text: string): Promise<boolean> => {
+      let sent = false;
       const localId = Crypto.randomUUID();
       const attached = stagedRef.current;
       setPendings((prev) => startPending(settlePending(prev, messagesRef.current), localId, text, attached, new Date().toISOString()));
@@ -137,13 +138,20 @@ export function ChatRoom({ id, replyer }: { id: string; replyer: ReplyerControll
         });
         const created = result.data?.send;
         if (!created) throw new Error('The message was not accepted');
+        sent = true;
         setPendings((prev) => confirmPending(prev, localId, created.id));
         setPicked(null);
         await run?.(created.id, attached[0]);
       } catch (e) {
-        setPendings((prev) => dropPending(prev, localId));
-        toast.error(`Could not send: ${e instanceof Error ? e.message : String(e)}`);
+        const reason = e instanceof Error ? e.message : String(e);
+        if (sent) {
+          toast.error(`Sent, but nothing was asked to answer: ${reason}`);
+        } else {
+          setPendings((prev) => dropPending(prev, localId));
+          toast.error(`Could not send: ${reason}`);
+        }
       }
+      return sent;
     },
     [id, send, run],
   );
@@ -243,7 +251,7 @@ export function ChatRoom({ id, replyer }: { id: string; replyer: ReplyerControll
         />
         {replyer ? <TaskPills tasks={replyer.tasks} onCancel={replyer.cancel} onDismiss={replyer.dismiss} /> : null}
         <Composer
-          onSend={(text) => void sendMessage(text)}
+          onSend={sendMessage}
           initialText={draft}
           attachments={{ structures: staged, onRemove: (index) => setPicked(staged.filter((_, i) => i !== index)) }}
           replyer={

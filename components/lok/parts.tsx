@@ -6,6 +6,8 @@ import { useQuery } from '@/lib/lok/funcs';
 import { useLokResolve } from '@/lib/lok/media';
 import { useIsAdmin } from '@/lib/lok/roles';
 import { showPage } from '@/lib/navigation';
+export { relative } from '@/lib/relative';
+import { onceSheetGone } from '@/lib/onceSheetGone';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import type { DocumentNode } from 'graphql';
 import { Search, X } from 'lucide-react-native';
@@ -220,6 +222,7 @@ export function FormSheet({
   fields: SheetField[];
   submitLabel: string;
   destructive?: boolean;
+  /** A rejection is said in the sheet, which stays. A function it resolves with runs once the sheet is gone (the share sheet needs that). */
   onSubmit: (values: Record<string, string>) => Promise<unknown>;
   onClose: () => void;
   children?: React.ReactNode;
@@ -241,8 +244,9 @@ export function FormSheet({
     setBusy(true);
     setError(null);
     try {
-      await onSubmit(shown);
+      const after = await onSubmit(shown);
       close();
+      if (typeof after === 'function') onceSheetGone(after as () => void);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -329,21 +333,3 @@ export function RoleChips({
     </View>
   );
 }
-
-/** "3 days ago", "in 2 hours": a date said the way a list says it. */
-export const relative = (iso: string | null | undefined): string => {
-  if (!iso) return '';
-  const ms = new Date(iso).getTime() - Date.now();
-  if (Number.isNaN(ms)) return '';
-  const units: [Intl.RelativeTimeFormatUnit, number][] = [
-    ['year', 365 * 864e5],
-    ['month', 30 * 864e5],
-    ['week', 7 * 864e5],
-    ['day', 864e5],
-    ['hour', 36e5],
-    ['minute', 6e4],
-  ];
-  const format = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
-  for (const [unit, size] of units) if (Math.abs(ms) >= size) return format.format(Math.round(ms / size), unit);
-  return 'just now';
-};

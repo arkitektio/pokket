@@ -1,4 +1,5 @@
 import { Text } from '@/components/ui/text';
+import { onceSheetGone } from '@/lib/onceSheetGone';
 import * as React from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,7 +47,7 @@ export function ActionSheet({
               disabled={option.disabled}
               onPress={() => {
                 onClose();
-                option.onPress();
+                onceSheetGone(option.onPress);
               }}
               className={`border-b border-border px-4 py-3.5 active:bg-muted ${option.disabled ? 'opacity-40' : ''}`}
             >

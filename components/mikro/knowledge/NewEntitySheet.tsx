@@ -6,6 +6,7 @@ import { showDetail } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import * as React from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { toast } from 'sonner-native';
 
 /** A new thing of a kind: its name, and a reference if it has one (a tube's label, an animal's tag). It opens once made. */
 export function NewEntitySheet({ kind, visible, onClose }: { kind: { id: string; label: string }; visible: boolean; onClose: () => void }) {
@@ -23,8 +24,10 @@ function Form({ kind, onDone }: { kind: { id: string; label: string }; onDone: (
   const [create, { loading }] = useCreateEntityMutation({ refetchQueries: ['GetEntityKind', 'GetKindEntities', 'GetEntities'] });
   const ready = name.trim().length > 0 && !loading;
   const make = async () => {
-    const result = await create({ variables: { input: { kind: kind.id, name: name.trim(), reference: reference.trim() || undefined } } });
-    const made = result.data?.createEntity;
+    const result = await create({ variables: { input: { kind: kind.id, name: name.trim(), reference: reference.trim() || undefined } } }).catch(
+      (error: Error) => void toast.error(`Could not create it: ${error.message}`),
+    );
+    const made = result?.data?.createEntity;
     if (!made) return;
     onDone();
     showDetail(mikroRoute.entity(made.id));

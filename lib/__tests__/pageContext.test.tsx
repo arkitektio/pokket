@@ -50,4 +50,17 @@ describe("a page's context for search", () => {
     act(() => tree.update(<Reader path="/mikro/arraydatasets/2" />));
     expect(seenBox.current).toBeNull();
   });
+
+  it('is still there after a second copy of the page is left', () => {
+    mockPath = '/mikro/entities/1';
+    const run = jest.fn();
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(<>{[<Page key="first" name="a" run={run} />]}</>);
+    });
+    act(() => tree.update(<>{[<Page key="first" name="a" run={run} />, <Page key="again" name="a" run={run} />, <Reader key="r" path="/mikro/entities/1" />]}</>));
+    act(() => tree.update(<>{[<Page key="first" name="a" run={run} />, <Reader key="r" path="/mikro/entities/1" />]}</>));
+    expect(seenBox.current?.title).toBe('a');
+    act(() => tree.unmount());
+  });
 });

@@ -198,7 +198,7 @@ function InviteSheet({ organization, visible, onClose }: { organization: Organiz
       onSubmit={async () => {
         const { data } = await create({ variables: { input: { organization: organization.id, roles, expiresInDays: days } } });
         const url = data?.createInvite.inviteUrl;
-        if (url) shareInvite(url);
+        return url ? () => shareInvite(url) : undefined;
       }}
     >
       <Text className="text-xs font-medium text-muted-foreground">Roles</Text>
@@ -227,10 +227,12 @@ function People({ organization, me }: { organization: OrganizationFragment; me?:
   const [role, setRole] = React.useState<string | null>(null);
   const [limit, setLimit] = React.useState(PAGE);
   const filters = { ...(search ? { search } : {}), ...(role ? { role } : {}) };
-  const { data, loading } = useTeamMembersQuery({
+  const { data: latest, previousData, loading } = useTeamMembersQuery({
     variables: { organization: organization.id, filters, offset: 0, limit },
     fetchPolicy: 'cache-and-network',
   });
+  // While more are on their way, the ones there stay.
+  const data = latest ?? previousData;
   const members = data?.organization.memberships ?? [];
   const count = data?.membershipStats.count ?? 0;
   return (

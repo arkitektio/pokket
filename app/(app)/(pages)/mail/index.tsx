@@ -1,4 +1,5 @@
-import { DockSpacer } from '@/components/navigation/DockSpacer';
+import { PagedFooter } from '@/components/ui/paged-footer';
+import { PAGE, usePagedRows } from '@/lib/usePagedRows';
 import { LinkMailboxSheet } from '@/components/mail/LinkMailboxSheet';
 import { ThreadRow } from '@/components/mail/ThreadRow';
 import { KuvertUnavailable, MailEmptyState, MailLoadingState } from '@/components/mail/states';
@@ -16,10 +17,8 @@ import * as React from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { usePageTitle } from '@/lib/navigation';
 import { Plus } from 'lucide-react-native';
-import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
+import { FlatList, RefreshControl, View } from 'react-native';
 import { toast } from 'sonner-native';
-
-const PAGE = 30;
 
 /**
  * The one `mailboxSyncs` subscription. Lives on the list, which stays mounted
@@ -48,43 +47,15 @@ function AddMailbox() {
 function ThreadList({ mailbox }: { mailbox: SmartMailbox }) {
   const colors = useThemeColors();
   const client = useKuvertClient();
-  const [refreshing, setRefreshing] = React.useState(false);
-  const [exhausted, setExhausted] = React.useState(false);
-  const [loadingMore, setLoadingMore] = React.useState(false);
 
-  const { data, loading, error, refetch, fetchMore } = useListThreadsQuery({
+  const query = useListThreadsQuery({
     variables: { ...mailbox.variables, pagination: { limit: PAGE, offset: 0 } },
     fetchPolicy: 'cache-and-network',
     notifyOnNetworkStatusChange: false,
   });
-  const threads = data?.threads ?? [];
-
-  const onRefresh = React.useCallback(async () => {
-    setRefreshing(true);
-    try {
-      await refetch();
-      setExhausted(false);
-    } finally {
-      setRefreshing(false);
-    }
-  }, [refetch]);
-
-  const onEndReached = React.useCallback(async () => {
-    if (exhausted || loadingMore || loading || threads.length < PAGE) return;
-    setLoadingMore(true);
-    try {
-      const result = await fetchMore({
-        variables: { pagination: { limit: PAGE, offset: threads.length } },
-        updateQuery: (prev, { fetchMoreResult }) => {
-          const known = new Set(prev.threads.map((t) => t.id));
-          return { ...prev, threads: [...prev.threads, ...fetchMoreResult.threads.filter((t) => !known.has(t.id))] };
-        },
-      });
-      if (result.data.threads.length < PAGE) setExhausted(true);
-    } finally {
-      setLoadingMore(false);
-    }
-  }, [exhausted, loadingMore, loading, threads.length, fetchMore]);
+  const { loading, error } = query;
+  const paged = usePagedRows<ListThreadFragment>(query, 'threads');
+  const threads = paged.rows;
 
   const onTrash = React.useCallback(
     (thread: ListThreadFragment) => {
@@ -109,8 +80,8 @@ function ThreadList({ mailbox }: { mailbox: SmartMailbox }) {
       data={threads}
       keyExtractor={(t) => t.id}
       renderItem={({ item }) => <ThreadRow thread={item} onTrash={onTrash} onToggleRead={onToggleRead} />}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
-      onEndReached={onEndReached}
+      refreshControl={<RefreshControl refreshing={paged.refreshing} onRefresh={() => void paged.onRefresh()} tintColor={colors.primary} />}
+      onEndReached={paged.onEndReached}
       onEndReachedThreshold={0.5}
       ListHeaderComponent={
         <ModuleHome moduleKey="mail" className="pb-2" lead={<AddMailbox />}>
@@ -126,12 +97,7 @@ function ThreadList({ mailbox }: { mailbox: SmartMailbox }) {
           <MailEmptyState title={mailbox.empty.title} description={mailbox.empty.description} />
         )
       }
-      ListFooterComponent={
-        <>
-          {loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : null}
-          <DockSpacer />
-        </>
-      }
+      ListFooterComponent={<PagedFooter loadingMore={paged.loadingMore} moreFailed={paged.moreFailed} retry={paged.retry} />}
     />
   );
 }

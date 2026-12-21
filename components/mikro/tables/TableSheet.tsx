@@ -18,6 +18,7 @@ import {
   type SheetQuery,
 } from '@/lib/mikro/tables/sheet';
 import { MAX_SHEET_ROWS, useSheet } from '@/lib/mikro/tables/useSheet';
+import { useDockInset } from '@/lib/dock';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import * as Clipboard from 'expo-clipboard';
 import { ArrowDown, ArrowUp, Axis3d, Columns3, Copy, ListFilter, Search, X } from 'lucide-react-native';
@@ -127,6 +128,7 @@ function Chip({ label, icon, onPress, onClear, active }: { label: string; icon?:
  */
 export function TableSheet({ table, reader }: { table: BlokTableFragment; reader: TableReader | null }) {
   const colors = useThemeColors();
+  const dockInset = useDockInset();
   const [typed, setTyped] = React.useState('');
   const [query, setQuery] = React.useState<SheetQuery>(EMPTY_QUERY);
   const [hidden, setHidden] = React.useState<ReadonlySet<string>>(new Set());
@@ -343,7 +345,7 @@ export function TableSheet({ table, reader }: { table: BlokTableFragment; reader
 
       {/* The cell tapped, whole: a spreadsheet's formula bar. */}
       {selected && selectedColumn ? (
-        <View className="mx-3 mt-2 flex-row items-center gap-2 rounded-full border border-border bg-card py-1.5 pl-4 pr-1.5">
+        <View style={{ marginBottom: dockInset }} className="mx-3 mt-2 flex-row items-center gap-2 rounded-full border border-border bg-card py-1.5 pl-4 pr-1.5">
           <Text numberOfLines={1} className="max-w-[40%] text-xs font-semibold text-primary">
             {selectedColumn.longName || selectedColumn.name} · {selected.index + 1}
           </Text>

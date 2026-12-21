@@ -6,6 +6,7 @@ import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { ChevronLeft, Refrigerator } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { toast } from 'sonner-native';
 import { SlotGrid, slotRefOf } from './SlotGrid';
 
 /** What a placement changes: where it is, and what the storages hold. */
@@ -98,8 +99,10 @@ function PickSlot({
   const slotted = !!detail?.layout;
   const ready = !!detail && (!slotted || !!slot);
   const putAway = async () => {
-    const result = await place({ variables: { input: { entity, storage: storage.id, slot: slot ?? undefined } } });
-    if (result.data) onDone();
+    const result = await place({ variables: { input: { entity, storage: storage.id, slot: slot ?? undefined } } }).catch(
+      (error: Error) => void toast.error(`Could not put it away: ${error.message}`),
+    );
+    if (result?.data) onDone();
   };
   return (
     <View className="flex-1">

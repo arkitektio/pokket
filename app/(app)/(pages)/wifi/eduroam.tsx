@@ -1,7 +1,7 @@
 import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { useAlertDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { useWifiProfiles } from '@/hooks/useWifiProfiles';
+import { type WifiProfile, useWifiProfiles, wifiProfileKey } from '@/hooks/useWifiProfiles';
 import { EduroamInstance } from '@/lib/eduroam/types';
 import { extractPemCertificate, useEduroam } from '@/lib/eduroam/useEduroam';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -9,30 +9,37 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 
+/** The form, once the kept profiles are there to edit one of them (`?edit=` its key; without, a new one). */
 export default function EduroamWifiScreen() {
+    const { edit } = useLocalSearchParams<{ edit?: string }>();
+    const { profiles, loading } = useWifiProfiles();
+    if (edit && loading) return <View className="flex-1 bg-background" />;
+    return <Form kept={edit ? profiles.find((profile) => wifiProfileKey(profile) === edit) : undefined} />;
+}
+
+function Form({ kept }: { kept?: WifiProfile }) {
   const colors = useThemeColors();
     const { saveProfile } = useWifiProfiles();
     const { initialize, search, searchResults, fetchEapConfig, loading } = useEduroam();
     const router = useRouter();
-    const params = useLocalSearchParams();
     const [university, setUniversity] = useState<EduroamInstance | null>(
-        params.universityId
+        kept?.universityId
             ? {
-                id: params.universityId as string,
-                name: params.universityName as string,
-                country: params.universityCountry as string,
+                id: kept.universityId,
+                name: kept.universityName ?? '',
+                country: kept.universityCountry ?? '',
                 geo: [],
                 profiles: []
             }
             : null
     );
-    const [identity, setIdentity] = useState((params.identity as string) ?? '');
-    const [anonymousIdentity, setAnonymousIdentity] = useState((params.anonymousIdentity as string) ?? '');
-    const [password, setPassword] = useState((params.password as string) ?? '');
+    const [identity, setIdentity] = useState(kept?.identity ?? '');
+    const [anonymousIdentity, setAnonymousIdentity] = useState(kept?.anonymousIdentity ?? '');
+    const [password, setPassword] = useState(kept?.password ?? '');
     const [showPassword, setShowPassword] = useState(false);
     const [eduroamSearch, setEduroamSearch] = useState('');
-    const [pemCertificate, setPemCertificate] = useState(params.universityId ? ((params.pemCertificate as string) ?? '') : '');
-    const [skipCertValidation, setSkipCertValidation] = useState(params.skipCertValidation === 'true');
+    const [pemCertificate, setPemCertificate] = useState(kept?.pemCertificate ?? '');
+    const [skipCertValidation, setSkipCertValidation] = useState(kept?.skipCertValidation ?? false);
     const [showManualCert, setShowManualCert] = useState(false);
     const alert = useAlertDialog();
 
@@ -76,14 +83,14 @@ export default function EduroamWifiScreen() {
             universityName: university.name,
             universityCountry: university.country,
             pemCertificate: skipCertValidation ? undefined : pemCertificate,
-        });
+        }, kept && wifiProfileKey(kept));
 
         router.back();
     };
 
     return (
         <View className="flex-1 bg-background">
-            <Stack.Screen options={{ title: params.universityId ? 'Edit Eduroam Profile' : 'Add Eduroam Profile' }} />
+            <Stack.Screen options={{ title: kept ? 'Edit Eduroam Profile' : 'Add Eduroam Profile' }} />
             <ScrollView className="flex-1" contentContainerClassName="p-5 gap-5">
                 <View>
                     <Text className="text-lg font-semibold text-foreground mb-1">University / Organization</Text>
@@ -95,7 +102,14 @@ export default function EduroamWifiScreen() {
                                 <Text className="font-semibold text-primary">{university.name}</Text>
                                 <Text className="text-xs text-primary/60 mt-0.5">{university.country}</Text>
                             </View>
-                            <Pressable onPress={() => setUniversity(null)} className="p-2">
+                            {/* Its certificate goes with it: another university has another. */}
+                            <Pressable
+                                onPress={() => {
+                                    setUniversity(null);
+                                    setPemCertificate('');
+                                }}
+                                className="p-2"
+                            >
                                 <Text className="text-primary font-semibold text-sm">Change</Text>
                             </Pressable>
                         </View>

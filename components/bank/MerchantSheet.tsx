@@ -12,6 +12,7 @@ import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Plus, RotateCcw } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { toast } from 'sonner-native';
 import { MerchantLogo } from './MerchantLogo';
 import { PickerRow, PickerSearch, PickerSheet } from './PickerSheet';
 
@@ -58,6 +59,8 @@ function MerchantPicker({
     onBusy(true);
     try {
       if (await work()) onClose();
+    } catch (error) {
+      toast.error(`Could not save it: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setSaving(false);
       onBusy(false);

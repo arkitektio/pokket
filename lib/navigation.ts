@@ -75,7 +75,10 @@ export const useBootedFor = () =>
 
 /** A page names itself (a thread's subject): what a call or chat about it is called. */
 export const usePageTitle = (title: string | null | undefined) => {
-  const pathname = usePathname();
+  // The path it was opened at: a page pushed over it changes the one on show,
+  // and must not be given this one's name.
+  const onShowNow = usePathname();
+  const [pathname] = React.useState(onShowNow);
   React.useEffect(() => {
     if (!title || titles.get(pathname) === title) return;
     titles.delete(pathname);

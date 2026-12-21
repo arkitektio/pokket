@@ -11,6 +11,7 @@ import {
   useRoleEntityOptionsQuery,
 } from '@/lib/mikro/api/graphql';
 import { admittedVariables, DIRECTION_LABEL, type Pick, pickLabel, parameterProblem, roleSentence } from '@/lib/mikro/protocols';
+import { dayOf } from '@/lib/mikro/entityValues';
 import { SIGNED_KEYBOARD } from '@/lib/numericKeyboard';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Plus, X } from 'lucide-react-native';
@@ -253,7 +254,7 @@ export function ParameterSheet({
           {parameter.unit ? <Text className="text-base text-muted-foreground">{parameter.unit}</Text> : null}
         </View>
         {parameter.type === ParameterType.Date ? (
-          <Pressable onPress={() => onChange(new Date().toISOString().slice(0, 10))} className="self-start rounded-full border border-border px-3 py-1.5">
+          <Pressable onPress={() => onChange(dayOf(new Date()))} className="self-start rounded-full border border-border px-3 py-1.5">
             <Text className="text-[13px] text-foreground">Today</Text>
           </Pressable>
         ) : null}

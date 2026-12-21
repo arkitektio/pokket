@@ -43,7 +43,7 @@ function HomeContent() {
     }
   };
 
-  const start = async (text: string) => {
+  const start = async (text: string): Promise<boolean> => {
     try {
       const result = await createRoom({ variables: { input: { title: titleFromPrompt(text) } } });
       const room = result.data?.createRoom;
@@ -52,8 +52,10 @@ function HomeContent() {
       leaveFirstMessage(room.id, text);
       showDetail(roomRoute(room.id));
       void refetch().catch(() => undefined);
+      return true;
     } catch (e) {
       toast.error(`Could not start a chat: ${e instanceof Error ? e.message : String(e)}`);
+      return false;
     }
   };
 
@@ -96,7 +98,7 @@ function HomeContent() {
             )
           }
         />
-        <Composer onSend={(text) => void start(text)} placeholder="Start a chat…" disabled={creating} />
+        <Composer onSend={start} placeholder="Start a chat…" disabled={creating} />
       </KeyboardAvoidingView>
     </View>
   );

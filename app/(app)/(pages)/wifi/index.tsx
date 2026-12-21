@@ -2,7 +2,7 @@ import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { useAlertDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { IconSymbol } from '@/components/ui/IconSymbol';
-import { useWifiProfiles } from '@/hooks/useWifiProfiles';
+import { useWifiProfiles, wifiProfileKey } from '@/hooks/useWifiProfiles';
 import { Link, Stack } from 'expo-router';
 import React from 'react';
 import { FlatList, Text, View } from 'react-native';
@@ -17,7 +17,7 @@ export default function WifiIndexScreen() {
         <View className="flex-1 bg-background">
             <Stack.Screen options={{ title: 'Wi-Fi Profiles' }} />
             
-            <View className="p-5 gap-4">
+            <View className="flex-1 gap-4 px-5 pt-5">
                 <View className="flex-row gap-2">
                     <Link href="/wifi/standard" asChild>
                         <Button className="flex-1 flex-row items-center gap-2 bg-card border border-border rounded-xl" variant="outline">
@@ -46,7 +46,7 @@ export default function WifiIndexScreen() {
                     <FlatList
                         ListFooterComponent={<DockSpacer />}
                         data={profiles}
-                        keyExtractor={(item, index) => index.toString()}
+                        keyExtractor={wifiProfileKey}
                         ItemSeparatorComponent={() => <View className="h-2" />}
                         renderItem={({ item }) => (
                             <View className="flex-row items-center justify-between p-4 bg-card rounded-xl border border-border">
@@ -70,16 +70,7 @@ export default function WifiIndexScreen() {
                                 <View className="flex-row items-center gap-1">
                                     <Link href={{
                                         pathname: item.type === 'eduroam' ? "/wifi/eduroam" : "/wifi/standard",
-                                        params: { 
-                                            ssid: item.ssid,
-                                            password: item.password,
-                                            type: item.type,
-                                            identity: item.identity,
-                                            anonymousIdentity: item.anonymousIdentity,
-                                            universityId: item.universityId,
-                                            universityName: item.universityName,
-                                            universityCountry: item.universityCountry
-                                        }
+                                        params: { edit: wifiProfileKey(item) },
                                     }} asChild>
                                         <Button variant="ghost" size="sm">
                                             <IconSymbol name="square.and.pencil" size={18} color={colors.mutedForeground} />

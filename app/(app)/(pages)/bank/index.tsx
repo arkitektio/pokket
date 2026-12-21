@@ -1,11 +1,12 @@
-import { DockSpacer } from '@/components/navigation/DockSpacer';
+import { PagedFooter } from '@/components/ui/paged-footer';
+import { PAGE, usePagedRows } from '@/lib/usePagedRows';
 import { AccountStrip } from '@/components/bank/AccountStrip';
 import { BankEmptyState, BankLoadingState, BankUnavailable } from '@/components/bank/states';
 import { TransactionRow } from '@/components/bank/TransactionRow';
 import { ModuleHomeHeader } from '@/components/navigation/ModuleHome';
 import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
-import { useListBankAccountsQuery, useListTransactionsQuery } from '@/lib/bank/api/graphql';
+import { type ListTransactionsQuery, useListBankAccountsQuery, useListTransactionsQuery } from '@/lib/bank/api/graphql';
 import { useAccountSyncs } from '@/lib/bank/useAccountSyncs';
 import { TRANSACTION_VIEWS, TransactionView } from '@/lib/bank/views';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
@@ -14,9 +15,8 @@ import * as React from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { X } from 'lucide-react-native';
 import { usePageTitle } from '@/lib/navigation';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
-const PAGE = 30;
 /** The top lists are a ranking, not a statement: one page of them. */
 const TOP = 20;
 
@@ -60,52 +60,17 @@ function BankContent() {
   );
 
   const accounts = useListBankAccountsQuery({ fetchPolicy: 'cache-and-network' });
-  const { data, loading, error, refetch, fetchMore } = useListTransactionsQuery({
+  const query = useListTransactionsQuery({
     variables: { ...variables, pagination: { limit: ranked ? TOP : PAGE, offset: 0 } },
     fetchPolicy: 'cache-and-network',
   });
-  const transactions = data?.transactions ?? [];
+  const { loading, error } = query;
+  const paged = usePagedRows<ListTransactionsQuery['transactions'][number]>(query, 'transactions', { only: ranked });
+  const transactions = paged.rows;
 
-  const [refreshing, setRefreshing] = React.useState(false);
-  const [loadingMore, setLoadingMore] = React.useState(false);
-  const [exhausted, setExhausted] = React.useState(false);
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    try {
-      await Promise.all([refetch(), accounts.refetch()]);
-      setExhausted(false);
-    } finally {
-      setRefreshing(false);
-    }
-  };
-
-  const onEndReached = async () => {
-    if (ranked || exhausted || loadingMore || loading || transactions.length < PAGE) return;
-    setLoadingMore(true);
-    try {
-      const result = await fetchMore({
-        variables: { pagination: { limit: PAGE, offset: transactions.length } },
-        updateQuery: (prev, { fetchMoreResult }) => {
-          const known = new Set(prev.transactions.map((t) => t.id));
-          return {
-            ...prev,
-            transactions: [...prev.transactions, ...fetchMoreResult.transactions.filter((t) => !known.has(t.id))],
-          };
-        },
-      });
-      if (result.data.transactions.length < PAGE) setExhausted(true);
-    } finally {
-      setLoadingMore(false);
-    }
-  };
-
-  const select = (key: TransactionView['key']) => {
-    setExhausted(false);
-    setActive(key);
-  };
   useDockFilters([
-    { kind: 'one', key: 'view', label: 'Show', options: TRANSACTION_VIEWS.map(({ key, label }) => ({ key, label })), value: active, idle: 'recent', onChange: (key) => select(key as TransactionView['key']) },
+    { kind: 'one', key: 'view', label: 'Show', options: TRANSACTION_VIEWS.map(({ key, label }) => ({ key, label })), value: active, idle: 'recent', onChange: (key) => setActive(key as TransactionView['key']) },
   ]);
 
   return (
@@ -113,8 +78,8 @@ function BankContent() {
       data={transactions}
       keyExtractor={(t) => t.id}
       renderItem={({ item, index }) => <TransactionRow transaction={item} rank={ranked ? index + 1 : undefined} />}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
-      onEndReached={onEndReached}
+      refreshControl={<RefreshControl refreshing={paged.refreshing} onRefresh={() => void paged.onRefresh(() => accounts.refetch())} tintColor={colors.primary} />}
+      onEndReached={paged.onEndReached}
       onEndReachedThreshold={0.5}
       ListHeaderComponent={
         <View className="border-b border-border pt-5">
@@ -149,23 +114,20 @@ function BankContent() {
           <BankEmptyState title={view.empty.title} description={view.empty.description} />
         )
       }
-      ListFooterComponent={
-        <>
-          {loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : null}
-          <DockSpacer />
-        </>
-      }
+      ListFooterComponent={<PagedFooter loadingMore={paged.loadingMore} moreFailed={paged.moreFailed} retry={paged.retry} />}
     />
   );
 }
 
 export default function BankScreen() {
+  // Another view or filter is another list, paged from its start.
+  const { view, account, merchant, category } = useLocalSearchParams<{ view?: string; account?: string; merchant?: string; category?: string }>();
   return (
     <View className="flex-1 bg-background">
       <Guard.Lok connectingFallback={<BankLoadingState message="Connecting…" />}>
         <Guard.Bank fallback={<BankUnavailable />}>
           <AccountSyncs />
-          <BankContent />
+          <BankContent key={[view, account, merchant, category].join('|')} />
         </Guard.Bank>
       </Guard.Lok>
     </View>

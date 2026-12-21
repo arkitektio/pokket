@@ -44,7 +44,18 @@ const subscribe = (listener: Listener) => {
 };
 
 /** By the page's own path. Search opens over every page, so focus cannot say whose it is: the path can. */
-const contexts = new Map<string, PageContext>();
+const contexts = new Map<string, { owner: string; context: PageContext }[]>();
+
+/** Put `owner`'s context for `path` (null: take it away). The page opened last at a path speaks for it; an earlier one is still there under it. */
+const put = (path: string, owner: string, context: PageContext | null) => {
+  const held = contexts.get(path) ?? [];
+  const at = held.findIndex((entry) => entry.owner === owner);
+  if (!context && at < 0) return;
+  const next = !context ? held.filter((entry) => entry.owner !== owner) : at < 0 ? [...held, { owner, context }] : held.map((entry, i) => (i === at ? { owner, context } : entry));
+  if (next.length) contexts.set(path, next);
+  else contexts.delete(path);
+  emit();
+};
 
 const signatureOf = (context: PageContext | null) =>
   context
@@ -59,6 +70,7 @@ const signatureOf = (context: PageContext | null) =>
 export const usePageContext = (context: PageContext | null) => {
   const pathname = usePathname();
   const [own] = React.useState(pathname);
+  const owner = React.useId();
   const latest = React.useRef(context);
   React.useEffect(() => {
     latest.current = context;
@@ -67,28 +79,22 @@ export const usePageContext = (context: PageContext | null) => {
   React.useEffect(() => {
     const now = latest.current;
     if (!now) {
-      if (contexts.delete(own)) emit();
+      put(own, owner, null);
       return;
     }
-    contexts.set(own, {
+    put(own, owner, {
       ...now,
       // `run` may change on every render: search calls the latest.
       actions: now.actions.map((action) =>
         action.run ? { ...action, run: () => latest.current?.actions.find((a) => a.key === action.key)?.run?.() } : action,
       ),
     });
-    emit();
-  }, [own, signature]);
-  React.useEffect(
-    () => () => {
-      if (contexts.delete(own)) emit();
-    },
-    [own],
-  );
+  }, [own, owner, signature]);
+  React.useEffect(() => () => put(own, owner, null), [own, owner]);
 };
 
 /** What the page at `pathname` offers, if it said. */
 export const usePageContextOf = (pathname: string): PageContext | null => {
-  const read = () => contexts.get(pathname) ?? null;
+  const read = () => contexts.get(pathname)?.at(-1)?.context ?? null;
   return React.useSyncExternalStore(subscribe, read, read);
 };

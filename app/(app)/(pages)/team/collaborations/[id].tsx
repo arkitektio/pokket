@@ -186,7 +186,7 @@ function Collaboration({ id }: { id: string }) {
             },
           });
           const url = made?.createInvite.inviteUrl;
-          if (url) void Share.share({ message: url, url });
+          return url ? () => void Share.share({ message: url, url }) : undefined;
         }}
       >
         <Choice options={ACCESS} value={access} onChange={setAccess} />

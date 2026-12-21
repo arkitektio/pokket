@@ -39,7 +39,8 @@ export function Composer({
   disabled,
   autoFocus,
 }: {
-  onSend: (text: string) => void;
+  /** Resolves to whether it was sent; what was not is put back to send again. */
+  onSend: (text: string) => Promise<boolean>;
   placeholder?: string;
   replyer?: { label: string; warning: boolean; onPress: () => void };
   attachments?: { structures: readonly StructureInput[]; onRemove: (index: number) => void };
@@ -59,8 +60,11 @@ export function Composer({
 
   const send = () => {
     if (!ready) return;
-    onSend(text.trim());
+    const sent = text;
     setText('');
+    void onSend(sent.trim()).then((done) => {
+      if (!done) setText((now) => now || sent);
+    });
   };
 
   return (

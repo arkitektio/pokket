@@ -1,20 +1,27 @@
 import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { useAlertDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
-import { useWifiProfiles } from '@/hooks/useWifiProfiles';
+import { type WifiProfile, useWifiProfiles, wifiProfileKey } from '@/hooks/useWifiProfiles';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 
+/** The form, once the kept profiles are there to edit one of them (`?edit=` its key; without, a new one). */
 export default function StandardWifiScreen() {
+    const { edit } = useLocalSearchParams<{ edit?: string }>();
+    const { profiles, loading } = useWifiProfiles();
+    if (edit && loading) return <View className="flex-1 bg-background" />;
+    return <Form kept={edit ? profiles.find((profile) => wifiProfileKey(profile) === edit) : undefined} />;
+}
+
+function Form({ kept }: { kept?: WifiProfile }) {
   const colors = useThemeColors();
     const [showPassword, setShowPassword] = useState(false);
     const { saveProfile } = useWifiProfiles();
     const router = useRouter();
-    const params = useLocalSearchParams();
-    const [ssid, setSsid] = useState((params.ssid as string) ?? '');
-    const [password, setPassword] = useState((params.password as string) ?? '');
+    const [ssid, setSsid] = useState(kept?.ssid ?? '');
+    const [password, setPassword] = useState(kept?.password ?? '');
     const alert = useAlertDialog();
 
     const handleSave = async () => {
@@ -27,14 +34,14 @@ export default function StandardWifiScreen() {
             type: 'standard',
             ssid,
             password,
-        });
+        }, kept && wifiProfileKey(kept));
 
         router.back();
     };
 
     return (
         <View className="flex-1 bg-background">
-            <Stack.Screen options={{ title: params.ssid ? 'Edit Standard Wi-Fi' : 'Add Standard Wi-Fi' }} />
+            <Stack.Screen options={{ title: kept ? 'Edit Standard Wi-Fi' : 'Add Standard Wi-Fi' }} />
             <ScrollView className="flex-1" contentContainerClassName="p-5 gap-5">
                 <View>
                     <Text className="text-lg font-semibold text-foreground mb-1">Wi-Fi Details</Text>

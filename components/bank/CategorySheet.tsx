@@ -13,6 +13,7 @@ import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Check, Plus, RotateCcw } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { toast } from 'sonner-native';
 import { PickerRow, PickerSearch, PickerSectionHeader, PickerSheet } from './PickerSheet';
 
 const SWATCHES = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#3b82f6', '#8b5cf6', '#ec4899', '#64748b'];
@@ -169,6 +170,8 @@ function CategoryPicker({
     onBusy(true);
     try {
       if (await work()) onClose();
+    } catch (error) {
+      toast.error(`Could not save it: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setSaving(false);
       onBusy(false);

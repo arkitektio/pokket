@@ -1,11 +1,10 @@
 import { PickerSheet } from '@/components/bank/PickerSheet';
-import { useAlertDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { type RoomFragment, useDeleteRoomMutation } from '@/lib/alpaka/api/graphql';
 import { agentDisplayName } from '@/lib/alpaka/chat/agentName';
 import * as React from 'react';
-import { ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 const when = (iso?: string | null) => {
@@ -38,19 +37,19 @@ export function RoomInfoSheet({
   onClose: () => void;
   onDeleted: () => void;
 }) {
-  const alert = useAlertDialog();
   const [deleteRoom, { loading }] = useDeleteRoomMutation();
 
   // One line per person or bot, however many clients they joined with.
   const participants = [...new Set(room.agents.map((agent) => agentDisplayName(agent)))];
   const last = room.messages.reduce<string | null>((latest, m) => (!latest || m.createdAt > latest ? m.createdAt : latest), null);
 
+  // The system's own dialog: ours is a sheet, and iOS shows none over this one.
   const remove = () =>
-    alert.show('Delete this chat?', `“${room.title}” and its ${room.messages.length} messages are deleted for everyone.`, [
-      { label: 'Cancel', variant: 'cancel' },
+    Alert.alert('Delete this chat?', `“${room.title}” and its ${room.messages.length} messages are deleted for everyone.`, [
+      { text: 'Cancel', style: 'cancel' },
       {
-        label: 'Delete',
-        variant: 'destructive',
+        text: 'Delete',
+        style: 'destructive',
         onPress: () => {
           deleteRoom({
             variables: { id: room.id },
@@ -63,7 +62,7 @@ export function RoomInfoSheet({
               toast.success('Chat deleted');
               onDeleted();
             },
-            () => undefined,
+            (error: Error) => toast.error(`Could not delete the chat: ${error.message}`),
           );
         },
       },

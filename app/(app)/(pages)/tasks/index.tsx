@@ -1,19 +1,18 @@
-import { DockSpacer } from '@/components/navigation/DockSpacer';
+import { PagedFooter } from '@/components/ui/paged-footer';
+import { PAGE, usePagedRows } from '@/lib/usePagedRows';
 import { TaskRow } from '@/components/tasks/TaskRow';
 import { RekuestUnavailable, TasksEmptyState, TasksLoadingState } from '@/components/tasks/states';
 import { ModuleHome } from '@/components/navigation/ModuleHome';
 import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
-import { Ordering, TaskFilter, useListTasksQuery } from '@/lib/rekuest/api/graphql';
+import { type ListTasksQuery, Ordering, TaskFilter, useListTasksQuery } from '@/lib/rekuest/api/graphql';
 import { useTaskStream } from '@/lib/rekuest/useTaskStream';
 import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useDockFilters } from '@/lib/dock';
 import * as React from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
-
-const PAGE = 30;
+import { FlatList, RefreshControl, View } from 'react-native';
 
 const VIEWS = [
   { key: 'all', label: 'All', filter: {}, empty: 'No tasks yet.' },
@@ -34,12 +33,8 @@ function TaskStream() {
 
 function TaskList({ view }: { view: View_ }) {
   const colors = useThemeColors();
-  const [refreshing, setRefreshing] = React.useState(false);
-  const [exhausted, setExhausted] = React.useState(false);
-  const [loadingMore, setLoadingMore] = React.useState(false);
-
   // Root tasks only: children show on their parent, and the stream covers roots.
-  const { data, loading, error, refetch, fetchMore } = useListTasksQuery({
+  const query = useListTasksQuery({
     variables: {
       filter: { ...view.filter, rootIsnull: true },
       ordering: [{ createdAt: Ordering.Desc }],
@@ -48,42 +43,17 @@ function TaskList({ view }: { view: View_ }) {
     fetchPolicy: 'cache-and-network',
     notifyOnNetworkStatusChange: false,
   });
-  const tasks = data?.tasks ?? [];
-
-  const onRefresh = React.useCallback(async () => {
-    setRefreshing(true);
-    try {
-      await refetch();
-      setExhausted(false);
-    } finally {
-      setRefreshing(false);
-    }
-  }, [refetch]);
-
-  const onEndReached = React.useCallback(async () => {
-    if (exhausted || loadingMore || loading || tasks.length < PAGE) return;
-    setLoadingMore(true);
-    try {
-      const result = await fetchMore({
-        variables: { pagination: { limit: PAGE, offset: tasks.length } },
-        updateQuery: (prev, { fetchMoreResult }) => {
-          const known = new Set(prev.tasks.map((t) => t.id));
-          return { ...prev, tasks: [...prev.tasks, ...fetchMoreResult.tasks.filter((t) => !known.has(t.id))] };
-        },
-      });
-      if (result.data.tasks.length < PAGE) setExhausted(true);
-    } finally {
-      setLoadingMore(false);
-    }
-  }, [exhausted, loadingMore, loading, tasks.length, fetchMore]);
+  const { loading, error } = query;
+  const paged = usePagedRows<ListTasksQuery['tasks'][number]>(query, 'tasks');
+  const tasks = paged.rows;
 
   return (
     <FlatList
       data={tasks}
       keyExtractor={(t) => t.id}
       renderItem={({ item }) => <TaskRow task={item} />}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
-      onEndReached={onEndReached}
+      refreshControl={<RefreshControl refreshing={paged.refreshing} onRefresh={() => void paged.onRefresh()} tintColor={colors.primary} />}
+      onEndReached={paged.onEndReached}
       onEndReachedThreshold={0.5}
       ListHeaderComponent={
         <ModuleHome moduleKey="tasks" className="pb-2">
@@ -95,12 +65,7 @@ function TaskList({ view }: { view: View_ }) {
       ListEmptyComponent={
         loading ? <TasksLoadingState message="Loading tasks…" /> : <TasksEmptyState title="No tasks" description={view.empty} />
       }
-      ListFooterComponent={
-        <>
-          {loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : null}
-          <DockSpacer />
-        </>
-      }
+      ListFooterComponent={<PagedFooter loadingMore={paged.loadingMore} moreFailed={paged.moreFailed} retry={paged.retry} />}
     />
   );
 }

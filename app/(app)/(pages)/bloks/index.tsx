@@ -1,9 +1,10 @@
-import { DockSpacer } from '@/components/navigation/DockSpacer';
+import { PagedFooter } from '@/components/ui/paged-footer';
+import { PAGE, usePagedRows } from '@/lib/usePagedRows';
 import { MaterializedBlokRow } from '@/components/blok/MaterializedBlokRow';
 import { RekuestUnavailable, TasksEmptyState, TasksLoadingState } from '@/components/tasks/states';
 import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
-import { Ordering, useListMaterializedBloksQuery } from '@/lib/rekuest/api/graphql';
+import { type ListMaterializedBloksQuery, Ordering, useListMaterializedBloksQuery } from '@/lib/rekuest/api/graphql';
 import { BLOK_VIEWS, type BlokView, blokView, blokViewContexts } from '@/lib/rekuest/blok/views';
 import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
@@ -11,18 +12,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Search, X } from 'lucide-react-native';
 import { useDockFilters } from '@/lib/dock';
 import * as React from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, TextInput, View } from 'react-native';
-
-const PAGE = 30;
+import { FlatList, Pressable, RefreshControl, TextInput, View } from 'react-native';
 
 function BlokList({ search, view }: { search: string; view: BlokView }) {
   const colors = useThemeColors();
-  const [refreshing, setRefreshing] = React.useState(false);
-  const [exhausted, setExhausted] = React.useState(false);
-  const [loadingMore, setLoadingMore] = React.useState(false);
 
   // With a search the server ranks; an ordering would replace that ranking.
-  const { data, loading, error, refetch, fetchMore } = useListMaterializedBloksQuery({
+  const query = useListMaterializedBloksQuery({
     variables: {
       filters: { search: search || undefined, contexts: blokViewContexts(view) },
       ordering: search ? undefined : [{ createdAt: Ordering.Desc }],
@@ -31,41 +27,9 @@ function BlokList({ search, view }: { search: string; view: BlokView }) {
     fetchPolicy: 'cache-and-network',
     notifyOnNetworkStatusChange: false,
   });
-  const bloks = data?.materializedBloks ?? [];
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    try {
-      await refetch();
-      setExhausted(false);
-    } catch {
-      // The error shows above the list.
-    } finally {
-      setRefreshing(false);
-    }
-  };
-
-  const onEndReached = async () => {
-    if (exhausted || loadingMore || loading || bloks.length < PAGE) return;
-    setLoadingMore(true);
-    try {
-      const result = await fetchMore({
-        variables: { pagination: { limit: PAGE, offset: bloks.length } },
-        updateQuery: (prev, { fetchMoreResult }) => {
-          const known = new Set(prev.materializedBloks.map((b) => b.id));
-          return {
-            ...prev,
-            materializedBloks: [...prev.materializedBloks, ...fetchMoreResult.materializedBloks.filter((b) => !known.has(b.id))],
-          };
-        },
-      });
-      if (result.data.materializedBloks.length < PAGE) setExhausted(true);
-    } catch {
-      setExhausted(true);
-    } finally {
-      setLoadingMore(false);
-    }
-  };
+  const { loading, error } = query;
+  const paged = usePagedRows<ListMaterializedBloksQuery['materializedBloks'][number]>(query, 'materializedBloks');
+  const bloks = paged.rows;
 
   if (loading && bloks.length === 0) return <TasksLoadingState message="Loading bloks…" />;
 
@@ -76,8 +40,8 @@ function BlokList({ search, view }: { search: string; view: BlokView }) {
       renderItem={({ item }) => <MaterializedBlokRow blok={item} />}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.primary} />}
-      onEndReached={() => void onEndReached()}
+      refreshControl={<RefreshControl refreshing={paged.refreshing} onRefresh={() => void paged.onRefresh()} tintColor={colors.primary} />}
+      onEndReached={paged.onEndReached}
       onEndReachedThreshold={0.5}
       ListHeaderComponent={error ? <Text className="px-4 py-2 text-sm text-destructive">Could not load bloks: {error.message}</Text> : undefined}
       ListEmptyComponent={
@@ -88,12 +52,7 @@ function BlokList({ search, view }: { search: string; view: BlokView }) {
           />
         )
       }
-      ListFooterComponent={
-        <>
-          {loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : null}
-          <DockSpacer />
-        </>
-      }
+      ListFooterComponent={<PagedFooter loadingMore={paged.loadingMore} moreFailed={paged.moreFailed} retry={paged.retry} />}
     />
   );
 }
