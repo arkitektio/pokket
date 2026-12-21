@@ -1,3 +1,11 @@
+## [3.37.2](https://github.com/arkitektio/pokket/compare/v3.37.1...v3.37.2) (2026-12-21)
+
+
+### Bug Fixes
+
+* going back from a dataset, the viewer goes in order and Home stays on its page ([c3c10da](https://github.com/arkitektio/pokket/commit/c3c10dad297229135ba2dd1938b311855eed8f8b))
+* **gpu:** going back from a 3D or image view no longer freezes the app ([931b394](https://github.com/arkitektio/pokket/commit/931b39473549ff017032b098d7666db3911baf13))
+
 ## [3.37.1](https://github.com/arkitektio/pokket/compare/v3.37.0...v3.37.1) (2026-12-21)
 
 
