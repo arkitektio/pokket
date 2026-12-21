@@ -1,3 +1,10 @@
+## [3.26.1](https://github.com/arkitektio/pokket/compare/v3.26.0...v3.26.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **mikro:** Show derived opens a page of its own ([eea66a5](https://github.com/arkitektio/pokket/commit/eea66a5f917491bf80e2c168783af9f95ea5460e))
+
 # [3.26.0](https://github.com/arkitektio/pokket/compare/v3.25.0...v3.26.0) (2026-12-21)
 
 
