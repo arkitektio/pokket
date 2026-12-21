@@ -1,3 +1,4 @@
+import { useDockInset } from '@/lib/dock';
 import { Text } from '@/components/ui/text';
 import { CALL_BAR_HEIGHT } from '@/components/calls/CallBar';
 import type { StructureInput } from '@/lib/alpaka/api/graphql';
@@ -7,7 +8,6 @@ import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Bot, Paperclip, Send, X } from 'lucide-react-native';
 import * as React from 'react';
 import { Keyboard, Platform, Pressable, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 /** Is the keyboard up? It covers the bottom inset and the call bar, so neither needs clearing then. */
 const useKeyboardUp = () => {
@@ -48,13 +48,13 @@ export function Composer({
   autoFocus?: boolean;
 }) {
   const colors = useThemeColors();
-  const insets = useSafeAreaInsets();
   const keyboardUp = useKeyboardUp();
+  const dockInset = useDockInset();
   const inCall = useCallState((state) => !!state.call);
   const [text, setText] = React.useState(initialText ?? '');
   const attached = attachments?.structures ?? [];
-  // At rest the composer clears the home indicator, and the call's bar when one floats there.
-  const rest = insets.bottom + 8 + (inCall ? CALL_BAR_HEIGHT + 8 : 0);
+  // At rest the composer clears the home indicator (and the dock, where it floats), and the call's bar when one floats there.
+  const rest = dockInset + 8 + (inCall ? CALL_BAR_HEIGHT + 8 : 0);
   const ready = text.trim().length > 0 && !disabled;
 
   const send = () => {

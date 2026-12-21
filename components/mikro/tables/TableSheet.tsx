@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { ActionSheet, type ActionSheetOption } from '@/components/navigation/ActionSheet';
 import { Text } from '@/components/ui/text';
 import { ColumnRole, type BlokTableColumnFragment, type BlokTableFragment } from '@/lib/mikro/api/graphql';
@@ -334,6 +335,7 @@ export function TableSheet({ table, reader }: { table: BlokTableFragment; reader
                   </View>
                 ) : undefined
               }
+              ListFooterComponent={<DockSpacer />}
             />
           </View>
         </Animated.ScrollView>

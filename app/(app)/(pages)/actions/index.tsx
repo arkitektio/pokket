@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { ActionRow } from '@/components/actions/ActionRow';
 import { RekuestUnavailable, TasksEmptyState, TasksLoadingState } from '@/components/tasks/states';
 import { Text } from '@/components/ui/text';
@@ -76,7 +77,12 @@ function ActionList({ search }: { search: string }) {
           />
         )
       }
-      ListFooterComponent={loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : undefined}
+      ListFooterComponent={
+        <>
+          {loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : null}
+          <DockSpacer />
+        </>
+      }
     />
   );
 }

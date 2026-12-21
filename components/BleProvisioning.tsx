@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { useAlertDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { WifiProfile, useWifiProfiles } from '@/hooks/useWifiProfiles';
@@ -595,6 +596,7 @@ export function BleProvisioning() {
                 {step === ProvisioningStep.CREDENTIALS && renderCredentialsStep()}
                 {step === ProvisioningStep.PROVISIONING && renderProvisioningStep()}
                 {step === ProvisioningStep.COMPLETE && renderCompleteStep()}
+                <DockSpacer />
             </ScrollView>
         </View>
     );

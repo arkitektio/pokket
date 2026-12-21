@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { AccountStrip } from '@/components/bank/AccountStrip';
 import { BankEmptyState, BankLoadingState, BankUnavailable } from '@/components/bank/states';
 import { TransactionRow } from '@/components/bank/TransactionRow';
@@ -168,7 +169,12 @@ function BankContent() {
           <BankEmptyState title={view.empty.title} description={view.empty.description} />
         )
       }
-      ListFooterComponent={loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : undefined}
+      ListFooterComponent={
+        <>
+          {loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : null}
+          <DockSpacer />
+        </>
+      }
     />
   );
 }

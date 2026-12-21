@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { useQuery as useMikroQuery } from '@/lib/mikro/funcs';
@@ -96,6 +97,7 @@ function Body<TData, TItem>({
   return (
     <ScrollView className="flex-1 bg-background" contentContainerStyle={{ paddingBottom: 40 }} refreshControl={refreshControl}>
       {children(item)}
+      <DockSpacer />
     </ScrollView>
   );
 }
@@ -136,6 +138,7 @@ function HeroScroll({
         refreshControl={React.cloneElement(refreshControl, { progressViewOffset: height })}
       >
         {children}
+        <DockSpacer />
       </Animated.ScrollView>
       <Animated.View
         style={shift}

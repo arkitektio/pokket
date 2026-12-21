@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { TaskRow } from '@/components/tasks/TaskRow';
 import { RekuestUnavailable, TasksEmptyState, TasksLoadingState } from '@/components/tasks/states';
 import { ModuleHome } from '@/components/navigation/ModuleHome';
@@ -117,7 +118,12 @@ function TaskList({ view, chips }: { view: View_; chips: React.ReactNode }) {
       ListEmptyComponent={
         loading ? <TasksLoadingState message="Loading tasks…" /> : <TasksEmptyState title="No tasks" description={view.empty} />
       }
-      ListFooterComponent={loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : undefined}
+      ListFooterComponent={
+        <>
+          {loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : null}
+          <DockSpacer />
+        </>
+      }
     />
   );
 }

@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { HomeEmpty, HomeError, HomeLoading, HomeSection, ModuleHome } from '@/components/navigation/ModuleHome';
 import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
@@ -112,6 +113,7 @@ function StreamsContent() {
       <ModuleHome moduleKey="streams">
         <Offered streams={streams} />
       </ModuleHome>
+      <DockSpacer />
     </ScrollView>
   );
 }
@@ -123,6 +125,7 @@ export default function StreamsScreen() {
       <ModuleHome moduleKey="streams">
         <HomeEmpty title={title}>{line}</HomeEmpty>
       </ModuleHome>
+      <DockSpacer />
     </ScrollView>
   );
   return (

@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { useAlertDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { IconSymbol } from '@/components/ui/IconSymbol';
@@ -43,6 +44,7 @@ export default function WifiIndexScreen() {
                     </View>
                 ) : (
                     <FlatList
+                        ListFooterComponent={<DockSpacer />}
                         data={profiles}
                         keyExtractor={(item, index) => index.toString()}
                         ItemSeparatorComponent={() => <View className="h-2" />}

@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { useAlertDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useWifiProfiles } from '@/hooks/useWifiProfiles';
@@ -81,6 +82,7 @@ export default function StandardWifiScreen() {
                         <Text className="text-primary-foreground font-medium">Save Configuration</Text>
                     </Button>
                 </View>
+                <DockSpacer />
             </ScrollView>
         </View>
     );

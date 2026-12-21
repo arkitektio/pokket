@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { ActionLogo } from '@/components/actions/ActionLogo';
 import { AssignForm } from '@/components/actions/AssignForm';
 import { RekuestUnavailable, TasksLoadingState } from '@/components/tasks/states';
@@ -58,6 +59,7 @@ function ActionContent({ id }: { id: string }) {
             />
           </CardContent>
         </Card>
+        <DockSpacer />
       </ScrollView>
     </KeyboardAvoidingView>
   );

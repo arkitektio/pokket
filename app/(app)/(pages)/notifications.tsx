@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Text } from '@/components/ui/text';
 import { ScrollView, View } from 'react-native';
@@ -19,6 +20,7 @@ export default function NotificationsScreen() {
             When you receive notifications from your devices or team, they&apos;ll appear here.
           </Text>
         </View>
+        <DockSpacer />
       </ScrollView>
     </View>
   );

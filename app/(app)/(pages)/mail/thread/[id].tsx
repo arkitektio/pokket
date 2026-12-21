@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { MessageCard } from '@/components/mail/MessageCard';
 import { KuvertUnavailable, MailLoadingState } from '@/components/mail/states';
 import { Text } from '@/components/ui/text';
@@ -112,6 +113,7 @@ function ThreadContent({ id }: { id: string }) {
             />
           ))}
         </View>
+        <DockSpacer />
       </ScrollView>
     </>
   );

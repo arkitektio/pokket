@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { LokScreen, Pill, relative } from '@/components/lok/parts';
 import { Fact, FactsCard, Section } from '@/components/mikro/Facts';
 import { MikroRow } from '@/components/mikro/MikroRow';
@@ -81,6 +82,7 @@ function Mandate({ id }: { id: string }) {
         items={mandate.clients}
         render={(client) => <MikroRow key={client.id} href={`/team/clients/${client.id}`} icon={Plug} title={client.name} detail={client.node?.name ?? client.clientId} />}
       />
+      <DockSpacer />
     </ScrollView>
   );
 }

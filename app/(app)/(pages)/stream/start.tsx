@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { IconSymbol } from '@/components/ui/IconSymbol';
@@ -352,6 +353,7 @@ function StartStreamContent() {
           description="Choose a title and start to publish your camera."
         />
       ) : null}
+      <DockSpacer />
     </ScrollView>
   );
 }

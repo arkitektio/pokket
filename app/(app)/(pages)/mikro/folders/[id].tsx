@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { Fact, FactsCard, Heading, Section } from '@/components/mikro/Facts';
 import { MikroRow } from '@/components/mikro/MikroRow';
 import { describeArrayDataset, describeFile, describeFolder, describeTableDataset } from '@/components/mikro/rows';
@@ -94,6 +95,7 @@ function Contents({ id }: { id: string }) {
       {children.length >= LIMIT ? (
         <Text className="px-4 pt-3 text-center text-xs text-muted-foreground">Showing the first {LIMIT}. Search to find the rest.</Text>
       ) : null}
+      <DockSpacer />
     </ScrollView>
   );
 }

@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { ActionSheet } from '@/components/navigation/ActionSheet';
 import { MikroLoadingState } from '@/components/mikro/states';
 import { Text } from '@/components/ui/text';
@@ -372,6 +373,7 @@ export function TeamHome() {
 
         <Heading title="People" />
         <People organization={organization} me={me} />
+        <DockSpacer />
       </ScrollView>
       {admin ? <InviteSheet organization={organization} visible={inviting} onClose={() => setInviting(false)} /> : null}
     </>

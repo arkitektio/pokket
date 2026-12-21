@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { AgentCardRow, inPairs } from '@/components/agents/AgentCard';
 import { RekuestUnavailable, TasksEmptyState, TasksLoadingState } from '@/components/tasks/states';
 import { Text } from '@/components/ui/text';
@@ -54,6 +55,7 @@ function AgentList({ search, online }: { search: string; online: boolean }) {
 
   return (
     <SectionList
+      ListFooterComponent={<DockSpacer />}
       sections={sections}
       keyExtractor={(pair) => pair.map((agent) => agent.id).join('|')}
       renderItem={({ item }) => <AgentCardRow agents={item} />}

@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { NamePlaceDialog } from '@/components/timeline/NamePlaceDialog';
 import { TimelineMap } from '@/components/timeline/TimelineMap';
 import { Card, CardContent } from '@/components/ui/card';
@@ -166,6 +167,7 @@ export default function TimelineScreen() {
           if (visit) void createPlace(name, visit, Math.max(settings.placeRadiusM, visit.radius)).then(() => reload());
         }}
       />
+      <DockSpacer />
     </ScrollView>
   );
 }

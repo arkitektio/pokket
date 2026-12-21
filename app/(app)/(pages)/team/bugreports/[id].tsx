@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { FormSheet, LokScreen, Pill, relative } from '@/components/lok/parts';
 import { Fact, FactsCard, SectionTitle } from '@/components/mikro/Facts';
 import { MikroMissing } from '@/components/mikro/states';
@@ -151,6 +152,7 @@ function Report({ id }: { id: string }) {
           </FactsCard>
         ) : null}
         <Words title="Diagnostics" text={diagnostics} mono />
+        <DockSpacer />
       </ScrollView>
       <FormSheet
         visible={resolving}

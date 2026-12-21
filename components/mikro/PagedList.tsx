@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { Text } from '@/components/ui/text';
 import { useQuery as useMikroQuery } from '@/lib/mikro/funcs';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
@@ -133,7 +134,12 @@ export function PagedList<T extends { id: string }>({ document, field, filters, 
         error ? <Text className="px-4 py-2 text-sm text-destructive">Could not load {what}: {error.message}</Text> : undefined
       }
       ListEmptyComponent={error ? undefined : <MikroEmptyState title={empty.title} description={empty.description} />}
-      ListFooterComponent={loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : undefined}
+      ListFooterComponent={
+        <>
+          {loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : null}
+          <DockSpacer />
+        </>
+      }
     />
   );
 }

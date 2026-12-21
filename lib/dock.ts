@@ -2,6 +2,7 @@ import { useIsFocused, usePathname } from "expo-router";
 import type { LucideIcon } from "lucide-react-native";
 import * as React from "react";
 import { Keyboard, Platform } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { create } from "zustand";
 import { switchPlace } from "./navigation";
 
@@ -9,6 +10,9 @@ import { switchPlace } from "./navigation";
 export const DOCK_HEIGHT = 60;
 /** Space around it: above (from the page) and below (to the safe area). */
 export const DOCK_MARGIN = 8;
+
+/** What the floating dock covers at the bottom of a page, without the safe area. */
+export const DOCK_SPACE = DOCK_HEIGHT + DOCK_MARGIN * 2;
 
 /** Where the dock is on screen, in window coordinates. */
 export type DockRect = { x: number; y: number; width: number; height: number };
@@ -118,4 +122,15 @@ export const useDockAction = (action: DockAction | null) => {
     useDockStore.setState({ action: { owner, label, icon, busy, disabled, run: () => latest.current?.() } });
     return clear;
   }, [owner, focused, label, icon, busy, disabled]);
+};
+
+/**
+ * The dock floats over the page (as in a photo app: the page scrolls on under
+ * it), so a scrolling page ends this far above the screen's bottom for its
+ * last row to come clear of it. Pages without the dock get the safe area.
+ */
+export const useDockInset = () => {
+  const pathname = usePathname();
+  const { bottom } = useSafeAreaInsets();
+  return bottom + (dockShownOn(pathname) ? DOCK_SPACE : 0);
 };

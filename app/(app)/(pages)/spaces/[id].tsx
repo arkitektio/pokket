@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { SpaceScene } from '@/components/rekuest/space/SpaceScene';
 import { SpaceThings } from '@/components/rekuest/space/SpaceThings';
 import { TravelBar } from '@/components/rekuest/travel/TravelBar';
@@ -89,7 +90,12 @@ function SpaceContent({ id, taskId }: { id: string; taskId: string | null }) {
           />
         </BlokTravelProvider>
       </CanvasVisibleContext.Provider>
-      {travel.open ? <TravelBar travel={travel} names={agentNames} /> : null}
+      {travel.open ? (
+        <>
+          <TravelBar travel={travel} names={agentNames} />
+          <DockSpacer />
+        </>
+      ) : null}
     </View>
   );
 }

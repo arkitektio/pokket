@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { FormSheet, LokScreen, Pill, relative } from '@/components/lok/parts';
 import { Fact, FactsCard, SectionTitle } from '@/components/mikro/Facts';
 import { MikroMissing } from '@/components/mikro/states';
@@ -162,6 +163,7 @@ function Collaboration({ id }: { id: string }) {
         {links.map((link) => (
           <LinkRow key={link.id} link={link} />
         ))}
+        <DockSpacer />
       </ScrollView>
       <FormSheet
         visible={sharing}

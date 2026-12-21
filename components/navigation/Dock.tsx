@@ -1,6 +1,7 @@
 import { Text } from '@/components/ui/text';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { DOCK_HEIGHT, DOCK_MARGIN, goToModule, useDockShown, useDockStore } from '@/lib/dock';
+import { useAvailableModules } from '@/lib/modules/useAvailableModules';
 import { MODULE_CATALOG, moduleByKey, moduleForPath } from '@/lib/modules/catalog';
 import { NamedIcon } from '@/lib/modules/registry';
 import { showPage } from '@/lib/navigation';
@@ -13,12 +14,24 @@ import { App } from '@/lib/app/App';
 import { profileTitle } from '@/lib/arkitekt/fakts/profileStorageSchema';
 import * as React from 'react';
 import { ActivityIndicator, BackHandler, Pressable, View, type ViewInstance } from 'react-native';
-import Animated, { FadeIn, FadeOut, ReduceMotion, SlideInDown, SlideOutDown } from 'react-native-reanimated';
+import Animated, {
+  Extrapolation,
+  FadeIn,
+  interpolate,
+  ReduceMotion,
+  runOnJS,
+  SlideInDown,
+  SlideOutDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  type WithSpringConfig,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DockActions, DockTray, useDockEntries, useHasPageActions } from '@/components/actions/PageActions';
-import { layoutSpring } from '@/lib/motion';
+import { DockActions, DockTray, TrayToggle, type DockLink, useDockEntries, useHasPageActions } from '@/components/actions/PageActions';
+import { selectHaptic } from '@/lib/motion';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { MoreButton } from './MoreButton';
 
 /** The place on show: the page's module, or on Home the module swiped to. */
 function usePlace() {
@@ -69,17 +82,43 @@ const goBack = () => {
   else goToModule(null);
 };
 
+/** The tray's spring: settles quickly, keeps a swipe's speed, barely overshoots. */
+const TRAY_SPRING: WithSpringConfig = { damping: 26, stiffness: 300, mass: 0.8, reduceMotion: ReduceMotion.System };
+/** How fast a flick must be to decide the tray on its own (points a second). */
+const FLICK = 500;
+const fade = (ms: number) => FadeIn.duration(ms).reduceMotion(ReduceMotion.System);
+
+/** The other pages of the place on show, for the tray: what you would otherwise go back to Home for. */
+function usePlaceLinks(pathname: string): DockLink[] {
+  const modules = useAvailableModules();
+  const shownKey = useDockStore((state) => state.shownKey);
+  return React.useMemo(() => {
+    const key = pathname === '/' ? shownKey : moduleForPath(pathname, MODULE_CATALOG)?.key;
+    const module = key ? modules.find((candidate) => candidate.key === key) : undefined;
+    if (!module) return [];
+    return module.navLinks
+      .filter((link) => !link.home && link.route !== pathname)
+      .map((link) => ({ key: link.route, label: link.label, icon: link.icon ?? module.icon, route: link.route }));
+  }, [modules, pathname, shownKey]);
+}
+
 /**
- * The bottom of every page, direction B of the redesign: Back at the left,
- * search in the middle, and at the right what the page on show is for (its
- * `useDockAction`: Assign on an action, a module's own on its page of Home),
- * else its "…". Home's first page, the last stop, has notifications where
- * Back would be, and your account at the right.
- * A page with things to do (a detail page) has, after Back, a small search
- * and then its actions in a word each instead (`DockActions`).
- * Search names the place you are in and lists the places when nothing is
- * typed; it grows out of the dock (`app/search.tsx`), so the dock tells it
- * where it stands. Hold it to go straight to the places.
+ * The bottom of every page, direction B of the redesign, floating over the
+ * page as in a photo app (pages end with `DockSpacer` to scroll clear of it).
+ * It is part of the app's frame, so it stays while pages change under it and
+ * only its contents move: Back at the left, search in the middle, and at the
+ * right what the page on show is for (its `useDockAction`), else the round
+ * button of the tray. Home's first page has notifications where Back would be,
+ * and your account at the right. A page with things to do (a detail page) has
+ * its actions in a word each instead of the wide search.
+ *
+ * A swipe up on the dock, on any page, opens the tray above the row: search
+ * (hold it for the places), what the row has no room for, and the other pages
+ * of the place. The tray follows the finger: one value (`progress`, 0 shut to
+ * 1 open) drives its height, the shade behind it and the turn of the chevron,
+ * and a spring takes it the rest of the way, carrying the swipe's speed.
+ * Search grows out of the dock (`app/search.tsx`), so the dock tells it where
+ * it stands.
  */
 export function Dock() {
   const colors = useThemeColors();
@@ -95,17 +134,25 @@ export function Dock() {
   const home = pathname === '/' && shownKey === null;
   // A page with things to do (a detail page) lays them out instead of the wide search.
   const actionsHere = useHasPageActions(pathname);
-  // A swipe up on the dock (or its round button) opens the tray: search, and what the row has no room for.
-  const trayHere = shown && actionsHere;
   // Kept for the page it was opened on: going elsewhere closes it.
   const [openOn, setOpenOn] = React.useState<string | null>(null);
-  const open = trayHere && openOn === pathname;
+  const open = shown && openOn === pathname;
   const setOpen = React.useCallback(
     (next: boolean | ((was: boolean) => boolean)) =>
       setOpenOn((was) => ((typeof next === 'function' ? next(was === pathname) : next) ? pathname : null)),
     [pathname],
   );
-  const { row, tray, mounts } = useDockEntries(pathname, action, trayHere);
+  // Elsewhere the row has search and the page's one action; the tray takes everything else.
+  const { row, tray, mounts } = useDockEntries(pathname, actionsHere ? action : null, shown, actionsHere);
+  const links = usePlaceLinks(pathname);
+
+  const progress = useSharedValue(0);
+  const trayHeight = useSharedValue(0);
+  const start = useSharedValue(0);
+  React.useEffect(() => {
+    progress.set(withSpring(open ? 1 : 0, TRAY_SPRING));
+  }, [open, progress]);
+
   React.useEffect(() => {
     if (!open) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -115,19 +162,45 @@ export function Dock() {
     return () => sub.remove();
   }, [open, setOpen]);
 
+  const settle = React.useCallback(
+    (next: boolean) => {
+      selectHaptic();
+      setOpen(next);
+    },
+    [setOpen],
+  );
+
+  // Runs on the UI thread: the tray is where the finger is, frame by frame.
   const swipe = React.useMemo(
     () =>
       Gesture.Pan()
-        .runOnJS(true)
-        .enabled(trayHere)
-        .activeOffsetY([-12, 12])
+        .enabled(shown)
+        .activeOffsetY([-10, 10])
         .failOffsetX([-24, 24])
-        .onEnd(({ translationY, velocityY }) => {
-          if (translationY < -24 || velocityY < -400) setOpen(true);
-          else if (translationY > 24 || velocityY > 400) setOpen(false);
+        .onBegin(() => {
+          start.set(progress.get());
+        })
+        .onUpdate(({ translationY }) => {
+          const travel = Math.max(trayHeight.get(), 120);
+          progress.set(Math.min(1, Math.max(0, start.get() - translationY / travel)));
+        })
+        .onEnd(({ velocityY }) => {
+          const now = progress.get();
+          const next = velocityY < -FLICK ? true : velocityY > FLICK ? false : now > 0.5;
+          progress.set(withSpring(next ? 1 : 0, { ...TRAY_SPRING, velocity: -velocityY / Math.max(trayHeight.get(), 120) }));
+          runOnJS(settle)(next);
         }),
-    [trayHere, setOpen],
+    [shown, progress, start, trayHeight, settle],
   );
+
+  const trayStyle = useAnimatedStyle(() => ({
+    height: progress.get() * trayHeight.get(),
+    opacity: interpolate(progress.get(), [0, 0.5], [0, 1], Extrapolation.CLAMP),
+  }));
+  const trayInner = useAnimatedStyle(() => ({
+    transform: [{ translateY: interpolate(progress.get(), [0, 1], [16, 0], Extrapolation.CLAMP) }],
+  }));
+  const shade = useAnimatedStyle(() => ({ opacity: progress.get() }));
 
   const measure = React.useCallback(() => {
     ref.current?.measureInWindow((x, y, width, height) => {
@@ -145,100 +218,91 @@ export function Dock() {
     measure();
     router.push('/search?places=1');
   };
-
-  const bell = (
-    <Pressable
-      onPress={() => showPage('/notifications')}
-      accessibilityRole="button"
-      accessibilityLabel="Notifications"
-      className="h-12 w-12 items-center justify-center rounded-full active:bg-muted"
-    >
-      <Bell size={20} color={colors.foreground} />
-    </Pressable>
-  );
+  const toggle = () => setOpen((was) => !was);
 
   const bottom = insets.bottom + DOCK_MARGIN;
+  // What stands after Back; each kind of row fades in as a whole when the page changes it.
+  const mode = actionsHere ? 'actions' : home ? 'home' : action ? `action:${action.owner}` : 'search';
   return (
     <>
       {mounts}
-      {open ? (
-        <Animated.View
-          entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)}
-          exiting={FadeOut.duration(140).reduceMotion(ReduceMotion.System)}
-          className="absolute inset-0 bg-black/40"
-        >
-          <Pressable className="flex-1" onPress={() => setOpen(false)} accessibilityLabel="Close" />
-        </Animated.View>
-      ) : null}
-      {/* The dock's place under the page; the dock itself floats over it, to grow upwards without moving the page. */}
-      <View style={{ height: DOCK_HEIGHT + DOCK_MARGIN + bottom }} />
+      <Animated.View pointerEvents={open ? 'auto' : 'none'} style={shade} className="absolute inset-0 bg-black/40">
+        <Pressable className="flex-1" onPress={() => setOpen(false)} accessibilityLabel="Close" />
+      </Animated.View>
       <Animated.View
+        pointerEvents="box-none"
         entering={SlideInDown.springify().damping(22).stiffness(260).reduceMotion(ReduceMotion.System)}
         exiting={SlideOutDown.duration(160).reduceMotion(ReduceMotion.System)}
-        style={{ paddingBottom: bottom, paddingTop: DOCK_MARGIN }}
-        className="absolute bottom-0 left-0 right-0 bg-background px-3"
+        style={{ paddingBottom: bottom }}
+        className="absolute bottom-0 left-0 right-0 px-3"
       >
         <GestureDetector gesture={swipe}>
-          <Animated.View
-            layout={layoutSpring}
-            style={{ elevation: 8 }}
-            className="rounded-[30px] border border-border bg-card p-1.5 shadow-lg shadow-black/60"
-          >
-            {open ? (
-              <DockTray entries={tray} onSearch={search} onPlaces={places} onClose={() => setOpen(false)} />
-            ) : null}
+          <View style={{ elevation: 10 }} className="rounded-[30px] border border-border bg-card p-1.5 shadow-xl shadow-black/60">
+            {/* Laid out whole, revealed from the bottom up as the dock opens. */}
+            <Animated.View style={trayStyle} className="overflow-hidden">
+              <Animated.View
+                style={trayInner}
+                className="absolute bottom-0 left-0 right-0"
+                onLayout={(event) => {
+                  const height = event.nativeEvent.layout.height;
+                  trayHeight.set(trayHeight.get() === 0 ? height : withTiming(height, { duration: 200 }));
+                }}
+              >
+                <DockTray entries={tray} links={links} onSearch={search} onPlaces={places} onClose={() => setOpen(false)} />
+              </Animated.View>
+            </Animated.View>
             <View ref={ref} onLayout={measure} style={{ height: DOCK_HEIGHT - 14 }} className="flex-row items-center gap-1.5">
-              {home ? (
-                bell
-              ) : (
-                <PressableScale
-                  haptic
-                  onPress={goBack}
-                  accessibilityRole="button"
-                  accessibilityLabel="Back"
-                  className="h-12 w-12 items-center justify-center rounded-full"
-                >
-                  <ChevronLeft size={24} color={colors.foreground} />
-                </PressableScale>
-              )}
-
-              {actionsHere ? (
-                <DockActions row={row} more={tray.length > 0} open={open} onToggle={() => setOpen((was) => !was)} />
-              ) : (
-                <>
+              <Animated.View key={home ? 'bell' : 'back'} entering={fade(160)}>
+                {home ? (
+                  <Pressable
+                    onPress={() => showPage('/notifications')}
+                    accessibilityRole="button"
+                    accessibilityLabel="Notifications"
+                    className="h-12 w-12 items-center justify-center rounded-full active:bg-muted"
+                  >
+                    <Bell size={20} color={colors.foreground} />
+                  </Pressable>
+                ) : (
                   <PressableScale
                     haptic
-                    scaleTo={0.97}
-                    onPress={search}
-                    onLongPress={places}
-                    accessibilityRole="search"
-                    accessibilityLabel={`Search. In ${place.label}; hold to go somewhere else`}
-                    className="h-12 min-w-0 flex-1 flex-row items-center gap-2 overflow-hidden rounded-full border border-primary/35 bg-primary/10 px-4"
+                    onPress={goBack}
+                    accessibilityRole="button"
+                    accessibilityLabel="Back"
+                    className="h-12 w-12 items-center justify-center rounded-full"
                   >
-                    <Search size={18} color={colors.foreground} />
-                    <Text numberOfLines={1} className="text-[15px] text-muted-foreground">
-                      Search
-                    </Text>
-                    <View className="flex-1" />
-                    <Animated.View
-                      key={place.label}
-                      entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)}
-                      exiting={FadeOut.duration(120).reduceMotion(ReduceMotion.System)}
-                      className="min-w-0 shrink flex-row items-center gap-1.5"
-                    >
-                      <NamedIcon name={place.icon} size={14} color={colors.primary} />
-                      <Text numberOfLines={1} className="shrink text-xs font-semibold text-foreground">
-                        {place.label}
-                      </Text>
-                    </Animated.View>
+                    <ChevronLeft size={24} color={colors.foreground} />
                   </PressableScale>
+                )}
+              </Animated.View>
 
-                  {action ? (
-                    <Animated.View
-                      key={action.owner + action.label}
-                      entering={FadeIn.duration(140).reduceMotion(ReduceMotion.System)}
-                      exiting={FadeOut.duration(100).reduceMotion(ReduceMotion.System)}
+              <Animated.View key={mode} entering={fade(200)} className="min-w-0 flex-1 flex-row items-center gap-1.5">
+                {actionsHere ? (
+                  <DockActions row={row} progress={progress} onToggle={toggle} />
+                ) : (
+                  <>
+                    <PressableScale
+                      haptic
+                      scaleTo={0.97}
+                      onPress={search}
+                      onLongPress={places}
+                      accessibilityRole="search"
+                      accessibilityLabel={`Search. In ${place.label}; hold to go somewhere else`}
+                      className="h-12 min-w-0 flex-1 flex-row items-center gap-2 overflow-hidden rounded-full border border-primary/35 bg-primary/10 px-4"
                     >
+                      <Search size={18} color={colors.foreground} />
+                      <Text numberOfLines={1} className="text-[15px] text-muted-foreground">
+                        Search
+                      </Text>
+                      <View className="flex-1" />
+                      <Animated.View key={place.label} entering={fade(180)} className="min-w-0 shrink flex-row items-center gap-1.5">
+                        <NamedIcon name={place.icon} size={14} color={colors.primary} />
+                        <Text numberOfLines={1} className="shrink text-xs font-semibold text-foreground">
+                          {place.label}
+                        </Text>
+                      </Animated.View>
+                    </PressableScale>
+
+                    {action ? (
                       <PressableScale
                         haptic
                         scaleTo={0.97}
@@ -258,15 +322,17 @@ export function Dock() {
                           {action.label}
                         </Text>
                       </PressableScale>
-                    </Animated.View>
-                  ) : (
-                    // Home's first page: who you are, and the other organizations. Elsewhere the page's "…".
-                    home ? <AccountButton /> : <MoreButton variant="dock" empty={<View className="w-12" />} />
-                  )}
-                </>
-              )}
+                    ) : home ? (
+                      // Home's first page: who you are, and the other organizations.
+                      <AccountButton />
+                    ) : (
+                      <TrayToggle progress={progress} onToggle={toggle} />
+                    )}
+                  </>
+                )}
+              </Animated.View>
             </View>
-          </Animated.View>
+          </View>
         </GestureDetector>
       </Animated.View>
     </>

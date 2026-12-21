@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { MikroRow, MikroTile } from '@/components/mikro/MikroRow';
 import { describeArrayDataset, describeFile, describeFolder, describeLens } from '@/components/mikro/rows';
 import { MikroScreen } from '@/components/mikro/states';
@@ -113,6 +114,7 @@ function HomeContent() {
       <ModuleHome moduleKey="mikro">
         <Recent query={query} />
       </ModuleHome>
+      <DockSpacer />
     </ScrollView>
   );
 }

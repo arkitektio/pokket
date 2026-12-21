@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { ServiceInfo } from '@/components/navigation/ModuleGrid';
 import { HomeSection, ModuleHome, PageTile } from '@/components/navigation/ModuleHome';
 import { TimelineBackup } from '@/components/timeline/TimelineBackup';
@@ -52,6 +53,7 @@ export default function LokateScreen() {
           </View>
         </HomeSection>
       </ModuleHome>
+      <DockSpacer />
     </ScrollView>
   );
 }

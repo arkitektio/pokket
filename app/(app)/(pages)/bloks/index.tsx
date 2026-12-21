@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { MaterializedBlokRow } from '@/components/blok/MaterializedBlokRow';
 import { RekuestUnavailable, TasksEmptyState, TasksLoadingState } from '@/components/tasks/states';
 import { Text } from '@/components/ui/text';
@@ -109,7 +110,12 @@ function BlokList({ search, view }: { search: string; view: BlokView }) {
           />
         )
       }
-      ListFooterComponent={loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : undefined}
+      ListFooterComponent={
+        <>
+          {loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : null}
+          <DockSpacer />
+        </>
+      }
     />
   );
 }

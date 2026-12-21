@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { BlokSceneFillProvider } from '@/components/blok/catalog/scene/host';
 import MaterializedBlokRenderer from '@/components/blok/MaterializedBlokRenderer';
 import { TravelBar } from '@/components/rekuest/travel/TravelBar';
@@ -95,7 +96,12 @@ function BlokContent({ id }: { id: string }) {
             </View>
           </BlokSceneFillProvider>
         </CanvasVisibleContext.Provider>
-        {travel.open ? <TravelBar travel={travel} names={agentNames} /> : null}
+        {travel.open ? (
+          <>
+            <TravelBar travel={travel} names={agentNames} />
+            <DockSpacer />
+          </>
+        ) : null}
       </View>
     );
   }
@@ -129,9 +135,15 @@ function BlokContent({ id }: { id: string }) {
           {warning ? <View className="mb-4">{warning}</View> : null}
 
           <MaterializedBlokRenderer key={materialized.id} materializedBlok={materialized} />
+          {travel.open ? null : <DockSpacer />}
         </ScrollView>
       </BlokTravelProvider>
-      {travel.open ? <TravelBar travel={travel} names={agentNames} /> : null}
+      {travel.open ? (
+        <>
+          <TravelBar travel={travel} names={agentNames} />
+          <DockSpacer />
+        </>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }

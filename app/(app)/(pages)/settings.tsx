@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { BrandColor } from '@/components/settings/BrandColor';
 import { ReorderModules } from '@/components/modules/ReorderModules';
 import { ModuleHome } from '@/components/navigation/ModuleHome';
@@ -299,6 +300,7 @@ export default function SettingsScreen() {
           </Card>
         </View>
       </View>
+      <DockSpacer />
     </ScrollView>
   );
 }

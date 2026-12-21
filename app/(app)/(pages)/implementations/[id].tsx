@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { ActionLogo } from '@/components/actions/ActionLogo';
 import { AssignForm } from '@/components/actions/AssignForm';
 import { RecentTasks } from '@/components/tasks/RecentTasks';
@@ -77,6 +78,7 @@ function ImplementationContent({ id }: { id: string }) {
         </Card>
 
         <RecentTasks filter={{ implementation: implementation.id }} />
+        <DockSpacer />
       </ScrollView>
     </KeyboardAvoidingView>
   );

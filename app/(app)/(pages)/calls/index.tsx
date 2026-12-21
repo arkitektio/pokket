@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { CallRow } from '@/components/calls/CallRow';
 import { InviteRow } from '@/components/calls/InviteRow';
 import { CallsLoadingState, CallsUnavailable } from '@/components/calls/states';
@@ -45,6 +46,7 @@ function CallsContent() {
 
   return (
     <FlatList
+      ListFooterComponent={<DockSpacer />}
       data={calls ?? []}
       keyExtractor={(call) => call.id}
       renderItem={({ item }) => <CallRow call={item} />}

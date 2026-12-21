@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { RekuestUnavailable, TasksEmptyState, TasksLoadingState } from '@/components/tasks/states';
 import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
@@ -23,6 +24,7 @@ function SpaceList() {
 
   return (
     <FlatList
+      ListFooterComponent={<DockSpacer />}
       data={spaces}
       keyExtractor={(space) => space.id}
       renderItem={({ item }) => (

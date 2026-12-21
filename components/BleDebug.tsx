@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { Button } from '@/components/ui/button';
 import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Text } from '@/components/ui/text';
@@ -333,6 +334,7 @@ export function BleDebug() {
 
                 {!selectedDevice && renderScanningView()}
                 {selectedDevice && renderDeviceDetails()}
+                <DockSpacer />
             </ScrollView>
         </View>
     );

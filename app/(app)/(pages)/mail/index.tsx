@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { LinkMailboxSheet } from '@/components/mail/LinkMailboxSheet';
 import { ThreadRow } from '@/components/mail/ThreadRow';
 import { KuvertUnavailable, MailEmptyState, MailLoadingState } from '@/components/mail/states';
@@ -148,7 +149,12 @@ function ThreadList({ mailbox, chips }: { mailbox: SmartMailbox; chips: React.Re
           <MailEmptyState title={mailbox.empty.title} description={mailbox.empty.description} />
         )
       }
-      ListFooterComponent={loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : undefined}
+      ListFooterComponent={
+        <>
+          {loadingMore ? <ActivityIndicator className="py-4" color={colors.primary} /> : null}
+          <DockSpacer />
+        </>
+      }
     />
   );
 }

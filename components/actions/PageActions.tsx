@@ -11,10 +11,19 @@ import { useRunOn } from '@/lib/rekuest/assign/useRunOn';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { useMoreItems } from '@/components/navigation/MoreButton';
 import type { LucideIcon } from 'lucide-react-native';
-import { ChevronDown, Ellipsis, Link2, MessageCircle, Phone, Play, Search, Zap } from 'lucide-react-native';
+import { ChevronUp, Ellipsis, Link2, MessageCircle, Phone, Play, Search, Zap } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import Animated, { FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
+import { NamedIcon } from '@/lib/modules/registry';
+import Animated, {
+  Extrapolation,
+  FadeIn,
+  interpolate,
+  LinearTransition,
+  ReduceMotion,
+  useAnimatedStyle,
+  type SharedValue,
+} from 'react-native-reanimated';
 
 /** How many of the actions that take the object the tray lists; search finds the rest. */
 const REMOTE_SHOWN = 6;
@@ -65,10 +74,11 @@ const MORE_ICONS: Record<string, LucideIcon> = { run: Play, call: Phone, talk: M
  * Everything the dock can do on a page with things to do, in order: the
  * page's main action (in the brand), its others, the first actions that take
  * its object, then its "…" (run any action on it, call, chat, share). The
- * first `ROW_SHOWN` stand in the row, the rest in the tray. `mounts` must be
+ * first `ROW_SHOWN` stand in the row (none `withRow` false: a page whose row
+ * is search), the rest in the tray. `mounts` must be
  * rendered for the "…" entries to report themselves.
  */
-export function useDockEntries(pathname: string, main: DockAction | null, enabled: boolean) {
+export function useDockEntries(pathname: string, main: DockAction | null, enabled: boolean, withRow = true) {
   const { local, object } = usePageActions(pathname);
   const [remote, setRemote] = React.useState<DockEntry[]>([]);
   const { mounts, shown } = useMoreItems();
@@ -90,9 +100,10 @@ export function useDockEntries(pathname: string, main: DockAction | null, enable
     busy: item.busy,
     run: item.run,
   }));
+  const inRow = withRow ? ROW_SHOWN : 0;
   return {
-    row: entries.slice(0, ROW_SHOWN),
-    tray: [...entries.slice(ROW_SHOWN), ...more],
+    row: entries.slice(0, inRow),
+    tray: [...entries.slice(inRow), ...more],
     mounts: enabled ? (
       <>
         {mounts}
@@ -160,68 +171,79 @@ function Chip({ entry, grow, onDone }: { entry: DockEntry; grow?: boolean; onDon
   );
 }
 
+/** A link in the tray to another page of the place you are in. */
+export type DockLink = { key: string; label: string; icon?: string; route: string };
+
 /**
  * The dock's row on a page with things to do, after Back: its first
- * entries, sharing the width, and a round button that opens the tray (as
- * does a swipe up on the dock). Nothing scrolls sideways.
+ * entries, sharing the width (they ease into place as they change), and a
+ * round button that opens the tray, its chevron turning with it. Nothing
+ * scrolls sideways.
  */
-export function DockActions({
-  row,
-  more,
-  open,
-  onToggle,
-}: {
-  row: DockEntry[];
-  /** Whether the tray has anything besides search. */
-  more: boolean;
-  open: boolean;
-  onToggle: () => void;
-}) {
-  const colors = useThemeColors();
+export function DockActions({ row, progress, onToggle }: { row: DockEntry[]; progress: SharedValue<number>; onToggle: () => void }) {
   return (
     <>
       {row.length ? (
-        row.map((entry) => <Chip key={entry.key} entry={entry} grow />)
+        row.map((entry) => (
+          <Animated.View
+            key={entry.key}
+            entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)}
+            layout={LinearTransition.duration(220).reduceMotion(ReduceMotion.System)}
+            className="min-w-0 flex-1"
+          >
+            <Chip entry={entry} grow />
+          </Animated.View>
+        ))
       ) : (
         <View className="flex-1" />
       )}
-      <PressableScale
-        haptic
-        onPress={onToggle}
-        accessibilityRole="button"
-        accessibilityLabel={open ? 'Fewer actions' : more ? 'Search and more actions' : 'Search'}
-        accessibilityState={{ expanded: open }}
-        className="h-12 w-12 items-center justify-center rounded-full border border-primary/35 bg-primary/10"
-      >
-        {open ? <ChevronDown size={20} color={colors.foreground} /> : more ? <Ellipsis size={20} color={colors.foreground} /> : <Search size={18} color={colors.foreground} />}
-      </PressableScale>
+      <TrayToggle progress={progress} onToggle={onToggle} />
     </>
+  );
+}
+
+/** The round button that opens and closes the tray; its chevron follows the tray, also mid-swipe. */
+export function TrayToggle({ progress, onToggle }: { progress: SharedValue<number>; onToggle: () => void }) {
+  const colors = useThemeColors();
+  const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${interpolate(progress.get(), [0, 1], [0, 180], Extrapolation.CLAMP)}deg` }] }));
+  return (
+    <PressableScale
+      haptic
+      onPress={onToggle}
+      accessibilityRole="button"
+      accessibilityLabel="Search and more actions"
+      className="h-12 w-12 items-center justify-center rounded-full border border-primary/35 bg-primary/10"
+    >
+      <Animated.View style={turn}>
+        <ChevronUp size={20} color={colors.foreground} />
+      </Animated.View>
+    </PressableScale>
   );
 }
 
 /**
  * What a swipe up on the dock opens, above its row: search (which lists the
- * page's own actions first; hold it for the places), then the entries the
- * row has no room for.
+ * page's own actions first; hold it for the places), the entries the row has
+ * no room for, and the other pages of the place you are in. It is laid out
+ * whole and revealed from the bottom by the dock (`progress`), so a swipe
+ * can hold it half open.
  */
 export function DockTray({
   entries,
+  links,
   onSearch,
   onPlaces,
   onClose,
 }: {
   entries: DockEntry[];
+  links: DockLink[];
   onSearch: () => void;
   onPlaces: () => void;
   onClose: () => void;
 }) {
   const colors = useThemeColors();
   return (
-    <Animated.View
-      entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)}
-      exiting={FadeOut.duration(100).reduceMotion(ReduceMotion.System)}
-      className="gap-2 px-1 pb-2 pt-1"
-    >
+    <View className="gap-2 px-1 pb-2 pt-1">
       <View className="h-1 w-9 self-center rounded-full bg-muted-foreground/40" />
       <PressableScale
         haptic
@@ -250,6 +272,28 @@ export function DockTray({
           ))}
         </View>
       ) : null}
-    </Animated.View>
+      {links.length ? (
+        <View className="flex-row flex-wrap gap-1.5">
+          {links.map((link) => (
+            <PressableScale
+              key={link.key}
+              haptic
+              scaleTo={0.97}
+              onPress={() => {
+                onClose();
+                showPage(link.route);
+              }}
+              accessibilityRole="link"
+              className="h-10 flex-row items-center gap-1.5 rounded-full border border-border/60 bg-card px-3.5"
+            >
+              <NamedIcon name={link.icon ?? 'layout-template'} size={14} color={colors.primary} />
+              <Text numberOfLines={1} className="text-[13px] text-foreground">
+                {link.label}
+              </Text>
+            </PressableScale>
+          ))}
+        </View>
+      ) : null}
+    </View>
   );
 }

@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { CategorySheet } from '@/components/bank/CategorySheet';
 import { MerchantLogo } from '@/components/bank/MerchantLogo';
 import { MerchantSheet } from '@/components/bank/MerchantSheet';
@@ -121,6 +122,7 @@ function TransactionContent({ id }: { id: string }) {
       </View>
       <CategorySheet visible={picking === 'category'} transaction={t} onClose={() => setPicking(null)} />
       <MerchantSheet visible={picking === 'merchant'} transaction={t} onClose={() => setPicking(null)} />
+      <DockSpacer />
     </ScrollView>
   );
 }

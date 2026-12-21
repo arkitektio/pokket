@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { ElektroScreen } from '@/components/elektro/states';
 import { describeElektroDataset, describeExperiment, describeNeuronModel } from '@/components/elektro/rows';
 import { MikroRow } from '@/components/mikro/MikroRow';
@@ -86,6 +87,7 @@ function HomeContent() {
       <ModuleHome moduleKey="elektro">
         <Recent query={query} />
       </ModuleHome>
+      <DockSpacer />
     </ScrollView>
   );
 }

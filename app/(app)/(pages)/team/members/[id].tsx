@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { FormSheet, Initials, LokScreen, Pill, relative, RoleChips } from '@/components/lok/parts';
 import { Fact, FactsCard, SectionTitle } from '@/components/mikro/Facts';
 import { MikroMissing } from '@/components/mikro/states';
@@ -114,6 +115,7 @@ function Member({ id }: { id: string }) {
         <Text onPress={() => showPage(`/team/bugreports?reporter=${user.id}`)} className="px-4 pt-6 text-sm font-medium text-primary">
           Bug reports by {user.username} ›
         </Text>
+        <DockSpacer />
       </ScrollView>
       <FormSheet
         visible={messaging}

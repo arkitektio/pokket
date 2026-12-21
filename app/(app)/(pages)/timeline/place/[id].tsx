@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { NamePlaceDialog } from '@/components/timeline/NamePlaceDialog';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
@@ -78,6 +79,7 @@ export default function PlaceScreen() {
           void renamePlace(place.id, name).then(load);
         }}
       />
+      <DockSpacer />
     </ScrollView>
   );
 }

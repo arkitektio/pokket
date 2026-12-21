@@ -8,7 +8,7 @@ jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock
 jest.mock('react-native-reanimated', () => require('react-native-reanimated/mock'));
 jest.mock('sonner-native', () => ({toast: {info: jest.fn(), error: jest.fn(), success: jest.fn()}}));
 jest.mock('expo-clipboard', () => ({setStringAsync: jest.fn(async () => true)}));
-jest.mock('@/lib/dock', () => ({useDockAction: jest.fn()}));
+jest.mock('@/lib/dock', () => ({useDockAction: jest.fn(), useDockInset: () => 0}));
 jest.mock('@/lib/lok/roles', () => ({useIsAdmin: () => true}));
 jest.mock('@/lib/lok/media', () => ({useLokResolve: () => (key?: string | null) => (key ? `https://go.test${key}` : null)}));
 

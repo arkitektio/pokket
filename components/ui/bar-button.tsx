@@ -1,3 +1,4 @@
+import { useDockInset } from '@/lib/dock';
 import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
@@ -36,5 +37,11 @@ export function BarButton({
 
 /** A page's bottom bar, under its scrolling content: at most three buttons. */
 export function ActionBar({ children }: { children: React.ReactNode[] }) {
-  return <View className="flex-row gap-2 border-t border-border bg-background px-4 pb-2 pt-3">{children.slice(0, 3)}</View>;
+  // The dock floats over the page's bottom: the bar stands on it, not under it.
+  const inset = useDockInset();
+  return (
+    <View style={{ paddingBottom: inset + 8 }} className="flex-row gap-2 border-t border-border bg-background px-4 pt-3">
+      {children.slice(0, 3)}
+    </View>
+  );
 }

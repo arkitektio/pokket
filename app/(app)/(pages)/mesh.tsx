@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { App } from '@/lib/app/App';
@@ -170,6 +171,7 @@ export default function MeshScreen() {
           </Card>
         ) : null}
       </View>
+      <DockSpacer />
     </ScrollView>
   );
 }

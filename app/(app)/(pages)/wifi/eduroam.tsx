@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { useAlertDialog } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { useWifiProfiles } from '@/hooks/useWifiProfiles';
@@ -270,6 +271,7 @@ export default function EduroamWifiScreen() {
                         </View>
                     </View>
                 )}
+                <DockSpacer />
             </ScrollView>
         </View>
     );

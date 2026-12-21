@@ -1,3 +1,4 @@
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { hasModuleView, ModuleView } from '@/components/modules/ModuleViews';
 import { SearchPill } from '@/components/navigation/SearchPill';
 import { Aurora } from '@/components/ui/aurora';
@@ -78,6 +79,7 @@ function Front({ modules, onPick }: { modules: AvailableModule[]; onPick: (index
         </View>
         <Text className="px-1 text-xs text-muted-foreground">Swipe sideways to go through what is going on in each place.</Text>
       </View>
+      <DockSpacer />
     </ScrollView>
   );
 }
@@ -135,6 +137,7 @@ function ModulePage({ module }: { module: AvailableModule }) {
       </View>
       <ModuleView moduleKey={module.key} />
       <ModulePages module={module} />
+      <DockSpacer />
     </ScrollView>
   );
 }
