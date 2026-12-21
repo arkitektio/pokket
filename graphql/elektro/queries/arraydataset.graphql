@@ -1,0 +1,11 @@
+query GetElektroArrayDataset($id: ID!) {
+  arrayDataset(id: $id) {
+    ...DetailArrayDataset
+  }
+}
+
+query ListElektroArrayDatasets($pagination: OffsetPaginationInput, $filters: ArrayDatasetFilter, $ordering: [ArrayDatasetOrder!]) {
+  arrayDatasets(pagination: $pagination, filters: $filters, ordering: $ordering) {
+    ...ListArrayDataset
+  }
+}

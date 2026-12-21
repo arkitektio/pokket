@@ -1,0 +1,5 @@
+query IsMemberOf($organization: ID!) {
+  mycontext {
+    memberOf(organization: $organization)
+  }
+}

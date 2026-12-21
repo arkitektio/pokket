@@ -48,6 +48,23 @@ const PAGES: Record<string, string> = {
   'mikro/annotations/index': 'Annotations',
   'mikro/entities/index': 'Entities',
   'mikro/entitykinds/index': 'Kinds',
+  'team/index': 'Team',
+  'team/collaborations/index': 'Collaborations',
+  'team/mandates/index': 'Mandates',
+  'team/bugreports/index': 'Bug reports',
+  'team/users/index': 'Users',
+  'team/apps/index': 'Apps',
+  'team/clients/index': 'Clients',
+  'team/services/index': 'Services',
+  'team/instances/index': 'Instances',
+  'team/devices/index': 'Devices',
+  'elektro/index': 'Elektro',
+  'elektro/experiments/index': 'Experiments',
+  'elektro/neuronmodels/index': 'Neuron models',
+  'elektro/modelcollections/index': 'Model Collections',
+  'elektro/mechanisms/index': 'Mechanisms',
+  'elektro/arraydatasets/index': 'Datasets',
+  'elektro/files/index': 'Files',
   lokate: 'Lokate',
   'wifi/index': 'Wi-Fi',
   provision: 'Provision',
@@ -125,6 +142,22 @@ export default function PagesLayout() {
         <Stack.Screen name="mikro/entitykinds/[id]" options={{ title: 'Kind' }} />
         {/* The graph pans under the finger: no swipe back over it. */}
         <Stack.Screen name="mikro/entitygraph/[kind]/[id]" options={{ title: 'Graph', gestureEnabled: false }} />
+        <Stack.Screen name="team/members/[id]" options={{ title: 'Person' }} />
+        <Stack.Screen name="team/collaborations/[id]" options={{ title: 'Collaboration' }} />
+        <Stack.Screen name="team/mandates/[id]" options={{ title: 'Mandate' }} />
+        <Stack.Screen name="team/bugreports/[id]" options={{ title: 'Bug report' }} />
+        <Stack.Screen name="team/apps/[id]" options={{ title: 'App' }} />
+        <Stack.Screen name="team/releases/[id]" options={{ title: 'Release' }} />
+        <Stack.Screen name="team/clients/[id]" options={{ title: 'Client' }} />
+        <Stack.Screen name="team/services/[id]" options={{ title: 'Service' }} />
+        <Stack.Screen name="team/instances/[id]" options={{ title: 'Instance' }} />
+        <Stack.Screen name="team/devices/[id]" options={{ title: 'Device' }} />
+        <Stack.Screen name="elektro/experiments/[id]" options={{ title: 'Experiment' }} />
+        <Stack.Screen name="elektro/neuronmodels/[id]" options={{ title: 'Neuron model' }} />
+        <Stack.Screen name="elektro/modelcollections/[id]" options={{ title: 'Collection' }} />
+        <Stack.Screen name="elektro/mechanisms/[id]" options={{ title: 'Mechanism' }} />
+        <Stack.Screen name="elektro/arraydatasets/[id]" options={{ title: 'Dataset' }} />
+        <Stack.Screen name="elektro/files/[id]" options={{ title: 'File' }} />
         <Stack.Screen name="stream/start" options={{ title: 'Stream This Camera' }} />
         <Stack.Screen name="stream/[id]" options={{ title: 'Stream' }} />
         <Stack.Screen name="wifi/eduroam" options={{ title: 'Eduroam' }} />

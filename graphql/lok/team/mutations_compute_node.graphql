@@ -1,0 +1,5 @@
+mutation UpdateDevice($input: UpdateDeviceInput!) {
+  updateDevice(input: $input) {
+    ...DetailDevice
+  }
+}

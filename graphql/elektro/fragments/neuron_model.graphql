@@ -1,0 +1,97 @@
+fragment ListNeuronModel on NeuronModel {
+  id
+  name
+  description
+  createdAt
+}
+
+fragment ElektroIon on Ion {
+  ion
+  style
+  reversalPotential
+  internalConcentration
+  externalConcentration
+}
+
+# One run: its clock and the datasets timed onto it.
+fragment NeuronModelSession on NeuronModelSession {
+  clock {
+    id
+    name
+  }
+  datasets {
+    ...ListArrayDataset
+  }
+}
+
+# The model page on a phone: its globals and parts, not its geometry. Cells
+# and sections are asked only by id, to count them.
+fragment DetailNeuronModel on NeuronModel {
+  ...ListNeuronModel
+  creator {
+    sub
+    preferredUsername
+  }
+  config {
+    temperature
+    vInit
+    label
+    ra
+    cm
+    ions {
+      ...ElektroIon
+    }
+    mechanisms {
+      name
+      hash
+    }
+    inputs {
+      id
+    }
+    mechanismParams {
+      mechanism
+      param
+      value
+      description
+    }
+    # No ids on cells and sections: they repeat across models ("soma"), and
+    # would merge into one cache entry. Embedded, each model keeps its own.
+    cells {
+      compoundId
+      biophysics {
+        compartments {
+          color
+        }
+      }
+      topology {
+        sections {
+          compoundId
+        }
+      }
+    }
+  }
+  mechanisms {
+    id
+    name
+    hash
+  }
+  modelCollections {
+    id
+    name
+  }
+  comparisons {
+    collection {
+      id
+      name
+    }
+    changes {
+      type
+      path
+      valueA
+      valueB
+    }
+  }
+  sessions {
+    ...NeuronModelSession
+  }
+}

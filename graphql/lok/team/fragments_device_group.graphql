@@ -1,0 +1,4 @@
+fragment ListDeviceGroup on DeviceGroup {
+  id
+  name
+}

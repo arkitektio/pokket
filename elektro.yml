@@ -1,0 +1,42 @@
+overwrite: true
+# The schema as elektro's server renders it (`schema.as_str()` under its
+# settings_test), committed so codegen needs no live server.
+schema: "lib/elektro/schema.graphql"
+documents: "graphql/elektro/**/*.graphql"
+generates:
+  lib/elektro/api/fragments.ts:
+    plugins:
+      - "fragment-matcher"
+  lib/elektro/api/graphql.ts:
+    plugins:
+      - "typescript"
+      - "typescript-operations"
+      - "typescript-react-apollo"
+    config:
+      withHooks: true
+      reactApolloVersion: 3
+      apolloReactHooksImportFrom: "@/lib/elektro/funcs"
+
+  lib/elektro/graphql.schema.json:
+    plugins:
+      - "introspection"
+config:
+  scalars:
+    DateTime: string
+    ByteCount: number
+    UUID: string
+    # Quantities travel as magnitude and unit in one string ("-70 mV", "310 K").
+    Capacitance: string
+    Concentration: string
+    Dimension: string
+    Duration: string
+    ElectricCurrent: string
+    ElectricPotential: string
+    ElectricalResistance: string
+    Frequency: string
+    GenericQuantity: string
+    Length: string
+    Resistivity: string
+    SpecificCapacitance: string
+    Temperature: string
+    Unit: string

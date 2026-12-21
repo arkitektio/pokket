@@ -1,0 +1,36 @@
+fragment Organization on Organization {
+  id
+  name
+  slug
+  description
+  brandHue
+  brandChroma
+  roles {
+    id
+    identifier
+    description
+    isAdminRole
+    isDefaultRole
+  }
+  avatar {
+    presignedUrl
+  }
+  profile {
+    id
+    bio
+    avatar {
+      presignedUrl
+    }
+  }
+}
+
+fragment ListOrganization on Organization {
+  id
+  name
+  slug
+  brandHue
+  brandChroma
+  avatar {
+    presignedUrl
+  }
+}

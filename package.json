@@ -16,6 +16,7 @@
     "kuvert": "graphql-codegen --config ./kuvert.yml",
     "bank": "graphql-codegen --config ./bank.yml",
     "lokate": "graphql-codegen --config ./lokate.yml",
+    "elektro": "graphql-codegen --config ./elektro.yml",
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",

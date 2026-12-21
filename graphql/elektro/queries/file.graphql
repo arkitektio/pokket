@@ -1,0 +1,11 @@
+query GetElektroFile($id: ID!) {
+  file(id: $id) {
+    ...DetailFile
+  }
+}
+
+query ListElektroFiles($pagination: OffsetPaginationInput, $filters: FileFilter, $ordering: [FileOrder!]) {
+  files(pagination: $pagination, filters: $filters, ordering: $ordering) {
+    ...ListFile
+  }
+}

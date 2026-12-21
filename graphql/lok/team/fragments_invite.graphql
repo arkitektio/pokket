@@ -1,0 +1,31 @@
+fragment TeamInvite on Invite {
+  id
+  createdAt
+  valid
+  status
+  expiresAt
+  token
+  inviteUrl
+  roles {
+    id
+    identifier
+  }
+  acceptedBy {
+    id
+    username
+  }
+}
+
+fragment CollaborationLink on Invite {
+  id
+  inviteUrl
+  expiresAt
+  uses
+  maxUses
+  mesh
+  valid
+  collaborations {
+    collaboration
+    roles
+  }
+}

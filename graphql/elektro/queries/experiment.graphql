@@ -1,0 +1,11 @@
+query GetElektroExperiment($id: ID!) {
+  experiment(id: $id) {
+    ...DetailExperiment
+  }
+}
+
+query ListElektroExperiments($pagination: OffsetPaginationInput, $filters: ExperimentFilter, $ordering: [ExperimentOrder!]) {
+  experiments(pagination: $pagination, filters: $filters, ordering: $ordering) {
+    ...ListExperiment
+  }
+}

@@ -1,0 +1,12 @@
+fragment Collaboration on Collaboration {
+  id: key
+  lokId: id
+  key
+  name
+  description
+  createdAt
+  createdBy {
+    id
+    username
+  }
+}

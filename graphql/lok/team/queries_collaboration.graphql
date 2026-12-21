@@ -1,0 +1,11 @@
+query Collaborations($filters: CollaborationFilter, $pagination: OffsetPaginationInput) {
+  collaborations(filters: $filters, pagination: $pagination) {
+    ...Collaboration
+  }
+}
+
+query GetCollaboration($id: ID!) {
+  collaboration(key: $id) {
+    ...Collaboration
+  }
+}

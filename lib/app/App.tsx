@@ -15,6 +15,7 @@ import { lokServiceBuilder } from "../lok/service";
 import { lovekitServiceDefinition } from "../lovekit/service";
 import { mesh } from "../mesh/integration";
 import { mikroServiceDefinition } from "../mikro/service";
+import { elektroServiceDefinition } from "../elektro/service";
 import { rekuestServiceDefinition } from "../rekuest/service";
 
 
@@ -94,6 +95,7 @@ export const App = buildArkitekt({
     rekuest: rekuestServiceDefinition,
     lovekit: lovekitServiceDefinition,
     mikro: mikroServiceDefinition ,
+    elektro: elektroServiceDefinition,
     livekit: livekitServiceDefinition,
     kuvert: kuvertServiceDefinition,
     bank: bankServiceDefinition,
@@ -114,6 +116,7 @@ export const App = buildArkitekt({
 export const Guard = {
   Lok: App.Guard,
   Mikro: App.buildServiceGuard("mikro"),
+  Elektro: App.buildServiceGuard("elektro"),
   Rekuest: App.buildServiceGuard("rekuest"),
   Lovekit: App.buildServiceGuard("lovekit"),
   Livekit: App.buildServiceGuard("livekit"),

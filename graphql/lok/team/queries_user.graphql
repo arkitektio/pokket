@@ -1,0 +1,11 @@
+query UserChips($ids: [ID!]!, $limit: Int!) {
+  users(filters: {ids: $ids}, pagination: {limit: $limit}) {
+    ...UserChip
+  }
+}
+
+query UserChip($id: ID!) {
+  user(id: $id) {
+    ...UserChip
+  }
+}

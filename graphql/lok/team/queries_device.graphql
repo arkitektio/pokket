@@ -1,0 +1,36 @@
+query BrowseDevices($pagination: OffsetPaginationInput, $filters: DeviceFilter, $ordering: [DeviceOrdering!]) {
+  devices(pagination: $pagination, filters: $filters, ordering: $ordering) {
+    ...BrowseDevice
+  }
+}
+
+query DeviceFilterOptions {
+  deviceGroups {
+    id
+    name
+  }
+}
+
+query ListDevices($pagination: OffsetPaginationInput, $filters: DeviceFilter) {
+  devices(pagination: $pagination, filters: $filters) {
+    ...ListDevice
+  }
+}
+
+query GetDevice($id: ID!) {
+  device(id: $id) {
+    ...DetailDevice
+  }
+}
+
+query DeviceChip($id: ID!) {
+  deviceByDeviceId(id: $id) {
+    ...DeviceChip
+  }
+}
+
+query DeviceChips($deviceIds: [ID!]!, $limit: Int!) {
+  devices(filters: {deviceIds: $deviceIds}, pagination: {limit: $limit}) {
+    ...DeviceChip
+  }
+}

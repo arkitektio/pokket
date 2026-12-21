@@ -1,6 +1,6 @@
 import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { useQuery } from '@/lib/mikro/funcs';
+import { useQuery as useMikroQuery } from '@/lib/mikro/funcs';
 import type { DocumentNode } from 'graphql';
 import { useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
@@ -19,9 +19,15 @@ export function DetailPage<TData, TItem>({
   what,
   hero,
   children,
+  query = useMikroQuery,
+  screen: Screen = MikroScreen,
 }: {
-  /** One of mikro's `Get…($id)` queries. */
+  /** One of mikro's `Get…($id)` queries (or another service's, with its `query`). */
   document: DocumentNode;
+  /** The service's `useQuery` (its `lib/<service>/funcs`); mikro's by default. */
+  query?: typeof useMikroQuery;
+  /** The frame that guards the service; `MikroScreen` by default. */
+  screen?: React.ComponentType<{ children: React.ReactNode }>;
   pick: (data: TData) => TItem | null | undefined;
   title: (item: TItem) => string;
   what: string;
@@ -31,11 +37,11 @@ export function DetailPage<TData, TItem>({
 }) {
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
-    <MikroScreen>
-      <Body id={id} document={document} pick={pick} title={title} what={what} hero={hero}>
+    <Screen>
+      <Body id={id} document={document} pick={pick} title={title} what={what} hero={hero} query={query}>
         {children}
       </Body>
-    </MikroScreen>
+    </Screen>
   );
 }
 
@@ -47,10 +53,12 @@ function Body<TData, TItem>({
   what,
   hero,
   children,
+  query: useQuery,
 }: {
   id: string;
   /** One of mikro's `Get…($id)` queries. */
   document: DocumentNode;
+  query: typeof useMikroQuery;
   pick: (data: TData) => TItem | null | undefined;
   title: (item: TItem) => string;
   what: string;

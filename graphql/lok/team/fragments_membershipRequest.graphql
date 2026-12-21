@@ -1,0 +1,10 @@
+fragment MembershipRequest on MembershipRequest {
+  id
+  reason
+  status
+  createdAt
+  user {
+    id
+    username
+  }
+}

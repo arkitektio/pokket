@@ -1,0 +1,16 @@
+fragment ClientChip on Client {
+  id
+  clientId
+  name
+  logo {
+    presignedUrl
+  }
+  release {
+    id
+    version
+    app {
+      id
+      identifier
+    }
+  }
+}

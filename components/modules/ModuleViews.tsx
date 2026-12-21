@@ -9,6 +9,7 @@ import { CategoryTabs } from '@/components/mikro/knowledge/CategoryTabs';
 import { CardPairs, EntityRow, KindCard } from '@/components/mikro/knowledge/KnowledgeCards';
 import { MikroRow, MikroTile } from '@/components/mikro/MikroRow';
 import { describeArrayDataset, describeFile } from '@/components/mikro/rows';
+import { describeElektroDataset, describeExperiment, describeNeuronModel } from '@/components/elektro/rows';
 import { HomeEmpty, HomeError, HomeLoading } from '@/components/navigation/ModuleHome';
 import { TaskRow } from '@/components/tasks/TaskRow';
 import { Text } from '@/components/ui/text';
@@ -17,10 +18,14 @@ import { rankRecentRooms } from '@/lib/alpaka/chat/recentRooms';
 import { Guard } from '@/lib/app/App';
 import { useListBankAccountsQuery, useListTransactionsQuery } from '@/lib/bank/api/graphql';
 import { TRANSACTION_VIEWS } from '@/lib/bank/views';
+import { useBugReportsQuery, usePendingMembershipRequestsQuery } from '@/lib/lok/api/graphql';
+import { useIsAdmin } from '@/lib/lok/roles';
+import { reportLine } from '@/components/lok/reports';
 import { type ListThreadFragment, useListThreadsQuery } from '@/lib/kuvert/api/graphql';
 import { markThreadRead, trashThread, useKuvertClient } from '@/lib/kuvert/mailOps';
 import { StreamKind, useListCallsQuery, useListStreamsQuery } from '@/lib/lovekit/api/graphql';
 import { useCallInvites } from '@/lib/lovekit/call/invites';
+import { useElektroHomeQuery } from '@/lib/elektro/api/graphql';
 import { KindCategory, Ordering as MikroOrdering, useGetEntitiesQuery, useGetEntityKindsQuery, useMikroHomeQuery } from '@/lib/mikro/api/graphql';
 import { dayLabel } from '@/lib/mikro/format';
 import { CATEGORY_HINT, CATEGORY_PLURAL } from '@/lib/mikro/knowledge';
@@ -29,7 +34,7 @@ import { switchPlace, showDetail } from '@/lib/navigation';
 import { Ordering, useListTasksQuery } from '@/lib/rekuest/api/graphql';
 import { useTaskStream } from '@/lib/rekuest/useTaskStream';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { Activity, ChevronRight, Mic, Radio } from 'lucide-react-native';
+import { Activity, Bug, ChevronRight, Mic, Radio, UserPlus } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -248,6 +253,35 @@ function MikroView() {
   );
 }
 
+// --- elektro -----------------------------------------------------------------
+
+function ElektroView() {
+  const { data, loading, error, refetch } = useElektroHomeQuery({ fetchPolicy: 'cache-and-network' });
+  if (!data) return loading ? <HomeLoading /> : failed('elektro', error, refetch);
+  if (!data.arrayDatasets.length && !data.neuronModels.length && !data.experiments.length) {
+    return <HomeEmpty title="Nothing recorded or modelled yet">Upload recordings or build a neuron model on the desktop and it shows up here.</HomeEmpty>;
+  }
+  return (
+    <>
+      {data.arrayDatasets.length ? (
+        <ModuleSection title="Recent datasets" more="/elektro/arraydatasets">
+          <Rows items={data.arrayDatasets.slice(0, 5)} keyOf={(d) => d.id} render={(d) => <MikroRow {...describeElektroDataset(d)} />} />
+        </ModuleSection>
+      ) : null}
+      {data.neuronModels.length ? (
+        <ModuleSection title="Recent neuron models" more="/elektro/neuronmodels">
+          <Rows items={data.neuronModels.slice(0, 4)} keyOf={(m) => m.id} render={(m) => <MikroRow {...describeNeuronModel(m)} />} />
+        </ModuleSection>
+      ) : null}
+      {data.experiments.length ? (
+        <ModuleSection title="Recent experiments" more="/elektro/experiments">
+          <Rows items={data.experiments.slice(0, 4)} keyOf={(e) => e.id} render={(e) => <MikroRow {...describeExperiment(e)} />} />
+        </ModuleSection>
+      ) : null}
+    </>
+  );
+}
+
 // --- knowledge -----------------------------------------------------------------
 
 /** How many kinds of a category Home shows; the rest are on the kinds page. */
@@ -350,6 +384,42 @@ function StreamsView() {
   );
 }
 
+// --- team ----------------------------------------------------------------------
+
+/**
+ * Team on Home: what waits on an admin (people asking to join), then the bug
+ * reports still open. Its people are on its own page.
+ */
+function TeamView() {
+  const admin = useIsAdmin();
+  const requests = usePendingMembershipRequestsQuery({ skip: !admin, fetchPolicy: 'cache-and-network' });
+  const reports = useBugReportsQuery({ variables: { filters: { resolved: false }, pagination: { limit: 5 } }, fetchPolicy: 'cache-and-network' });
+  if (!reports.data) return reports.loading ? <HomeLoading /> : failed('team', reports.error, reports.refetch);
+  const asking = requests.data?.membershipRequests ?? [];
+  const open = reports.data.bugReports;
+  if (!asking.length && !open.length) {
+    return <HomeEmpty title="Nothing waiting">Nobody is asking to join, and no bug report is open. Your people are under Team.</HomeEmpty>;
+  }
+  return (
+    <>
+      {asking.length ? (
+        <ModuleSection title="Asking to join" more="/team">
+          <Rows
+            items={asking.slice(0, 5)}
+            keyOf={(r) => r.id}
+            render={(r) => <MikroRow href={`/team/members/${r.user.id}`} icon={UserPlus} title={r.user.username} detail={r.reason ?? 'Asks to join'} />}
+          />
+        </ModuleSection>
+      ) : null}
+      {open.length ? (
+        <ModuleSection title="Open bug reports" more="/team/bugreports">
+          <Rows items={open} keyOf={(r) => r.id} render={(r) => <MikroRow href={`/team/bugreports/${r.id}`} icon={Bug} title={r.title || 'Untitled report'} detail={reportLine(r)} />} />
+        </ModuleSection>
+      ) : null}
+    </>
+  );
+}
+
 // --- the registry ------------------------------------------------------------
 
 /** What a module needs up before its view may query, outermost first. */
@@ -363,6 +433,8 @@ const VIEWS: Record<string, Guarded> = {
   bank: { view: BankView, guards: [Guard.Bank] },
   mikro: { view: MikroView, guards: [Guard.Mikro] },
   knowledge: { view: KnowledgeView, guards: [Guard.Mikro] },
+  elektro: { view: ElektroView, guards: [Guard.Elektro] },
+  team: { view: TeamView, guards: [] },
   streams: { view: StreamsView, guards: [Guard.Lovekit] },
 };
 

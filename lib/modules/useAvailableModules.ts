@@ -4,6 +4,7 @@ import { useArkitektStore } from "../arkitekt/hooks";
 import { ServiceHealthStatus } from "../arkitekt/types";
 import { MODULE_CATALOG as MODULES, ModuleDecl } from "./catalog";
 import { sortByOrder, useModuleOrder } from "./order";
+import { satisfiesRoles, useRoles } from "../lok/roles";
 
 export type ModuleAvailability = "ready" | "checking" | "invalid";
 
@@ -34,6 +35,8 @@ export const useAvailableModules = (): AvailableModule[] => {
   );
 
   const order = useModuleOrder((state) => state.order);
+  // A link for a role you do not hold is left out (Team's admin pages).
+  const roles = useRoles();
 
   return useMemo(
     () =>
@@ -41,10 +44,11 @@ export const useAvailableModules = (): AvailableModule[] => {
         MODULES.flatMap((module, index) => {
           const status = statuses[index];
           if (status === "hidden") return [];
-          return [{ ...module, status: status === "local" ? "ready" : status } as AvailableModule];
+          const navLinks = module.navLinks.filter((link) => satisfiesRoles(roles, link.roles));
+          return [{ ...module, navLinks, status: status === "local" ? "ready" : status } as AvailableModule];
         }),
         order,
       ),
-    [statuses, order],
+    [statuses, order, roles],
   );
 };

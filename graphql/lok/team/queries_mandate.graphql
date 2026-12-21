@@ -1,0 +1,59 @@
+query Mandates($filters: MandateFilter, $pagination: OffsetPaginationInput) {
+  mandates(
+    filters: $filters
+    pagination: $pagination
+    ordering: [{createdAt: DESC}]
+  ) {
+    ...ListMandate
+  }
+}
+
+query GetMandate($id: ID!) {
+  mandate(id: $id) {
+    ...DetailMandate
+  }
+}
+
+query MandateStatuses($ids: [ID!]!, $limit: Int!) {
+  mandates(filters: {ids: $ids}, pagination: {limit: $limit}) {
+    id
+    isLive
+    expiresAt
+    revokedAt
+  }
+}
+
+query StandingMandate($agent: AppIdentifier!, $subject: AppIdentifier!, $allowMesh: Boolean!) {
+  mandates(
+    filters: {live: true, claimant: AGENT, hasParent: false, agentIdentifier: $agent, subjectIdentifier: $subject, allowMesh: $allowMesh}
+    pagination: {limit: 1}
+  ) {
+    id
+  }
+}
+
+fragment MandateSettingValue on SettingValuePreview {
+  id
+  name
+  secret
+  last4
+  organizationValue
+}
+
+query MandateSettings($manifest: ManifestInput!) {
+  mandateSettings(manifest: $manifest) {
+    key
+    kind
+    description
+    secret
+    required
+    ambiguous
+    blocks
+    candidates {
+      ...MandateSettingValue
+    }
+    picked {
+      ...MandateSettingValue
+    }
+  }
+}

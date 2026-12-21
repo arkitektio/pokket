@@ -1,0 +1,14 @@
+query ClientChip($clientId: ID!) {
+  client(clientId: $clientId) {
+    ...ClientChip
+  }
+}
+
+query ClientChips($clientIds: [ID!]!) {
+  clientsByClientId(clientIds: $clientIds) {
+    requestedId
+    client {
+      ...ClientChip
+    }
+  }
+}

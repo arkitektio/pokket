@@ -1,0 +1,25 @@
+mutation CreateInvite($input: CreateInviteInput!) {
+  createInvite(input: $input) {
+    ...TeamInvite
+  }
+}
+
+mutation ShareCollaboration($input: CreateInviteInput!) {
+  createInvite(input: $input) {
+    ...CollaborationLink
+  }
+}
+
+mutation RevokeCollaborationLink($id: ID!) {
+  cancelInvite(input: {id: $id, revokeShared: true}) {
+    id
+  }
+}
+
+mutation CancelInvite($id: ID!) {
+  cancelInvite(input: {id: $id}) {
+    id
+    status
+    valid
+  }
+}

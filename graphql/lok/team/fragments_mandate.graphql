@@ -1,0 +1,52 @@
+fragment ListMandate on Mandate {
+  id
+  label
+  keyPrefix
+  claimant
+  origin
+  agentIdentifier
+  subject {
+    identifier
+    version
+    deviceId
+    scopes
+  }
+  attestation
+  maxClients
+  createdAt
+  expiresAt
+  revokedAt
+  isLive
+  grantor {
+    id
+    username
+  }
+  agentDevice {
+    id
+    deviceId
+    name
+  }
+  agentUser {
+    id
+    username
+  }
+  clientCount
+}
+
+fragment DetailMandate on Mandate {
+  ...ListMandate
+  clients {
+    id
+    clientId
+    name
+    node {
+      id
+      name
+    }
+  }
+  hub {
+    id
+    name
+    identifier
+  }
+}

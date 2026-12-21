@@ -1,0 +1,12 @@
+# What is new in elektro: the module's page on Home and its own home page.
+query ElektroHome {
+  arrayDatasets(pagination: { limit: 8 }, ordering: [{ createdAt: DESC }]) {
+    ...ListArrayDataset
+  }
+  neuronModels(pagination: { limit: 6 }, ordering: [{ createdAt: DESC }]) {
+    ...ListNeuronModel
+  }
+  experiments(pagination: { limit: 6 }, ordering: [{ createdAt: DESC }]) {
+    ...ListExperiment
+  }
+}

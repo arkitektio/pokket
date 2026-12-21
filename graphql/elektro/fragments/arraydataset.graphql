@@ -1,0 +1,45 @@
+fragment ListArrayDataset on ArrayDataset {
+  id
+  name
+  description
+  axisNames
+  shape
+  spec
+  valueUnit
+  createdAt
+  # Set when the dataset was computed by integrating a neuron model.
+  simulation {
+    id
+    duration
+    dt
+    engine
+    engineVersion
+    model {
+      id
+      name
+    }
+  }
+}
+
+fragment DetailArrayDataset on ArrayDataset {
+  ...ListArrayDataset
+  creator {
+    sub
+    preferredUsername
+  }
+  folder {
+    id
+    name
+  }
+  experiments {
+    id
+    name
+  }
+  sourceFiles {
+    id
+    file {
+      id
+      name
+    }
+  }
+}

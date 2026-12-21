@@ -1,0 +1,29 @@
+fragment ListFile on File {
+  id
+  name
+  size
+  contentType
+}
+
+fragment DetailFile on File {
+  ...ListFile
+  creator {
+    sub
+    preferredUsername
+  }
+  folder {
+    id
+    name
+  }
+  derivedContainers {
+    id
+    seriesIdentifier
+    container {
+      __typename
+      ... on ArrayDataset {
+        id
+        name
+      }
+    }
+  }
+}

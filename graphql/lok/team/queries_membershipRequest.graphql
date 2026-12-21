@@ -1,0 +1,5 @@
+query PendingMembershipRequests {
+  membershipRequests(filters: {status: [PENDING]}, ordering: [{createdAt: DESC}]) {
+    ...MembershipRequest
+  }
+}

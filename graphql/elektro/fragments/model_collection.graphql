@@ -1,0 +1,17 @@
+fragment ListModelCollection on ModelCollection {
+  id
+  name
+  description
+  createdAt
+}
+
+fragment DetailModelCollection on ModelCollection {
+  ...ListModelCollection
+  creator {
+    sub
+    preferredUsername
+  }
+  models {
+    ...ListNeuronModel
+  }
+}

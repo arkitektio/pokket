@@ -1,0 +1,6 @@
+query RoleOptions($search: String, $values: [ID!]) {
+  options: roles(filters: {search: $search, ids: $values}) {
+    value: identifier
+    label: identifier
+  }
+}

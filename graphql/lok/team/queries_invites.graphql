@@ -1,0 +1,15 @@
+query CollaborationLinks($collaboration: ID) {
+  invites(filters: {collaboration: $collaboration}) {
+    ...CollaborationLink
+  }
+}
+
+query TeamInvites($filters: InviteFilter, $pagination: OffsetPaginationInput) {
+  invites(
+    filters: $filters
+    pagination: $pagination
+    ordering: [{createdAt: DESC}]
+  ) {
+    ...TeamInvite
+  }
+}

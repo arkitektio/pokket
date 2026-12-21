@@ -1,0 +1,33 @@
+fragment Membership on Membership {
+  id
+  brandHue
+  brandChroma
+  roles {
+    identifier
+    id
+  }
+  organization {
+    ...ListOrganization
+  }
+}
+
+fragment TeamMember on Membership {
+  id
+  roles {
+    id
+    identifier
+  }
+  user {
+    id
+    username
+    firstName
+    lastName
+    profile {
+      id
+      avatar {
+        presignedUrl
+      }
+    }
+  }
+  createdAt
+}

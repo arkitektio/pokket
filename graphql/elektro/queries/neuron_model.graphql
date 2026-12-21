@@ -1,0 +1,11 @@
+query GetNeuronModel($id: ID!) {
+  neuronModel(id: $id) {
+    ...DetailNeuronModel
+  }
+}
+
+query ListNeuronModels($pagination: OffsetPaginationInput, $filters: NeuronModelFilter, $ordering: [NeuronModelOrder!]) {
+  neuronModels(pagination: $pagination, filters: $filters, ordering: $ordering) {
+    ...ListNeuronModel
+  }
+}

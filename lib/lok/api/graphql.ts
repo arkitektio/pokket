@@ -2596,7 +2596,7 @@ export type DetailAppFragment = { __typename?: 'App', id: string, identifier: an
 
 export type ListAppFragment = { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null };
 
-export type DetailClientFragment = { __typename?: 'Client', id: string, name: string, kind: ClientKind, clientId: string, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', id: string, version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, mappings: Array<{ __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } }> };
+export type DetailClientFragment = { __typename?: 'Client', id: string, name: string, kind: ClientKind, clientId: string, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', id: string, version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, mappings: Array<{ __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', id: string, identifier: any, name: string } } }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } }> };
 
 export type ListClientFragment = { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null };
 
@@ -2630,15 +2630,15 @@ export type ListServiceFragment = { __typename?: 'Service', identifier: any, id:
 
 export type ServiceFragment = { __typename?: 'Service', identifier: any, id: string, name: string, releases: Array<{ __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', identifier: any, id: string, name: string } }> };
 
-export type ServiceInstanceFragment = { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', identifier: any, id: string, name: string } }, allowedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, deniedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, allowedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, deniedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, mappings: Array<{ __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } }>, aliases: Array<{ __typename?: 'InstanceAlias', host?: string | null, port?: number | null, ssl: boolean, challenge: string, kind: string }>, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null };
+export type ServiceInstanceFragment = { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', identifier: any, id: string, name: string } }, allowedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, deniedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, allowedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, deniedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, mappings: Array<{ __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', id: string, identifier: any, name: string } } }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } }>, aliases: Array<{ __typename?: 'InstanceAlias', host?: string | null, port?: number | null, ssl: boolean, challenge: string, kind: string }>, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null };
 
-export type ListServiceInstanceFragment = { __typename?: 'ServiceInstance', id: string };
+export type ListServiceInstanceFragment = { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', id: string, identifier: any, name: string } } };
 
 export type ListServiceReleaseFragment = { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', identifier: any, id: string, name: string } };
 
-export type ServiceReleaseFragment = { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', identifier: any }, instances: Array<{ __typename?: 'ServiceInstance', id: string }> };
+export type ServiceReleaseFragment = { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', identifier: any }, instances: Array<{ __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', id: string, identifier: any, name: string } } }> };
 
-export type ListServiceInstanceMappingFragment = { __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } };
+export type ListServiceInstanceMappingFragment = { __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', id: string, identifier: any, name: string } } }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } };
 
 export type ListUserFragment = { __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string };
 
@@ -2672,14 +2672,14 @@ export type UpdateServiceInstanceMutationVariables = Exact<{
 }>;
 
 
-export type UpdateServiceInstanceMutation = { __typename?: 'Mutation', updateServiceInstance: { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', identifier: any, id: string, name: string } }, allowedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, deniedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, allowedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, deniedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, mappings: Array<{ __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } }>, aliases: Array<{ __typename?: 'InstanceAlias', host?: string | null, port?: number | null, ssl: boolean, challenge: string, kind: string }>, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } };
+export type UpdateServiceInstanceMutation = { __typename?: 'Mutation', updateServiceInstance: { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', identifier: any, id: string, name: string } }, allowedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, deniedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, allowedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, deniedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, mappings: Array<{ __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', id: string, identifier: any, name: string } } }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } }>, aliases: Array<{ __typename?: 'InstanceAlias', host?: string | null, port?: number | null, ssl: boolean, challenge: string, kind: string }>, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } };
 
 export type CreateServiceInstanceMutationVariables = Exact<{
   input: CreateServiceInstanceInput;
 }>;
 
 
-export type CreateServiceInstanceMutation = { __typename?: 'Mutation', createServiceInstance: { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', identifier: any, id: string, name: string } }, allowedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, deniedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, allowedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, deniedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, mappings: Array<{ __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } }>, aliases: Array<{ __typename?: 'InstanceAlias', host?: string | null, port?: number | null, ssl: boolean, challenge: string, kind: string }>, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } };
+export type CreateServiceInstanceMutation = { __typename?: 'Mutation', createServiceInstance: { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', identifier: any, id: string, name: string } }, allowedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, deniedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, allowedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, deniedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, mappings: Array<{ __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', id: string, identifier: any, name: string } } }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } }>, aliases: Array<{ __typename?: 'InstanceAlias', host?: string | null, port?: number | null, ssl: boolean, challenge: string, kind: string }>, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } };
 
 export type CreateMandateMutationVariables = Exact<{
   input: CreateMandateInput;
@@ -2773,7 +2773,7 @@ export type DetailClientQueryVariables = Exact<{
 }>;
 
 
-export type DetailClientQuery = { __typename?: 'Query', client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, clientId: string, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', id: string, version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, mappings: Array<{ __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } }> } };
+export type DetailClientQuery = { __typename?: 'Query', client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, clientId: string, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', id: string, version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, mappings: Array<{ __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', id: string, identifier: any, name: string } } }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } }> } };
 
 export type MyManagedClientsQueryVariables = Exact<{
   kind: ClientKind;
@@ -2787,7 +2787,7 @@ export type ClientQueryVariables = Exact<{
 }>;
 
 
-export type ClientQuery = { __typename?: 'Query', client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, clientId: string, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', id: string, version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, mappings: Array<{ __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } }> } };
+export type ClientQuery = { __typename?: 'Query', client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, clientId: string, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', id: string, version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, mappings: Array<{ __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', id: string, identifier: any, name: string } } }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } }> } };
 
 export type MyContextQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -2900,14 +2900,14 @@ export type ListServiceInstancesQueryVariables = Exact<{
 }>;
 
 
-export type ListServiceInstancesQuery = { __typename?: 'Query', serviceInstances: Array<{ __typename?: 'ServiceInstance', id: string }> };
+export type ListServiceInstancesQuery = { __typename?: 'Query', serviceInstances: Array<{ __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', id: string, identifier: any, name: string } } }> };
 
 export type GetServiceInstanceQueryVariables = Exact<{
   id: Scalars['ID']['input'];
 }>;
 
 
-export type GetServiceInstanceQuery = { __typename?: 'Query', serviceInstance: { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', identifier: any, id: string, name: string } }, allowedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, deniedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, allowedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, deniedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, mappings: Array<{ __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } }>, aliases: Array<{ __typename?: 'InstanceAlias', host?: string | null, port?: number | null, ssl: boolean, challenge: string, kind: string }>, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } };
+export type GetServiceInstanceQuery = { __typename?: 'Query', serviceInstance: { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', identifier: any, id: string, name: string } }, allowedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, deniedUsers: Array<{ __typename?: 'User', username: string, firstName?: string | null, lastName?: string | null, email?: string | null, avatar?: string | null, id: string }>, allowedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, deniedGroups: Array<{ __typename?: 'Group', id: string, name: string, profile?: { __typename?: 'GroupProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } | null }>, mappings: Array<{ __typename?: 'ServiceInstanceMapping', id: string, key: string, optional: boolean, instance: { __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', id: string, identifier: any, name: string } } }, client: { __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null } }>, aliases: Array<{ __typename?: 'InstanceAlias', host?: string | null, port?: number | null, ssl: boolean, challenge: string, kind: string }>, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } };
 
 export type ListServiceReleaseQueryVariables = Exact<{
   pagination?: InputMaybe<OffsetPaginationInput>;
@@ -2922,7 +2922,7 @@ export type GetServiceReleaseQueryVariables = Exact<{
 }>;
 
 
-export type GetServiceReleaseQuery = { __typename?: 'Query', serviceRelease: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', identifier: any }, instances: Array<{ __typename?: 'ServiceInstance', id: string }> } };
+export type GetServiceReleaseQuery = { __typename?: 'Query', serviceRelease: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', identifier: any }, instances: Array<{ __typename?: 'ServiceInstance', id: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', id: string, identifier: any, name: string } } }> } };
 
 export type ListServicesQueryVariables = Exact<{
   pagination?: InputMaybe<OffsetPaginationInput>;
@@ -2979,6 +2979,435 @@ export type ProfileQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type ProfileQuery = { __typename?: 'Query', me: { __typename?: 'User', id: string, username: string, email?: string | null, firstName?: string | null, lastName?: string | null, avatar?: string | null } };
 
+export type ListBugReportFragment = { __typename?: 'BugReport', id: string, title: string, route?: string | null, appVersion?: string | null, createdAt: any, isResolved: boolean, forwardedAt?: any | null, hasScreenshot: boolean, reporter?: { __typename?: 'User', id: string, username: string } | null, client?: { __typename?: 'Client', id: string, name: string, node?: { __typename?: 'Device', id: string, name?: string | null } | null } | null, release?: { __typename?: 'Release', id: string, version: any, app: { __typename?: 'App', id: string, identifier: any } } | null };
+
+export type DetailBugReportFragment = { __typename?: 'BugReport', description: string, expected?: string | null, platform?: string | null, diagnostics: any, screenshot?: string | null, resolvedAt?: any | null, resolutionNote?: string | null, forwardedUrl?: string | null, id: string, title: string, route?: string | null, appVersion?: string | null, createdAt: any, isResolved: boolean, forwardedAt?: any | null, hasScreenshot: boolean, resolvedBy?: { __typename?: 'User', id: string, username: string } | null, forwardedBy?: { __typename?: 'User', id: string, username: string } | null, client?: { __typename?: 'Client', id: string, name: string, issueUrl?: string | null, node?: { __typename?: 'Device', id: string, name?: string | null } | null } | null, reporter?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', id: string, version: any, app: { __typename?: 'App', id: string, identifier: any } } | null };
+
+export type ClientChipFragment = { __typename?: 'Client', id: string, clientId: string, name: string, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, release?: { __typename?: 'Release', id: string, version: any, app: { __typename?: 'App', id: string, identifier: any } } | null };
+
+export type CollaborationFragment = { __typename?: 'Collaboration', key: string, name: string, description?: string | null, createdAt: any, id: string, lokId: string, createdBy?: { __typename?: 'User', id: string, username: string } | null };
+
+export type DetailDeviceFragment = { __typename?: 'Device', id: string, name?: string | null, nodeId: string, deviceId: string, clientCount: number, deviceGroups: Array<{ __typename?: 'DeviceGroup', id: string, name: string }>, clients: Array<{ __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null }> };
+
+export type ListDeviceFragment = { __typename?: 'Device', id: string, name?: string | null, nodeId: string };
+
+export type BrowseDeviceFragment = { __typename?: 'Device', id: string, name?: string | null, deviceId: string, clientCount: number, deviceGroups: Array<{ __typename?: 'DeviceGroup', id: string, name: string }> };
+
+export type DeviceChipFragment = { __typename?: 'Device', id: string, name?: string | null, deviceId: string };
+
+export type ListDeviceGroupFragment = { __typename?: 'DeviceGroup', id: string, name: string };
+
+export type InstanceHealthFragment = { __typename?: 'InstanceHealth', healthy: boolean, reason?: string | null, instance: { __typename?: 'ServiceInstance', id: string, instanceId: string, name: string, aliases: Array<{ __typename?: 'InstanceAlias', id: string }> } };
+
+export type HubHealthFragment = { __typename?: 'Hub', id: string, name: string, identifier: any, version: string, online: boolean, lastSeenAt?: any | null, offlineAt?: any | null, lastHealthy?: boolean | null, meshConnected?: boolean | null, meshHost: string, latestHealth?: { __typename?: 'HubHealthReport', id: string, healthy: boolean, createdAt: any, instances: Array<{ __typename?: 'InstanceHealth', healthy: boolean, reason?: string | null, instance: { __typename?: 'ServiceInstance', id: string, instanceId: string, name: string, aliases: Array<{ __typename?: 'InstanceAlias', id: string }> } }> } | null };
+
+export type TeamInviteFragment = { __typename?: 'Invite', id: string, createdAt: any, valid: boolean, status: string, expiresAt?: any | null, token: string, inviteUrl: string, roles: Array<{ __typename?: 'Role', id: string, identifier: string }>, acceptedBy?: { __typename?: 'User', id: string, username: string } | null };
+
+export type CollaborationLinkFragment = { __typename?: 'Invite', id: string, inviteUrl: string, expiresAt?: any | null, uses: number, maxUses?: number | null, mesh: boolean, valid: boolean, collaborations?: Array<{ __typename?: 'SharedCollaboration', collaboration: string, roles: Array<string> }> | null };
+
+export type ListMandateFragment = { __typename?: 'Mandate', id: string, label: string, keyPrefix: string, claimant: MandateClaimant, origin: MandateOrigin, agentIdentifier?: string | null, attestation: string, maxClients?: number | null, createdAt: any, expiresAt?: any | null, revokedAt?: any | null, isLive: boolean, clientCount: number, subject: { __typename?: 'MandatePin', identifier?: string | null, version?: string | null, deviceId?: string | null, scopes?: Array<string> | null }, grantor: { __typename?: 'User', id: string, username: string }, agentDevice?: { __typename?: 'Device', id: string, deviceId: string, name?: string | null } | null, agentUser?: { __typename?: 'User', id: string, username: string } | null };
+
+export type DetailMandateFragment = { __typename?: 'Mandate', id: string, label: string, keyPrefix: string, claimant: MandateClaimant, origin: MandateOrigin, agentIdentifier?: string | null, attestation: string, maxClients?: number | null, createdAt: any, expiresAt?: any | null, revokedAt?: any | null, isLive: boolean, clientCount: number, clients: Array<{ __typename?: 'Client', id: string, clientId: string, name: string, node?: { __typename?: 'Device', id: string, name?: string | null } | null }>, hub: { __typename?: 'Hub', id: string, name: string, identifier: any }, subject: { __typename?: 'MandatePin', identifier?: string | null, version?: string | null, deviceId?: string | null, scopes?: Array<string> | null }, grantor: { __typename?: 'User', id: string, username: string }, agentDevice?: { __typename?: 'Device', id: string, deviceId: string, name?: string | null } | null, agentUser?: { __typename?: 'User', id: string, username: string } | null };
+
+export type MembershipFragment = { __typename?: 'Membership', id: string, brandHue?: number | null, brandChroma?: number | null, roles: Array<{ __typename?: 'Role', identifier: string, id: string }>, organization: { __typename?: 'Organization', id: string, name: string, slug: string, brandHue?: number | null, brandChroma?: number | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } };
+
+export type TeamMemberFragment = { __typename?: 'Membership', id: string, createdAt?: any | null, roles: Array<{ __typename?: 'Role', id: string, identifier: string }>, user: { __typename?: 'User', id: string, username: string, firstName?: string | null, lastName?: string | null, profile: { __typename?: 'Profile', id: string, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } } };
+
+export type MembershipRequestFragment = { __typename?: 'MembershipRequest', id: string, reason?: string | null, status: string, createdAt: any, user: { __typename?: 'User', id: string, username: string } };
+
+export type OrganizationFragment = { __typename?: 'Organization', id: string, name: string, slug: string, description?: string | null, brandHue?: number | null, brandChroma?: number | null, roles: Array<{ __typename?: 'Role', id: string, identifier: string, description: string, isAdminRole: boolean, isDefaultRole: boolean }>, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null, profile: { __typename?: 'OrganizationProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } };
+
+export type ListOrganizationFragment = { __typename?: 'Organization', id: string, name: string, slug: string, brandHue?: number | null, brandChroma?: number | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null };
+
+export type UserChipFragment = { __typename?: 'User', id: string, username: string, profile: { __typename?: 'Profile', id: string, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } };
+
+export type CreateBugReportMutationVariables = Exact<{
+  input: CreateBugReportInput;
+}>;
+
+
+export type CreateBugReportMutation = { __typename?: 'Mutation', createBugReport: { __typename?: 'BugReport', id: string, title: string } };
+
+export type ResolveBugReportMutationVariables = Exact<{
+  input: ResolveBugReportInput;
+}>;
+
+
+export type ResolveBugReportMutation = { __typename?: 'Mutation', resolveBugReport: { __typename?: 'BugReport', description: string, expected?: string | null, platform?: string | null, diagnostics: any, screenshot?: string | null, resolvedAt?: any | null, resolutionNote?: string | null, forwardedUrl?: string | null, id: string, title: string, route?: string | null, appVersion?: string | null, createdAt: any, isResolved: boolean, forwardedAt?: any | null, hasScreenshot: boolean, resolvedBy?: { __typename?: 'User', id: string, username: string } | null, forwardedBy?: { __typename?: 'User', id: string, username: string } | null, client?: { __typename?: 'Client', id: string, name: string, issueUrl?: string | null, node?: { __typename?: 'Device', id: string, name?: string | null } | null } | null, reporter?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', id: string, version: any, app: { __typename?: 'App', id: string, identifier: any } } | null } };
+
+export type UnresolveBugReportMutationVariables = Exact<{
+  input: UnresolveBugReportInput;
+}>;
+
+
+export type UnresolveBugReportMutation = { __typename?: 'Mutation', unresolveBugReport: { __typename?: 'BugReport', description: string, expected?: string | null, platform?: string | null, diagnostics: any, screenshot?: string | null, resolvedAt?: any | null, resolutionNote?: string | null, forwardedUrl?: string | null, id: string, title: string, route?: string | null, appVersion?: string | null, createdAt: any, isResolved: boolean, forwardedAt?: any | null, hasScreenshot: boolean, resolvedBy?: { __typename?: 'User', id: string, username: string } | null, forwardedBy?: { __typename?: 'User', id: string, username: string } | null, client?: { __typename?: 'Client', id: string, name: string, issueUrl?: string | null, node?: { __typename?: 'Device', id: string, name?: string | null } | null } | null, reporter?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', id: string, version: any, app: { __typename?: 'App', id: string, identifier: any } } | null } };
+
+export type ForwardBugReportMutationVariables = Exact<{
+  input: ForwardBugReportInput;
+}>;
+
+
+export type ForwardBugReportMutation = { __typename?: 'Mutation', forwardBugReport: { __typename?: 'BugReport', description: string, expected?: string | null, platform?: string | null, diagnostics: any, screenshot?: string | null, resolvedAt?: any | null, resolutionNote?: string | null, forwardedUrl?: string | null, id: string, title: string, route?: string | null, appVersion?: string | null, createdAt: any, isResolved: boolean, forwardedAt?: any | null, hasScreenshot: boolean, resolvedBy?: { __typename?: 'User', id: string, username: string } | null, forwardedBy?: { __typename?: 'User', id: string, username: string } | null, client?: { __typename?: 'Client', id: string, name: string, issueUrl?: string | null, node?: { __typename?: 'Device', id: string, name?: string | null } | null } | null, reporter?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', id: string, version: any, app: { __typename?: 'App', id: string, identifier: any } } | null } };
+
+export type DeleteBugReportMutationVariables = Exact<{
+  input: DeleteBugReportInput;
+}>;
+
+
+export type DeleteBugReportMutation = { __typename?: 'Mutation', deleteBugReport: string };
+
+export type CreateCollaborationMutationVariables = Exact<{
+  input: CreateCollaborationInput;
+}>;
+
+
+export type CreateCollaborationMutation = { __typename?: 'Mutation', createCollaboration: { __typename?: 'Collaboration', key: string, name: string, description?: string | null, createdAt: any, id: string, lokId: string, createdBy?: { __typename?: 'User', id: string, username: string } | null } };
+
+export type UpdateCollaborationMutationVariables = Exact<{
+  input: UpdateCollaborationInput;
+}>;
+
+
+export type UpdateCollaborationMutation = { __typename?: 'Mutation', updateCollaboration: { __typename?: 'Collaboration', key: string, name: string, description?: string | null, createdAt: any, id: string, lokId: string, createdBy?: { __typename?: 'User', id: string, username: string } | null } };
+
+export type DeleteCollaborationMutationVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type DeleteCollaborationMutation = { __typename?: 'Mutation', deleteCollaboration: string };
+
+export type UpdateDeviceMutationVariables = Exact<{
+  input: UpdateDeviceInput;
+}>;
+
+
+export type UpdateDeviceMutation = { __typename?: 'Mutation', updateDevice: { __typename?: 'Device', id: string, name?: string | null, nodeId: string, deviceId: string, clientCount: number, deviceGroups: Array<{ __typename?: 'DeviceGroup', id: string, name: string }>, clients: Array<{ __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null }> } };
+
+export type CreateInviteMutationVariables = Exact<{
+  input: CreateInviteInput;
+}>;
+
+
+export type CreateInviteMutation = { __typename?: 'Mutation', createInvite: { __typename?: 'Invite', id: string, createdAt: any, valid: boolean, status: string, expiresAt?: any | null, token: string, inviteUrl: string, roles: Array<{ __typename?: 'Role', id: string, identifier: string }>, acceptedBy?: { __typename?: 'User', id: string, username: string } | null } };
+
+export type ShareCollaborationMutationVariables = Exact<{
+  input: CreateInviteInput;
+}>;
+
+
+export type ShareCollaborationMutation = { __typename?: 'Mutation', createInvite: { __typename?: 'Invite', id: string, inviteUrl: string, expiresAt?: any | null, uses: number, maxUses?: number | null, mesh: boolean, valid: boolean, collaborations?: Array<{ __typename?: 'SharedCollaboration', collaboration: string, roles: Array<string> }> | null } };
+
+export type RevokeCollaborationLinkMutationVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type RevokeCollaborationLinkMutation = { __typename?: 'Mutation', cancelInvite: { __typename?: 'Invite', id: string } };
+
+export type CancelInviteMutationVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type CancelInviteMutation = { __typename?: 'Mutation', cancelInvite: { __typename?: 'Invite', id: string, status: string, valid: boolean } };
+
+export type RequestMembershipMutationVariables = Exact<{
+  input: RequestMembershipInput;
+}>;
+
+
+export type RequestMembershipMutation = { __typename?: 'Mutation', requestMembership: boolean };
+
+export type ApproveMembershipRequestMutationVariables = Exact<{
+  input: ApproveMembershipRequestInput;
+}>;
+
+
+export type ApproveMembershipRequestMutation = { __typename?: 'Mutation', approveMembershipRequest: { __typename?: 'Membership', id: string } };
+
+export type DeclineMembershipRequestMutationVariables = Exact<{
+  input: DeclineMembershipRequestInput;
+}>;
+
+
+export type DeclineMembershipRequestMutation = { __typename?: 'Mutation', declineMembershipRequest: { __typename?: 'MembershipRequest', id: string, reason?: string | null, status: string, createdAt: any, user: { __typename?: 'User', id: string, username: string } } };
+
+export type NotifyUserMutationVariables = Exact<{
+  input: NotifyUserInput;
+}>;
+
+
+export type NotifyUserMutation = { __typename?: 'Mutation', notifyUser: boolean };
+
+export type UpdateOrganizationMutationVariables = Exact<{
+  input: UpdateOrganizationInput;
+}>;
+
+
+export type UpdateOrganizationMutation = { __typename?: 'Mutation', updateOrganization: { __typename?: 'Organization', id: string, name: string, slug: string, description?: string | null, brandHue?: number | null, brandChroma?: number | null, roles: Array<{ __typename?: 'Role', id: string, identifier: string, description: string, isAdminRole: boolean, isDefaultRole: boolean }>, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null, profile: { __typename?: 'OrganizationProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } } };
+
+export type CreateOrganizationMutationVariables = Exact<{
+  input: CreateOrganizationInput;
+}>;
+
+
+export type CreateOrganizationMutation = { __typename?: 'Mutation', createOrganization: { __typename?: 'Organization', id: string, name: string, slug: string, description?: string | null, brandHue?: number | null, brandChroma?: number | null, roles: Array<{ __typename?: 'Role', id: string, identifier: string, description: string, isAdminRole: boolean, isDefaultRole: boolean }>, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null, profile: { __typename?: 'OrganizationProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } } };
+
+export type AddUserToOrganizationMutationVariables = Exact<{
+  input: AddUserToOrganizationInput;
+}>;
+
+
+export type AddUserToOrganizationMutation = { __typename?: 'Mutation', addUserToOrganization: { __typename?: 'Membership', id: string } };
+
+export type BugReportsQueryVariables = Exact<{
+  filters?: InputMaybe<BugReportFilter>;
+  ordering?: InputMaybe<Array<BugReportOrdering> | BugReportOrdering>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+}>;
+
+
+export type BugReportsQuery = { __typename?: 'Query', bugReports: Array<{ __typename?: 'BugReport', id: string, title: string, route?: string | null, appVersion?: string | null, createdAt: any, isResolved: boolean, forwardedAt?: any | null, hasScreenshot: boolean, reporter?: { __typename?: 'User', id: string, username: string } | null, client?: { __typename?: 'Client', id: string, name: string, node?: { __typename?: 'Device', id: string, name?: string | null } | null } | null, release?: { __typename?: 'Release', id: string, version: any, app: { __typename?: 'App', id: string, identifier: any } } | null }> };
+
+export type DetailBugReportQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type DetailBugReportQuery = { __typename?: 'Query', bugReport: { __typename?: 'BugReport', description: string, expected?: string | null, platform?: string | null, diagnostics: any, screenshot?: string | null, resolvedAt?: any | null, resolutionNote?: string | null, forwardedUrl?: string | null, id: string, title: string, route?: string | null, appVersion?: string | null, createdAt: any, isResolved: boolean, forwardedAt?: any | null, hasScreenshot: boolean, resolvedBy?: { __typename?: 'User', id: string, username: string } | null, forwardedBy?: { __typename?: 'User', id: string, username: string } | null, client?: { __typename?: 'Client', id: string, name: string, issueUrl?: string | null, node?: { __typename?: 'Device', id: string, name?: string | null } | null } | null, reporter?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', id: string, version: any, app: { __typename?: 'App', id: string, identifier: any } } | null } };
+
+export type ClientChipQueryVariables = Exact<{
+  clientId: Scalars['ID']['input'];
+}>;
+
+
+export type ClientChipQuery = { __typename?: 'Query', client: { __typename?: 'Client', id: string, clientId: string, name: string, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, release?: { __typename?: 'Release', id: string, version: any, app: { __typename?: 'App', id: string, identifier: any } } | null } };
+
+export type ClientChipsQueryVariables = Exact<{
+  clientIds: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
+}>;
+
+
+export type ClientChipsQuery = { __typename?: 'Query', clientsByClientId: Array<{ __typename?: 'ClientByClientId', requestedId: string, client: { __typename?: 'Client', id: string, clientId: string, name: string, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, release?: { __typename?: 'Release', id: string, version: any, app: { __typename?: 'App', id: string, identifier: any } } | null } }> };
+
+export type CollaborationsQueryVariables = Exact<{
+  filters?: InputMaybe<CollaborationFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+}>;
+
+
+export type CollaborationsQuery = { __typename?: 'Query', collaborations: Array<{ __typename?: 'Collaboration', key: string, name: string, description?: string | null, createdAt: any, id: string, lokId: string, createdBy?: { __typename?: 'User', id: string, username: string } | null }> };
+
+export type GetCollaborationQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type GetCollaborationQuery = { __typename?: 'Query', collaboration: { __typename?: 'Collaboration', key: string, name: string, description?: string | null, createdAt: any, id: string, lokId: string, createdBy?: { __typename?: 'User', id: string, username: string } | null } };
+
+export type IsMemberOfQueryVariables = Exact<{
+  organization: Scalars['ID']['input'];
+}>;
+
+
+export type IsMemberOfQuery = { __typename?: 'Query', mycontext: { __typename?: 'Context', memberOf: boolean } };
+
+export type BrowseDevicesQueryVariables = Exact<{
+  pagination?: InputMaybe<OffsetPaginationInput>;
+  filters?: InputMaybe<DeviceFilter>;
+  ordering?: InputMaybe<Array<DeviceOrdering> | DeviceOrdering>;
+}>;
+
+
+export type BrowseDevicesQuery = { __typename?: 'Query', devices: Array<{ __typename?: 'Device', id: string, name?: string | null, deviceId: string, clientCount: number, deviceGroups: Array<{ __typename?: 'DeviceGroup', id: string, name: string }> }> };
+
+export type DeviceFilterOptionsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type DeviceFilterOptionsQuery = { __typename?: 'Query', deviceGroups: Array<{ __typename?: 'DeviceGroup', id: string, name: string }> };
+
+export type ListDevicesQueryVariables = Exact<{
+  pagination?: InputMaybe<OffsetPaginationInput>;
+  filters?: InputMaybe<DeviceFilter>;
+}>;
+
+
+export type ListDevicesQuery = { __typename?: 'Query', devices: Array<{ __typename?: 'Device', id: string, name?: string | null, nodeId: string }> };
+
+export type GetDeviceQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type GetDeviceQuery = { __typename?: 'Query', device: { __typename?: 'Device', id: string, name?: string | null, nodeId: string, deviceId: string, clientCount: number, deviceGroups: Array<{ __typename?: 'DeviceGroup', id: string, name: string }>, clients: Array<{ __typename?: 'Client', id: string, name: string, kind: ClientKind, user?: { __typename?: 'User', id: string, username: string } | null, release?: { __typename?: 'Release', version: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null, app: { __typename?: 'App', id: string, identifier: any, logo?: { __typename?: 'MediaStore', presignedUrl: string } | null } } | null }> } };
+
+export type DeviceChipQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type DeviceChipQuery = { __typename?: 'Query', deviceByDeviceId: { __typename?: 'Device', id: string, name?: string | null, deviceId: string } };
+
+export type DeviceChipsQueryVariables = Exact<{
+  deviceIds: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
+  limit: Scalars['Int']['input'];
+}>;
+
+
+export type DeviceChipsQuery = { __typename?: 'Query', devices: Array<{ __typename?: 'Device', id: string, name?: string | null, deviceId: string }> };
+
+export type MyHubHealthQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type MyHubHealthQuery = { __typename?: 'Query', mycontext: { __typename?: 'Context', hub?: { __typename?: 'Hub', id: string, name: string, identifier: any, version: string, online: boolean, lastSeenAt?: any | null, offlineAt?: any | null, lastHealthy?: boolean | null, meshConnected?: boolean | null, meshHost: string, latestHealth?: { __typename?: 'HubHealthReport', id: string, healthy: boolean, createdAt: any, instances: Array<{ __typename?: 'InstanceHealth', healthy: boolean, reason?: string | null, instance: { __typename?: 'ServiceInstance', id: string, instanceId: string, name: string, aliases: Array<{ __typename?: 'InstanceAlias', id: string }> } }> } | null } | null } };
+
+export type GrantedHubServicesQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type GrantedHubServicesQuery = { __typename?: 'Query', mycontext: { __typename?: 'Context', hub?: { __typename?: 'Hub', id: string, name: string, online: boolean, lastSeenAt?: any | null, latestHealth?: { __typename?: 'HubHealthReport', id: string, createdAt: any, instances: Array<{ __typename?: 'InstanceHealth', healthy: boolean, reason?: string | null, instance: { __typename?: 'ServiceInstance', id: string, instanceId: string, release: { __typename?: 'ServiceRelease', id: string, version: string, service: { __typename?: 'Service', id: string, identifier: any, name: string } } } }> } | null } | null } };
+
+export type CollaborationLinksQueryVariables = Exact<{
+  collaboration?: InputMaybe<Scalars['ID']['input']>;
+}>;
+
+
+export type CollaborationLinksQuery = { __typename?: 'Query', invites: Array<{ __typename?: 'Invite', id: string, inviteUrl: string, expiresAt?: any | null, uses: number, maxUses?: number | null, mesh: boolean, valid: boolean, collaborations?: Array<{ __typename?: 'SharedCollaboration', collaboration: string, roles: Array<string> }> | null }> };
+
+export type TeamInvitesQueryVariables = Exact<{
+  filters?: InputMaybe<InviteFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+}>;
+
+
+export type TeamInvitesQuery = { __typename?: 'Query', invites: Array<{ __typename?: 'Invite', id: string, createdAt: any, valid: boolean, status: string, expiresAt?: any | null, token: string, inviteUrl: string, roles: Array<{ __typename?: 'Role', id: string, identifier: string }>, acceptedBy?: { __typename?: 'User', id: string, username: string } | null }> };
+
+export type MandatesQueryVariables = Exact<{
+  filters?: InputMaybe<MandateFilter>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+}>;
+
+
+export type MandatesQuery = { __typename?: 'Query', mandates: Array<{ __typename?: 'Mandate', id: string, label: string, keyPrefix: string, claimant: MandateClaimant, origin: MandateOrigin, agentIdentifier?: string | null, attestation: string, maxClients?: number | null, createdAt: any, expiresAt?: any | null, revokedAt?: any | null, isLive: boolean, clientCount: number, subject: { __typename?: 'MandatePin', identifier?: string | null, version?: string | null, deviceId?: string | null, scopes?: Array<string> | null }, grantor: { __typename?: 'User', id: string, username: string }, agentDevice?: { __typename?: 'Device', id: string, deviceId: string, name?: string | null } | null, agentUser?: { __typename?: 'User', id: string, username: string } | null }> };
+
+export type GetMandateQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type GetMandateQuery = { __typename?: 'Query', mandate: { __typename?: 'Mandate', id: string, label: string, keyPrefix: string, claimant: MandateClaimant, origin: MandateOrigin, agentIdentifier?: string | null, attestation: string, maxClients?: number | null, createdAt: any, expiresAt?: any | null, revokedAt?: any | null, isLive: boolean, clientCount: number, clients: Array<{ __typename?: 'Client', id: string, clientId: string, name: string, node?: { __typename?: 'Device', id: string, name?: string | null } | null }>, hub: { __typename?: 'Hub', id: string, name: string, identifier: any }, subject: { __typename?: 'MandatePin', identifier?: string | null, version?: string | null, deviceId?: string | null, scopes?: Array<string> | null }, grantor: { __typename?: 'User', id: string, username: string }, agentDevice?: { __typename?: 'Device', id: string, deviceId: string, name?: string | null } | null, agentUser?: { __typename?: 'User', id: string, username: string } | null } };
+
+export type MandateStatusesQueryVariables = Exact<{
+  ids: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
+  limit: Scalars['Int']['input'];
+}>;
+
+
+export type MandateStatusesQuery = { __typename?: 'Query', mandates: Array<{ __typename?: 'Mandate', id: string, isLive: boolean, expiresAt?: any | null, revokedAt?: any | null }> };
+
+export type StandingMandateQueryVariables = Exact<{
+  agent: Scalars['AppIdentifier']['input'];
+  subject: Scalars['AppIdentifier']['input'];
+  allowMesh: Scalars['Boolean']['input'];
+}>;
+
+
+export type StandingMandateQuery = { __typename?: 'Query', mandates: Array<{ __typename?: 'Mandate', id: string }> };
+
+export type MandateSettingValueFragment = { __typename?: 'SettingValuePreview', id: string, name: string, secret: boolean, last4?: string | null, organizationValue: boolean };
+
+export type MandateSettingsQueryVariables = Exact<{
+  manifest: ManifestInput;
+}>;
+
+
+export type MandateSettingsQuery = { __typename?: 'Query', mandateSettings: Array<{ __typename?: 'MandateSetting', key: string, kind?: string | null, description?: string | null, secret: boolean, required: boolean, ambiguous: boolean, blocks: boolean, candidates: Array<{ __typename?: 'SettingValuePreview', id: string, name: string, secret: boolean, last4?: string | null, organizationValue: boolean }>, picked?: { __typename?: 'SettingValuePreview', id: string, name: string, secret: boolean, last4?: string | null, organizationValue: boolean } | null }> };
+
+export type TeamMemberDetailQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type TeamMemberDetailQuery = { __typename?: 'Query', user: { __typename?: 'User', id: string, username: string, email?: string | null, firstName?: string | null, lastName?: string | null, avatar?: string | null, memberships: Array<{ __typename?: 'Membership', id: string, createdAt?: any | null, roles: Array<{ __typename?: 'Role', id: string, identifier: string }> }>, groups: Array<{ __typename?: 'Group', id: string, name: string }>, profile: { __typename?: 'Profile', id: string, name?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } } };
+
+export type TeamMembersQueryVariables = Exact<{
+  organization: Scalars['ID']['input'];
+  filters?: InputMaybe<MembershipFilter>;
+  offset?: Scalars['Int']['input'];
+  limit: Scalars['Int']['input'];
+}>;
+
+
+export type TeamMembersQuery = { __typename?: 'Query', organization: { __typename?: 'Organization', id: string, memberships: Array<{ __typename?: 'Membership', id: string, createdAt?: any | null, roles: Array<{ __typename?: 'Role', id: string, identifier: string }>, user: { __typename?: 'User', id: string, username: string, firstName?: string | null, lastName?: string | null, profile: { __typename?: 'Profile', id: string, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } } }> }, membershipStats: { __typename?: 'MembershipStats', count: number } };
+
+export type TeamCountsQueryVariables = Exact<{
+  admins?: InputMaybe<MembershipFilter>;
+}>;
+
+
+export type TeamCountsQuery = { __typename?: 'Query', members: { __typename?: 'MembershipStats', count: number }, admins: { __typename?: 'MembershipStats', count: number } };
+
+export type NewMembersQueryVariables = Exact<{
+  organization: Scalars['ID']['input'];
+  since: Scalars['DateTime']['input'];
+  limit: Scalars['Int']['input'];
+}>;
+
+
+export type NewMembersQuery = { __typename?: 'Query', organization: { __typename?: 'Organization', id: string, newMembers: Array<{ __typename?: 'Membership', createdAt?: any | null, id: string, roles: Array<{ __typename?: 'Role', id: string, identifier: string }>, user: { __typename?: 'User', id: string, username: string, firstName?: string | null, lastName?: string | null, profile: { __typename?: 'Profile', id: string, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } } }> } };
+
+export type PendingMembershipRequestsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type PendingMembershipRequestsQuery = { __typename?: 'Query', membershipRequests: Array<{ __typename?: 'MembershipRequest', id: string, reason?: string | null, status: string, createdAt: any, user: { __typename?: 'User', id: string, username: string } }> };
+
+export type OrganizationQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type OrganizationQuery = { __typename?: 'Query', organization: { __typename?: 'Organization', id: string, name: string, slug: string, description?: string | null, brandHue?: number | null, brandChroma?: number | null, roles: Array<{ __typename?: 'Role', id: string, identifier: string, description: string, isAdminRole: boolean, isDefaultRole: boolean }>, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null, profile: { __typename?: 'OrganizationProfile', id: string, bio?: string | null, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } } };
+
+export type RoleOptionsQueryVariables = Exact<{
+  search?: InputMaybe<Scalars['String']['input']>;
+  values?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
+}>;
+
+
+export type RoleOptionsQuery = { __typename?: 'Query', options: Array<{ __typename?: 'Role', value: string, label: string }> };
+
+export type UserChipsQueryVariables = Exact<{
+  ids: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
+  limit: Scalars['Int']['input'];
+}>;
+
+
+export type UserChipsQuery = { __typename?: 'Query', users: Array<{ __typename?: 'User', id: string, username: string, profile: { __typename?: 'Profile', id: string, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } }> };
+
+export type UserChipQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type UserChipQuery = { __typename?: 'Query', user: { __typename?: 'User', id: string, username: string, profile: { __typename?: 'Profile', id: string, avatar?: { __typename?: 'MediaStore', presignedUrl: string } | null } } };
+
+export type WatchMyMessagesSubscriptionVariables = Exact<{ [key: string]: never; }>;
+
+
+export type WatchMyMessagesSubscription = { __typename?: 'Subscription', myMessages: { __typename?: 'SystemMessageEvent', delete?: string | null, create?: { __typename?: 'SystemMessage', id: string } | null, update?: { __typename?: 'SystemMessage', id: string } | null } };
+
+export type WatchMembershipRequestsSubscriptionVariables = Exact<{ [key: string]: never; }>;
+
+
+export type WatchMembershipRequestsSubscription = { __typename?: 'Subscription', membershipRequests: { __typename?: 'MembershipRequestEvent', create?: { __typename?: 'MembershipRequest', id: string, reason?: string | null, status: string, createdAt: any, user: { __typename?: 'User', id: string, username: string } } | null, update?: { __typename?: 'MembershipRequest', id: string, reason?: string | null, status: string, createdAt: any, user: { __typename?: 'User', id: string, username: string } } | null } };
+
+export type WatchHubHealthSubscriptionVariables = Exact<{
+  hub?: InputMaybe<Scalars['ID']['input']>;
+}>;
+
+
+export type WatchHubHealthSubscription = { __typename?: 'Subscription', hubHealth: { __typename?: 'Hub', id: string, name: string, identifier: any, version: string, online: boolean, lastSeenAt?: any | null, offlineAt?: any | null, lastHealthy?: boolean | null, meshConnected?: boolean | null, meshHost: string, latestHealth?: { __typename?: 'HubHealthReport', id: string, healthy: boolean, createdAt: any, instances: Array<{ __typename?: 'InstanceHealth', healthy: boolean, reason?: string | null, instance: { __typename?: 'ServiceInstance', id: string, instanceId: string, name: string, aliases: Array<{ __typename?: 'InstanceAlias', id: string }> } }> } | null } };
+
 export const InstanceAliasFragmentDoc = gql`
     fragment InstanceAlias on InstanceAlias {
   host
@@ -3024,6 +3453,15 @@ export const DetailAppFragmentDoc = gql`
 export const ListServiceInstanceFragmentDoc = gql`
     fragment ListServiceInstance on ServiceInstance {
   id
+  release {
+    id
+    version
+    service {
+      id
+      identifier
+      name
+    }
+  }
 }
     `;
 export const ListClientFragmentDoc = gql`
@@ -3353,6 +3791,381 @@ export const MeUserFragmentDoc = gql`
   firstName
   lastName
   avatar
+}
+    `;
+export const ListBugReportFragmentDoc = gql`
+    fragment ListBugReport on BugReport {
+  id
+  title
+  route
+  appVersion
+  createdAt
+  isResolved
+  forwardedAt
+  hasScreenshot
+  reporter {
+    id
+    username
+  }
+  client {
+    id
+    name
+    node {
+      id
+      name
+    }
+  }
+  release {
+    id
+    version
+    app {
+      id
+      identifier
+    }
+  }
+}
+    `;
+export const DetailBugReportFragmentDoc = gql`
+    fragment DetailBugReport on BugReport {
+  ...ListBugReport
+  description
+  expected
+  platform
+  diagnostics
+  screenshot
+  resolvedAt
+  resolutionNote
+  resolvedBy {
+    id
+    username
+  }
+  forwardedUrl
+  forwardedBy {
+    id
+    username
+  }
+  client {
+    id
+    name
+    issueUrl
+    node {
+      id
+      name
+    }
+  }
+}
+    ${ListBugReportFragmentDoc}`;
+export const ClientChipFragmentDoc = gql`
+    fragment ClientChip on Client {
+  id
+  clientId
+  name
+  logo {
+    presignedUrl
+  }
+  release {
+    id
+    version
+    app {
+      id
+      identifier
+    }
+  }
+}
+    `;
+export const CollaborationFragmentDoc = gql`
+    fragment Collaboration on Collaboration {
+  id: key
+  lokId: id
+  key
+  name
+  description
+  createdAt
+  createdBy {
+    id
+    username
+  }
+}
+    `;
+export const ListDeviceGroupFragmentDoc = gql`
+    fragment ListDeviceGroup on DeviceGroup {
+  id
+  name
+}
+    `;
+export const DetailDeviceFragmentDoc = gql`
+    fragment DetailDevice on Device {
+  id
+  name
+  nodeId
+  deviceId
+  deviceGroups {
+    ...ListDeviceGroup
+  }
+  clientCount
+  clients(pagination: {limit: 50}) {
+    ...ListClient
+  }
+}
+    ${ListDeviceGroupFragmentDoc}
+${ListClientFragmentDoc}`;
+export const ListDeviceFragmentDoc = gql`
+    fragment ListDevice on Device {
+  id
+  name
+  nodeId
+}
+    `;
+export const BrowseDeviceFragmentDoc = gql`
+    fragment BrowseDevice on Device {
+  id
+  name
+  deviceId
+  deviceGroups {
+    id
+    name
+  }
+  clientCount
+}
+    `;
+export const DeviceChipFragmentDoc = gql`
+    fragment DeviceChip on Device {
+  id
+  name
+  deviceId
+}
+    `;
+export const InstanceHealthFragmentDoc = gql`
+    fragment InstanceHealth on InstanceHealth {
+  healthy
+  reason
+  instance {
+    id
+    instanceId
+    name
+    aliases {
+      id
+    }
+  }
+}
+    `;
+export const HubHealthFragmentDoc = gql`
+    fragment HubHealth on Hub {
+  id
+  name
+  identifier
+  version
+  online
+  lastSeenAt
+  offlineAt
+  lastHealthy
+  meshConnected
+  meshHost
+  latestHealth {
+    id
+    healthy
+    createdAt
+    instances {
+      ...InstanceHealth
+    }
+  }
+}
+    ${InstanceHealthFragmentDoc}`;
+export const TeamInviteFragmentDoc = gql`
+    fragment TeamInvite on Invite {
+  id
+  createdAt
+  valid
+  status
+  expiresAt
+  token
+  inviteUrl
+  roles {
+    id
+    identifier
+  }
+  acceptedBy {
+    id
+    username
+  }
+}
+    `;
+export const CollaborationLinkFragmentDoc = gql`
+    fragment CollaborationLink on Invite {
+  id
+  inviteUrl
+  expiresAt
+  uses
+  maxUses
+  mesh
+  valid
+  collaborations {
+    collaboration
+    roles
+  }
+}
+    `;
+export const ListMandateFragmentDoc = gql`
+    fragment ListMandate on Mandate {
+  id
+  label
+  keyPrefix
+  claimant
+  origin
+  agentIdentifier
+  subject {
+    identifier
+    version
+    deviceId
+    scopes
+  }
+  attestation
+  maxClients
+  createdAt
+  expiresAt
+  revokedAt
+  isLive
+  grantor {
+    id
+    username
+  }
+  agentDevice {
+    id
+    deviceId
+    name
+  }
+  agentUser {
+    id
+    username
+  }
+  clientCount
+}
+    `;
+export const DetailMandateFragmentDoc = gql`
+    fragment DetailMandate on Mandate {
+  ...ListMandate
+  clients {
+    id
+    clientId
+    name
+    node {
+      id
+      name
+    }
+  }
+  hub {
+    id
+    name
+    identifier
+  }
+}
+    ${ListMandateFragmentDoc}`;
+export const ListOrganizationFragmentDoc = gql`
+    fragment ListOrganization on Organization {
+  id
+  name
+  slug
+  brandHue
+  brandChroma
+  avatar {
+    presignedUrl
+  }
+}
+    `;
+export const MembershipFragmentDoc = gql`
+    fragment Membership on Membership {
+  id
+  brandHue
+  brandChroma
+  roles {
+    identifier
+    id
+  }
+  organization {
+    ...ListOrganization
+  }
+}
+    ${ListOrganizationFragmentDoc}`;
+export const TeamMemberFragmentDoc = gql`
+    fragment TeamMember on Membership {
+  id
+  roles {
+    id
+    identifier
+  }
+  user {
+    id
+    username
+    firstName
+    lastName
+    profile {
+      id
+      avatar {
+        presignedUrl
+      }
+    }
+  }
+  createdAt
+}
+    `;
+export const MembershipRequestFragmentDoc = gql`
+    fragment MembershipRequest on MembershipRequest {
+  id
+  reason
+  status
+  createdAt
+  user {
+    id
+    username
+  }
+}
+    `;
+export const OrganizationFragmentDoc = gql`
+    fragment Organization on Organization {
+  id
+  name
+  slug
+  description
+  brandHue
+  brandChroma
+  roles {
+    id
+    identifier
+    description
+    isAdminRole
+    isDefaultRole
+  }
+  avatar {
+    presignedUrl
+  }
+  profile {
+    id
+    bio
+    avatar {
+      presignedUrl
+    }
+  }
+}
+    `;
+export const UserChipFragmentDoc = gql`
+    fragment UserChip on User {
+  id
+  username
+  profile {
+    id
+    avatar {
+      presignedUrl
+    }
+  }
+}
+    `;
+export const MandateSettingValueFragmentDoc = gql`
+    fragment MandateSettingValue on SettingValuePreview {
+  id
+  name
+  secret
+  last4
+  organizationValue
 }
     `;
 export const RegisterComChannelDocument = gql`
@@ -5060,3 +5873,1945 @@ export function useProfileLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHook
 export type ProfileQueryHookResult = ReturnType<typeof useProfileQuery>;
 export type ProfileLazyQueryHookResult = ReturnType<typeof useProfileLazyQuery>;
 export type ProfileQueryResult = Apollo.QueryResult<ProfileQuery, ProfileQueryVariables>;
+export const CreateBugReportDocument = gql`
+    mutation CreateBugReport($input: CreateBugReportInput!) {
+  createBugReport(input: $input) {
+    id
+    title
+  }
+}
+    `;
+export type CreateBugReportMutationFn = Apollo.MutationFunction<CreateBugReportMutation, CreateBugReportMutationVariables>;
+
+/**
+ * __useCreateBugReportMutation__
+ *
+ * To run a mutation, you first call `useCreateBugReportMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateBugReportMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createBugReportMutation, { data, loading, error }] = useCreateBugReportMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useCreateBugReportMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<CreateBugReportMutation, CreateBugReportMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<CreateBugReportMutation, CreateBugReportMutationVariables>(CreateBugReportDocument, options);
+      }
+export type CreateBugReportMutationHookResult = ReturnType<typeof useCreateBugReportMutation>;
+export type CreateBugReportMutationResult = Apollo.MutationResult<CreateBugReportMutation>;
+export type CreateBugReportMutationOptions = Apollo.BaseMutationOptions<CreateBugReportMutation, CreateBugReportMutationVariables>;
+export const ResolveBugReportDocument = gql`
+    mutation ResolveBugReport($input: ResolveBugReportInput!) {
+  resolveBugReport(input: $input) {
+    ...DetailBugReport
+  }
+}
+    ${DetailBugReportFragmentDoc}`;
+export type ResolveBugReportMutationFn = Apollo.MutationFunction<ResolveBugReportMutation, ResolveBugReportMutationVariables>;
+
+/**
+ * __useResolveBugReportMutation__
+ *
+ * To run a mutation, you first call `useResolveBugReportMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useResolveBugReportMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [resolveBugReportMutation, { data, loading, error }] = useResolveBugReportMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useResolveBugReportMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<ResolveBugReportMutation, ResolveBugReportMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<ResolveBugReportMutation, ResolveBugReportMutationVariables>(ResolveBugReportDocument, options);
+      }
+export type ResolveBugReportMutationHookResult = ReturnType<typeof useResolveBugReportMutation>;
+export type ResolveBugReportMutationResult = Apollo.MutationResult<ResolveBugReportMutation>;
+export type ResolveBugReportMutationOptions = Apollo.BaseMutationOptions<ResolveBugReportMutation, ResolveBugReportMutationVariables>;
+export const UnresolveBugReportDocument = gql`
+    mutation UnresolveBugReport($input: UnresolveBugReportInput!) {
+  unresolveBugReport(input: $input) {
+    ...DetailBugReport
+  }
+}
+    ${DetailBugReportFragmentDoc}`;
+export type UnresolveBugReportMutationFn = Apollo.MutationFunction<UnresolveBugReportMutation, UnresolveBugReportMutationVariables>;
+
+/**
+ * __useUnresolveBugReportMutation__
+ *
+ * To run a mutation, you first call `useUnresolveBugReportMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUnresolveBugReportMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [unresolveBugReportMutation, { data, loading, error }] = useUnresolveBugReportMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUnresolveBugReportMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<UnresolveBugReportMutation, UnresolveBugReportMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<UnresolveBugReportMutation, UnresolveBugReportMutationVariables>(UnresolveBugReportDocument, options);
+      }
+export type UnresolveBugReportMutationHookResult = ReturnType<typeof useUnresolveBugReportMutation>;
+export type UnresolveBugReportMutationResult = Apollo.MutationResult<UnresolveBugReportMutation>;
+export type UnresolveBugReportMutationOptions = Apollo.BaseMutationOptions<UnresolveBugReportMutation, UnresolveBugReportMutationVariables>;
+export const ForwardBugReportDocument = gql`
+    mutation ForwardBugReport($input: ForwardBugReportInput!) {
+  forwardBugReport(input: $input) {
+    ...DetailBugReport
+  }
+}
+    ${DetailBugReportFragmentDoc}`;
+export type ForwardBugReportMutationFn = Apollo.MutationFunction<ForwardBugReportMutation, ForwardBugReportMutationVariables>;
+
+/**
+ * __useForwardBugReportMutation__
+ *
+ * To run a mutation, you first call `useForwardBugReportMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useForwardBugReportMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [forwardBugReportMutation, { data, loading, error }] = useForwardBugReportMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useForwardBugReportMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<ForwardBugReportMutation, ForwardBugReportMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<ForwardBugReportMutation, ForwardBugReportMutationVariables>(ForwardBugReportDocument, options);
+      }
+export type ForwardBugReportMutationHookResult = ReturnType<typeof useForwardBugReportMutation>;
+export type ForwardBugReportMutationResult = Apollo.MutationResult<ForwardBugReportMutation>;
+export type ForwardBugReportMutationOptions = Apollo.BaseMutationOptions<ForwardBugReportMutation, ForwardBugReportMutationVariables>;
+export const DeleteBugReportDocument = gql`
+    mutation DeleteBugReport($input: DeleteBugReportInput!) {
+  deleteBugReport(input: $input)
+}
+    `;
+export type DeleteBugReportMutationFn = Apollo.MutationFunction<DeleteBugReportMutation, DeleteBugReportMutationVariables>;
+
+/**
+ * __useDeleteBugReportMutation__
+ *
+ * To run a mutation, you first call `useDeleteBugReportMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteBugReportMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteBugReportMutation, { data, loading, error }] = useDeleteBugReportMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useDeleteBugReportMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<DeleteBugReportMutation, DeleteBugReportMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<DeleteBugReportMutation, DeleteBugReportMutationVariables>(DeleteBugReportDocument, options);
+      }
+export type DeleteBugReportMutationHookResult = ReturnType<typeof useDeleteBugReportMutation>;
+export type DeleteBugReportMutationResult = Apollo.MutationResult<DeleteBugReportMutation>;
+export type DeleteBugReportMutationOptions = Apollo.BaseMutationOptions<DeleteBugReportMutation, DeleteBugReportMutationVariables>;
+export const CreateCollaborationDocument = gql`
+    mutation CreateCollaboration($input: CreateCollaborationInput!) {
+  createCollaboration(input: $input) {
+    ...Collaboration
+  }
+}
+    ${CollaborationFragmentDoc}`;
+export type CreateCollaborationMutationFn = Apollo.MutationFunction<CreateCollaborationMutation, CreateCollaborationMutationVariables>;
+
+/**
+ * __useCreateCollaborationMutation__
+ *
+ * To run a mutation, you first call `useCreateCollaborationMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateCollaborationMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createCollaborationMutation, { data, loading, error }] = useCreateCollaborationMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useCreateCollaborationMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<CreateCollaborationMutation, CreateCollaborationMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<CreateCollaborationMutation, CreateCollaborationMutationVariables>(CreateCollaborationDocument, options);
+      }
+export type CreateCollaborationMutationHookResult = ReturnType<typeof useCreateCollaborationMutation>;
+export type CreateCollaborationMutationResult = Apollo.MutationResult<CreateCollaborationMutation>;
+export type CreateCollaborationMutationOptions = Apollo.BaseMutationOptions<CreateCollaborationMutation, CreateCollaborationMutationVariables>;
+export const UpdateCollaborationDocument = gql`
+    mutation UpdateCollaboration($input: UpdateCollaborationInput!) {
+  updateCollaboration(input: $input) {
+    ...Collaboration
+  }
+}
+    ${CollaborationFragmentDoc}`;
+export type UpdateCollaborationMutationFn = Apollo.MutationFunction<UpdateCollaborationMutation, UpdateCollaborationMutationVariables>;
+
+/**
+ * __useUpdateCollaborationMutation__
+ *
+ * To run a mutation, you first call `useUpdateCollaborationMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateCollaborationMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateCollaborationMutation, { data, loading, error }] = useUpdateCollaborationMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateCollaborationMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<UpdateCollaborationMutation, UpdateCollaborationMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<UpdateCollaborationMutation, UpdateCollaborationMutationVariables>(UpdateCollaborationDocument, options);
+      }
+export type UpdateCollaborationMutationHookResult = ReturnType<typeof useUpdateCollaborationMutation>;
+export type UpdateCollaborationMutationResult = Apollo.MutationResult<UpdateCollaborationMutation>;
+export type UpdateCollaborationMutationOptions = Apollo.BaseMutationOptions<UpdateCollaborationMutation, UpdateCollaborationMutationVariables>;
+export const DeleteCollaborationDocument = gql`
+    mutation DeleteCollaboration($id: ID!) {
+  deleteCollaboration(input: {id: $id})
+}
+    `;
+export type DeleteCollaborationMutationFn = Apollo.MutationFunction<DeleteCollaborationMutation, DeleteCollaborationMutationVariables>;
+
+/**
+ * __useDeleteCollaborationMutation__
+ *
+ * To run a mutation, you first call `useDeleteCollaborationMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteCollaborationMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteCollaborationMutation, { data, loading, error }] = useDeleteCollaborationMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useDeleteCollaborationMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<DeleteCollaborationMutation, DeleteCollaborationMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<DeleteCollaborationMutation, DeleteCollaborationMutationVariables>(DeleteCollaborationDocument, options);
+      }
+export type DeleteCollaborationMutationHookResult = ReturnType<typeof useDeleteCollaborationMutation>;
+export type DeleteCollaborationMutationResult = Apollo.MutationResult<DeleteCollaborationMutation>;
+export type DeleteCollaborationMutationOptions = Apollo.BaseMutationOptions<DeleteCollaborationMutation, DeleteCollaborationMutationVariables>;
+export const UpdateDeviceDocument = gql`
+    mutation UpdateDevice($input: UpdateDeviceInput!) {
+  updateDevice(input: $input) {
+    ...DetailDevice
+  }
+}
+    ${DetailDeviceFragmentDoc}`;
+export type UpdateDeviceMutationFn = Apollo.MutationFunction<UpdateDeviceMutation, UpdateDeviceMutationVariables>;
+
+/**
+ * __useUpdateDeviceMutation__
+ *
+ * To run a mutation, you first call `useUpdateDeviceMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateDeviceMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateDeviceMutation, { data, loading, error }] = useUpdateDeviceMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateDeviceMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<UpdateDeviceMutation, UpdateDeviceMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<UpdateDeviceMutation, UpdateDeviceMutationVariables>(UpdateDeviceDocument, options);
+      }
+export type UpdateDeviceMutationHookResult = ReturnType<typeof useUpdateDeviceMutation>;
+export type UpdateDeviceMutationResult = Apollo.MutationResult<UpdateDeviceMutation>;
+export type UpdateDeviceMutationOptions = Apollo.BaseMutationOptions<UpdateDeviceMutation, UpdateDeviceMutationVariables>;
+export const CreateInviteDocument = gql`
+    mutation CreateInvite($input: CreateInviteInput!) {
+  createInvite(input: $input) {
+    ...TeamInvite
+  }
+}
+    ${TeamInviteFragmentDoc}`;
+export type CreateInviteMutationFn = Apollo.MutationFunction<CreateInviteMutation, CreateInviteMutationVariables>;
+
+/**
+ * __useCreateInviteMutation__
+ *
+ * To run a mutation, you first call `useCreateInviteMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateInviteMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createInviteMutation, { data, loading, error }] = useCreateInviteMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useCreateInviteMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<CreateInviteMutation, CreateInviteMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<CreateInviteMutation, CreateInviteMutationVariables>(CreateInviteDocument, options);
+      }
+export type CreateInviteMutationHookResult = ReturnType<typeof useCreateInviteMutation>;
+export type CreateInviteMutationResult = Apollo.MutationResult<CreateInviteMutation>;
+export type CreateInviteMutationOptions = Apollo.BaseMutationOptions<CreateInviteMutation, CreateInviteMutationVariables>;
+export const ShareCollaborationDocument = gql`
+    mutation ShareCollaboration($input: CreateInviteInput!) {
+  createInvite(input: $input) {
+    ...CollaborationLink
+  }
+}
+    ${CollaborationLinkFragmentDoc}`;
+export type ShareCollaborationMutationFn = Apollo.MutationFunction<ShareCollaborationMutation, ShareCollaborationMutationVariables>;
+
+/**
+ * __useShareCollaborationMutation__
+ *
+ * To run a mutation, you first call `useShareCollaborationMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useShareCollaborationMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [shareCollaborationMutation, { data, loading, error }] = useShareCollaborationMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useShareCollaborationMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<ShareCollaborationMutation, ShareCollaborationMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<ShareCollaborationMutation, ShareCollaborationMutationVariables>(ShareCollaborationDocument, options);
+      }
+export type ShareCollaborationMutationHookResult = ReturnType<typeof useShareCollaborationMutation>;
+export type ShareCollaborationMutationResult = Apollo.MutationResult<ShareCollaborationMutation>;
+export type ShareCollaborationMutationOptions = Apollo.BaseMutationOptions<ShareCollaborationMutation, ShareCollaborationMutationVariables>;
+export const RevokeCollaborationLinkDocument = gql`
+    mutation RevokeCollaborationLink($id: ID!) {
+  cancelInvite(input: {id: $id, revokeShared: true}) {
+    id
+  }
+}
+    `;
+export type RevokeCollaborationLinkMutationFn = Apollo.MutationFunction<RevokeCollaborationLinkMutation, RevokeCollaborationLinkMutationVariables>;
+
+/**
+ * __useRevokeCollaborationLinkMutation__
+ *
+ * To run a mutation, you first call `useRevokeCollaborationLinkMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useRevokeCollaborationLinkMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [revokeCollaborationLinkMutation, { data, loading, error }] = useRevokeCollaborationLinkMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useRevokeCollaborationLinkMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<RevokeCollaborationLinkMutation, RevokeCollaborationLinkMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<RevokeCollaborationLinkMutation, RevokeCollaborationLinkMutationVariables>(RevokeCollaborationLinkDocument, options);
+      }
+export type RevokeCollaborationLinkMutationHookResult = ReturnType<typeof useRevokeCollaborationLinkMutation>;
+export type RevokeCollaborationLinkMutationResult = Apollo.MutationResult<RevokeCollaborationLinkMutation>;
+export type RevokeCollaborationLinkMutationOptions = Apollo.BaseMutationOptions<RevokeCollaborationLinkMutation, RevokeCollaborationLinkMutationVariables>;
+export const CancelInviteDocument = gql`
+    mutation CancelInvite($id: ID!) {
+  cancelInvite(input: {id: $id}) {
+    id
+    status
+    valid
+  }
+}
+    `;
+export type CancelInviteMutationFn = Apollo.MutationFunction<CancelInviteMutation, CancelInviteMutationVariables>;
+
+/**
+ * __useCancelInviteMutation__
+ *
+ * To run a mutation, you first call `useCancelInviteMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCancelInviteMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [cancelInviteMutation, { data, loading, error }] = useCancelInviteMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useCancelInviteMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<CancelInviteMutation, CancelInviteMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<CancelInviteMutation, CancelInviteMutationVariables>(CancelInviteDocument, options);
+      }
+export type CancelInviteMutationHookResult = ReturnType<typeof useCancelInviteMutation>;
+export type CancelInviteMutationResult = Apollo.MutationResult<CancelInviteMutation>;
+export type CancelInviteMutationOptions = Apollo.BaseMutationOptions<CancelInviteMutation, CancelInviteMutationVariables>;
+export const RequestMembershipDocument = gql`
+    mutation RequestMembership($input: RequestMembershipInput!) {
+  requestMembership(input: $input)
+}
+    `;
+export type RequestMembershipMutationFn = Apollo.MutationFunction<RequestMembershipMutation, RequestMembershipMutationVariables>;
+
+/**
+ * __useRequestMembershipMutation__
+ *
+ * To run a mutation, you first call `useRequestMembershipMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useRequestMembershipMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [requestMembershipMutation, { data, loading, error }] = useRequestMembershipMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useRequestMembershipMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<RequestMembershipMutation, RequestMembershipMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<RequestMembershipMutation, RequestMembershipMutationVariables>(RequestMembershipDocument, options);
+      }
+export type RequestMembershipMutationHookResult = ReturnType<typeof useRequestMembershipMutation>;
+export type RequestMembershipMutationResult = Apollo.MutationResult<RequestMembershipMutation>;
+export type RequestMembershipMutationOptions = Apollo.BaseMutationOptions<RequestMembershipMutation, RequestMembershipMutationVariables>;
+export const ApproveMembershipRequestDocument = gql`
+    mutation ApproveMembershipRequest($input: ApproveMembershipRequestInput!) {
+  approveMembershipRequest(input: $input) {
+    id
+  }
+}
+    `;
+export type ApproveMembershipRequestMutationFn = Apollo.MutationFunction<ApproveMembershipRequestMutation, ApproveMembershipRequestMutationVariables>;
+
+/**
+ * __useApproveMembershipRequestMutation__
+ *
+ * To run a mutation, you first call `useApproveMembershipRequestMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useApproveMembershipRequestMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [approveMembershipRequestMutation, { data, loading, error }] = useApproveMembershipRequestMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useApproveMembershipRequestMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<ApproveMembershipRequestMutation, ApproveMembershipRequestMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<ApproveMembershipRequestMutation, ApproveMembershipRequestMutationVariables>(ApproveMembershipRequestDocument, options);
+      }
+export type ApproveMembershipRequestMutationHookResult = ReturnType<typeof useApproveMembershipRequestMutation>;
+export type ApproveMembershipRequestMutationResult = Apollo.MutationResult<ApproveMembershipRequestMutation>;
+export type ApproveMembershipRequestMutationOptions = Apollo.BaseMutationOptions<ApproveMembershipRequestMutation, ApproveMembershipRequestMutationVariables>;
+export const DeclineMembershipRequestDocument = gql`
+    mutation DeclineMembershipRequest($input: DeclineMembershipRequestInput!) {
+  declineMembershipRequest(input: $input) {
+    ...MembershipRequest
+  }
+}
+    ${MembershipRequestFragmentDoc}`;
+export type DeclineMembershipRequestMutationFn = Apollo.MutationFunction<DeclineMembershipRequestMutation, DeclineMembershipRequestMutationVariables>;
+
+/**
+ * __useDeclineMembershipRequestMutation__
+ *
+ * To run a mutation, you first call `useDeclineMembershipRequestMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeclineMembershipRequestMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [declineMembershipRequestMutation, { data, loading, error }] = useDeclineMembershipRequestMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useDeclineMembershipRequestMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<DeclineMembershipRequestMutation, DeclineMembershipRequestMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<DeclineMembershipRequestMutation, DeclineMembershipRequestMutationVariables>(DeclineMembershipRequestDocument, options);
+      }
+export type DeclineMembershipRequestMutationHookResult = ReturnType<typeof useDeclineMembershipRequestMutation>;
+export type DeclineMembershipRequestMutationResult = Apollo.MutationResult<DeclineMembershipRequestMutation>;
+export type DeclineMembershipRequestMutationOptions = Apollo.BaseMutationOptions<DeclineMembershipRequestMutation, DeclineMembershipRequestMutationVariables>;
+export const NotifyUserDocument = gql`
+    mutation NotifyUser($input: NotifyUserInput!) {
+  notifyUser(input: $input)
+}
+    `;
+export type NotifyUserMutationFn = Apollo.MutationFunction<NotifyUserMutation, NotifyUserMutationVariables>;
+
+/**
+ * __useNotifyUserMutation__
+ *
+ * To run a mutation, you first call `useNotifyUserMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useNotifyUserMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [notifyUserMutation, { data, loading, error }] = useNotifyUserMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useNotifyUserMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<NotifyUserMutation, NotifyUserMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<NotifyUserMutation, NotifyUserMutationVariables>(NotifyUserDocument, options);
+      }
+export type NotifyUserMutationHookResult = ReturnType<typeof useNotifyUserMutation>;
+export type NotifyUserMutationResult = Apollo.MutationResult<NotifyUserMutation>;
+export type NotifyUserMutationOptions = Apollo.BaseMutationOptions<NotifyUserMutation, NotifyUserMutationVariables>;
+export const UpdateOrganizationDocument = gql`
+    mutation UpdateOrganization($input: UpdateOrganizationInput!) {
+  updateOrganization(input: $input) {
+    ...Organization
+  }
+}
+    ${OrganizationFragmentDoc}`;
+export type UpdateOrganizationMutationFn = Apollo.MutationFunction<UpdateOrganizationMutation, UpdateOrganizationMutationVariables>;
+
+/**
+ * __useUpdateOrganizationMutation__
+ *
+ * To run a mutation, you first call `useUpdateOrganizationMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateOrganizationMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateOrganizationMutation, { data, loading, error }] = useUpdateOrganizationMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateOrganizationMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<UpdateOrganizationMutation, UpdateOrganizationMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<UpdateOrganizationMutation, UpdateOrganizationMutationVariables>(UpdateOrganizationDocument, options);
+      }
+export type UpdateOrganizationMutationHookResult = ReturnType<typeof useUpdateOrganizationMutation>;
+export type UpdateOrganizationMutationResult = Apollo.MutationResult<UpdateOrganizationMutation>;
+export type UpdateOrganizationMutationOptions = Apollo.BaseMutationOptions<UpdateOrganizationMutation, UpdateOrganizationMutationVariables>;
+export const CreateOrganizationDocument = gql`
+    mutation CreateOrganization($input: CreateOrganizationInput!) {
+  createOrganization(input: $input) {
+    ...Organization
+  }
+}
+    ${OrganizationFragmentDoc}`;
+export type CreateOrganizationMutationFn = Apollo.MutationFunction<CreateOrganizationMutation, CreateOrganizationMutationVariables>;
+
+/**
+ * __useCreateOrganizationMutation__
+ *
+ * To run a mutation, you first call `useCreateOrganizationMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateOrganizationMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createOrganizationMutation, { data, loading, error }] = useCreateOrganizationMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useCreateOrganizationMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<CreateOrganizationMutation, CreateOrganizationMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<CreateOrganizationMutation, CreateOrganizationMutationVariables>(CreateOrganizationDocument, options);
+      }
+export type CreateOrganizationMutationHookResult = ReturnType<typeof useCreateOrganizationMutation>;
+export type CreateOrganizationMutationResult = Apollo.MutationResult<CreateOrganizationMutation>;
+export type CreateOrganizationMutationOptions = Apollo.BaseMutationOptions<CreateOrganizationMutation, CreateOrganizationMutationVariables>;
+export const AddUserToOrganizationDocument = gql`
+    mutation AddUserToOrganization($input: AddUserToOrganizationInput!) {
+  addUserToOrganization(input: $input) {
+    id
+  }
+}
+    `;
+export type AddUserToOrganizationMutationFn = Apollo.MutationFunction<AddUserToOrganizationMutation, AddUserToOrganizationMutationVariables>;
+
+/**
+ * __useAddUserToOrganizationMutation__
+ *
+ * To run a mutation, you first call `useAddUserToOrganizationMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useAddUserToOrganizationMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [addUserToOrganizationMutation, { data, loading, error }] = useAddUserToOrganizationMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useAddUserToOrganizationMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<AddUserToOrganizationMutation, AddUserToOrganizationMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<AddUserToOrganizationMutation, AddUserToOrganizationMutationVariables>(AddUserToOrganizationDocument, options);
+      }
+export type AddUserToOrganizationMutationHookResult = ReturnType<typeof useAddUserToOrganizationMutation>;
+export type AddUserToOrganizationMutationResult = Apollo.MutationResult<AddUserToOrganizationMutation>;
+export type AddUserToOrganizationMutationOptions = Apollo.BaseMutationOptions<AddUserToOrganizationMutation, AddUserToOrganizationMutationVariables>;
+export const BugReportsDocument = gql`
+    query BugReports($filters: BugReportFilter, $ordering: [BugReportOrdering!], $pagination: OffsetPaginationInput) {
+  bugReports(filters: $filters, ordering: $ordering, pagination: $pagination) {
+    ...ListBugReport
+  }
+}
+    ${ListBugReportFragmentDoc}`;
+
+/**
+ * __useBugReportsQuery__
+ *
+ * To run a query within a React component, call `useBugReportsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useBugReportsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useBugReportsQuery({
+ *   variables: {
+ *      filters: // value for 'filters'
+ *      ordering: // value for 'ordering'
+ *      pagination: // value for 'pagination'
+ *   },
+ * });
+ */
+export function useBugReportsQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<BugReportsQuery, BugReportsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<BugReportsQuery, BugReportsQueryVariables>(BugReportsDocument, options);
+      }
+export function useBugReportsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<BugReportsQuery, BugReportsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<BugReportsQuery, BugReportsQueryVariables>(BugReportsDocument, options);
+        }
+export type BugReportsQueryHookResult = ReturnType<typeof useBugReportsQuery>;
+export type BugReportsLazyQueryHookResult = ReturnType<typeof useBugReportsLazyQuery>;
+export type BugReportsQueryResult = Apollo.QueryResult<BugReportsQuery, BugReportsQueryVariables>;
+export const DetailBugReportDocument = gql`
+    query DetailBugReport($id: ID!) {
+  bugReport(id: $id) {
+    ...DetailBugReport
+  }
+}
+    ${DetailBugReportFragmentDoc}`;
+
+/**
+ * __useDetailBugReportQuery__
+ *
+ * To run a query within a React component, call `useDetailBugReportQuery` and pass it any options that fit your needs.
+ * When your component renders, `useDetailBugReportQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useDetailBugReportQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useDetailBugReportQuery(baseOptions: ApolloReactHooks.QueryHookOptions<DetailBugReportQuery, DetailBugReportQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<DetailBugReportQuery, DetailBugReportQueryVariables>(DetailBugReportDocument, options);
+      }
+export function useDetailBugReportLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<DetailBugReportQuery, DetailBugReportQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<DetailBugReportQuery, DetailBugReportQueryVariables>(DetailBugReportDocument, options);
+        }
+export type DetailBugReportQueryHookResult = ReturnType<typeof useDetailBugReportQuery>;
+export type DetailBugReportLazyQueryHookResult = ReturnType<typeof useDetailBugReportLazyQuery>;
+export type DetailBugReportQueryResult = Apollo.QueryResult<DetailBugReportQuery, DetailBugReportQueryVariables>;
+export const ClientChipDocument = gql`
+    query ClientChip($clientId: ID!) {
+  client(clientId: $clientId) {
+    ...ClientChip
+  }
+}
+    ${ClientChipFragmentDoc}`;
+
+/**
+ * __useClientChipQuery__
+ *
+ * To run a query within a React component, call `useClientChipQuery` and pass it any options that fit your needs.
+ * When your component renders, `useClientChipQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useClientChipQuery({
+ *   variables: {
+ *      clientId: // value for 'clientId'
+ *   },
+ * });
+ */
+export function useClientChipQuery(baseOptions: ApolloReactHooks.QueryHookOptions<ClientChipQuery, ClientChipQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<ClientChipQuery, ClientChipQueryVariables>(ClientChipDocument, options);
+      }
+export function useClientChipLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<ClientChipQuery, ClientChipQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<ClientChipQuery, ClientChipQueryVariables>(ClientChipDocument, options);
+        }
+export type ClientChipQueryHookResult = ReturnType<typeof useClientChipQuery>;
+export type ClientChipLazyQueryHookResult = ReturnType<typeof useClientChipLazyQuery>;
+export type ClientChipQueryResult = Apollo.QueryResult<ClientChipQuery, ClientChipQueryVariables>;
+export const ClientChipsDocument = gql`
+    query ClientChips($clientIds: [ID!]!) {
+  clientsByClientId(clientIds: $clientIds) {
+    requestedId
+    client {
+      ...ClientChip
+    }
+  }
+}
+    ${ClientChipFragmentDoc}`;
+
+/**
+ * __useClientChipsQuery__
+ *
+ * To run a query within a React component, call `useClientChipsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useClientChipsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useClientChipsQuery({
+ *   variables: {
+ *      clientIds: // value for 'clientIds'
+ *   },
+ * });
+ */
+export function useClientChipsQuery(baseOptions: ApolloReactHooks.QueryHookOptions<ClientChipsQuery, ClientChipsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<ClientChipsQuery, ClientChipsQueryVariables>(ClientChipsDocument, options);
+      }
+export function useClientChipsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<ClientChipsQuery, ClientChipsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<ClientChipsQuery, ClientChipsQueryVariables>(ClientChipsDocument, options);
+        }
+export type ClientChipsQueryHookResult = ReturnType<typeof useClientChipsQuery>;
+export type ClientChipsLazyQueryHookResult = ReturnType<typeof useClientChipsLazyQuery>;
+export type ClientChipsQueryResult = Apollo.QueryResult<ClientChipsQuery, ClientChipsQueryVariables>;
+export const CollaborationsDocument = gql`
+    query Collaborations($filters: CollaborationFilter, $pagination: OffsetPaginationInput) {
+  collaborations(filters: $filters, pagination: $pagination) {
+    ...Collaboration
+  }
+}
+    ${CollaborationFragmentDoc}`;
+
+/**
+ * __useCollaborationsQuery__
+ *
+ * To run a query within a React component, call `useCollaborationsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useCollaborationsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useCollaborationsQuery({
+ *   variables: {
+ *      filters: // value for 'filters'
+ *      pagination: // value for 'pagination'
+ *   },
+ * });
+ */
+export function useCollaborationsQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<CollaborationsQuery, CollaborationsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<CollaborationsQuery, CollaborationsQueryVariables>(CollaborationsDocument, options);
+      }
+export function useCollaborationsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<CollaborationsQuery, CollaborationsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<CollaborationsQuery, CollaborationsQueryVariables>(CollaborationsDocument, options);
+        }
+export type CollaborationsQueryHookResult = ReturnType<typeof useCollaborationsQuery>;
+export type CollaborationsLazyQueryHookResult = ReturnType<typeof useCollaborationsLazyQuery>;
+export type CollaborationsQueryResult = Apollo.QueryResult<CollaborationsQuery, CollaborationsQueryVariables>;
+export const GetCollaborationDocument = gql`
+    query GetCollaboration($id: ID!) {
+  collaboration(key: $id) {
+    ...Collaboration
+  }
+}
+    ${CollaborationFragmentDoc}`;
+
+/**
+ * __useGetCollaborationQuery__
+ *
+ * To run a query within a React component, call `useGetCollaborationQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetCollaborationQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetCollaborationQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useGetCollaborationQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetCollaborationQuery, GetCollaborationQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetCollaborationQuery, GetCollaborationQueryVariables>(GetCollaborationDocument, options);
+      }
+export function useGetCollaborationLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetCollaborationQuery, GetCollaborationQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetCollaborationQuery, GetCollaborationQueryVariables>(GetCollaborationDocument, options);
+        }
+export type GetCollaborationQueryHookResult = ReturnType<typeof useGetCollaborationQuery>;
+export type GetCollaborationLazyQueryHookResult = ReturnType<typeof useGetCollaborationLazyQuery>;
+export type GetCollaborationQueryResult = Apollo.QueryResult<GetCollaborationQuery, GetCollaborationQueryVariables>;
+export const IsMemberOfDocument = gql`
+    query IsMemberOf($organization: ID!) {
+  mycontext {
+    memberOf(organization: $organization)
+  }
+}
+    `;
+
+/**
+ * __useIsMemberOfQuery__
+ *
+ * To run a query within a React component, call `useIsMemberOfQuery` and pass it any options that fit your needs.
+ * When your component renders, `useIsMemberOfQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useIsMemberOfQuery({
+ *   variables: {
+ *      organization: // value for 'organization'
+ *   },
+ * });
+ */
+export function useIsMemberOfQuery(baseOptions: ApolloReactHooks.QueryHookOptions<IsMemberOfQuery, IsMemberOfQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<IsMemberOfQuery, IsMemberOfQueryVariables>(IsMemberOfDocument, options);
+      }
+export function useIsMemberOfLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<IsMemberOfQuery, IsMemberOfQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<IsMemberOfQuery, IsMemberOfQueryVariables>(IsMemberOfDocument, options);
+        }
+export type IsMemberOfQueryHookResult = ReturnType<typeof useIsMemberOfQuery>;
+export type IsMemberOfLazyQueryHookResult = ReturnType<typeof useIsMemberOfLazyQuery>;
+export type IsMemberOfQueryResult = Apollo.QueryResult<IsMemberOfQuery, IsMemberOfQueryVariables>;
+export const BrowseDevicesDocument = gql`
+    query BrowseDevices($pagination: OffsetPaginationInput, $filters: DeviceFilter, $ordering: [DeviceOrdering!]) {
+  devices(pagination: $pagination, filters: $filters, ordering: $ordering) {
+    ...BrowseDevice
+  }
+}
+    ${BrowseDeviceFragmentDoc}`;
+
+/**
+ * __useBrowseDevicesQuery__
+ *
+ * To run a query within a React component, call `useBrowseDevicesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useBrowseDevicesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useBrowseDevicesQuery({
+ *   variables: {
+ *      pagination: // value for 'pagination'
+ *      filters: // value for 'filters'
+ *      ordering: // value for 'ordering'
+ *   },
+ * });
+ */
+export function useBrowseDevicesQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<BrowseDevicesQuery, BrowseDevicesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<BrowseDevicesQuery, BrowseDevicesQueryVariables>(BrowseDevicesDocument, options);
+      }
+export function useBrowseDevicesLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<BrowseDevicesQuery, BrowseDevicesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<BrowseDevicesQuery, BrowseDevicesQueryVariables>(BrowseDevicesDocument, options);
+        }
+export type BrowseDevicesQueryHookResult = ReturnType<typeof useBrowseDevicesQuery>;
+export type BrowseDevicesLazyQueryHookResult = ReturnType<typeof useBrowseDevicesLazyQuery>;
+export type BrowseDevicesQueryResult = Apollo.QueryResult<BrowseDevicesQuery, BrowseDevicesQueryVariables>;
+export const DeviceFilterOptionsDocument = gql`
+    query DeviceFilterOptions {
+  deviceGroups {
+    id
+    name
+  }
+}
+    `;
+
+/**
+ * __useDeviceFilterOptionsQuery__
+ *
+ * To run a query within a React component, call `useDeviceFilterOptionsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useDeviceFilterOptionsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useDeviceFilterOptionsQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useDeviceFilterOptionsQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<DeviceFilterOptionsQuery, DeviceFilterOptionsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<DeviceFilterOptionsQuery, DeviceFilterOptionsQueryVariables>(DeviceFilterOptionsDocument, options);
+      }
+export function useDeviceFilterOptionsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<DeviceFilterOptionsQuery, DeviceFilterOptionsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<DeviceFilterOptionsQuery, DeviceFilterOptionsQueryVariables>(DeviceFilterOptionsDocument, options);
+        }
+export type DeviceFilterOptionsQueryHookResult = ReturnType<typeof useDeviceFilterOptionsQuery>;
+export type DeviceFilterOptionsLazyQueryHookResult = ReturnType<typeof useDeviceFilterOptionsLazyQuery>;
+export type DeviceFilterOptionsQueryResult = Apollo.QueryResult<DeviceFilterOptionsQuery, DeviceFilterOptionsQueryVariables>;
+export const ListDevicesDocument = gql`
+    query ListDevices($pagination: OffsetPaginationInput, $filters: DeviceFilter) {
+  devices(pagination: $pagination, filters: $filters) {
+    ...ListDevice
+  }
+}
+    ${ListDeviceFragmentDoc}`;
+
+/**
+ * __useListDevicesQuery__
+ *
+ * To run a query within a React component, call `useListDevicesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useListDevicesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useListDevicesQuery({
+ *   variables: {
+ *      pagination: // value for 'pagination'
+ *      filters: // value for 'filters'
+ *   },
+ * });
+ */
+export function useListDevicesQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<ListDevicesQuery, ListDevicesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<ListDevicesQuery, ListDevicesQueryVariables>(ListDevicesDocument, options);
+      }
+export function useListDevicesLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<ListDevicesQuery, ListDevicesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<ListDevicesQuery, ListDevicesQueryVariables>(ListDevicesDocument, options);
+        }
+export type ListDevicesQueryHookResult = ReturnType<typeof useListDevicesQuery>;
+export type ListDevicesLazyQueryHookResult = ReturnType<typeof useListDevicesLazyQuery>;
+export type ListDevicesQueryResult = Apollo.QueryResult<ListDevicesQuery, ListDevicesQueryVariables>;
+export const GetDeviceDocument = gql`
+    query GetDevice($id: ID!) {
+  device(id: $id) {
+    ...DetailDevice
+  }
+}
+    ${DetailDeviceFragmentDoc}`;
+
+/**
+ * __useGetDeviceQuery__
+ *
+ * To run a query within a React component, call `useGetDeviceQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetDeviceQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetDeviceQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useGetDeviceQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetDeviceQuery, GetDeviceQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetDeviceQuery, GetDeviceQueryVariables>(GetDeviceDocument, options);
+      }
+export function useGetDeviceLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetDeviceQuery, GetDeviceQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetDeviceQuery, GetDeviceQueryVariables>(GetDeviceDocument, options);
+        }
+export type GetDeviceQueryHookResult = ReturnType<typeof useGetDeviceQuery>;
+export type GetDeviceLazyQueryHookResult = ReturnType<typeof useGetDeviceLazyQuery>;
+export type GetDeviceQueryResult = Apollo.QueryResult<GetDeviceQuery, GetDeviceQueryVariables>;
+export const DeviceChipDocument = gql`
+    query DeviceChip($id: ID!) {
+  deviceByDeviceId(id: $id) {
+    ...DeviceChip
+  }
+}
+    ${DeviceChipFragmentDoc}`;
+
+/**
+ * __useDeviceChipQuery__
+ *
+ * To run a query within a React component, call `useDeviceChipQuery` and pass it any options that fit your needs.
+ * When your component renders, `useDeviceChipQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useDeviceChipQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useDeviceChipQuery(baseOptions: ApolloReactHooks.QueryHookOptions<DeviceChipQuery, DeviceChipQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<DeviceChipQuery, DeviceChipQueryVariables>(DeviceChipDocument, options);
+      }
+export function useDeviceChipLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<DeviceChipQuery, DeviceChipQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<DeviceChipQuery, DeviceChipQueryVariables>(DeviceChipDocument, options);
+        }
+export type DeviceChipQueryHookResult = ReturnType<typeof useDeviceChipQuery>;
+export type DeviceChipLazyQueryHookResult = ReturnType<typeof useDeviceChipLazyQuery>;
+export type DeviceChipQueryResult = Apollo.QueryResult<DeviceChipQuery, DeviceChipQueryVariables>;
+export const DeviceChipsDocument = gql`
+    query DeviceChips($deviceIds: [ID!]!, $limit: Int!) {
+  devices(filters: {deviceIds: $deviceIds}, pagination: {limit: $limit}) {
+    ...DeviceChip
+  }
+}
+    ${DeviceChipFragmentDoc}`;
+
+/**
+ * __useDeviceChipsQuery__
+ *
+ * To run a query within a React component, call `useDeviceChipsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useDeviceChipsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useDeviceChipsQuery({
+ *   variables: {
+ *      deviceIds: // value for 'deviceIds'
+ *      limit: // value for 'limit'
+ *   },
+ * });
+ */
+export function useDeviceChipsQuery(baseOptions: ApolloReactHooks.QueryHookOptions<DeviceChipsQuery, DeviceChipsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<DeviceChipsQuery, DeviceChipsQueryVariables>(DeviceChipsDocument, options);
+      }
+export function useDeviceChipsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<DeviceChipsQuery, DeviceChipsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<DeviceChipsQuery, DeviceChipsQueryVariables>(DeviceChipsDocument, options);
+        }
+export type DeviceChipsQueryHookResult = ReturnType<typeof useDeviceChipsQuery>;
+export type DeviceChipsLazyQueryHookResult = ReturnType<typeof useDeviceChipsLazyQuery>;
+export type DeviceChipsQueryResult = Apollo.QueryResult<DeviceChipsQuery, DeviceChipsQueryVariables>;
+export const MyHubHealthDocument = gql`
+    query MyHubHealth {
+  mycontext {
+    hub {
+      ...HubHealth
+    }
+  }
+}
+    ${HubHealthFragmentDoc}`;
+
+/**
+ * __useMyHubHealthQuery__
+ *
+ * To run a query within a React component, call `useMyHubHealthQuery` and pass it any options that fit your needs.
+ * When your component renders, `useMyHubHealthQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useMyHubHealthQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useMyHubHealthQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<MyHubHealthQuery, MyHubHealthQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<MyHubHealthQuery, MyHubHealthQueryVariables>(MyHubHealthDocument, options);
+      }
+export function useMyHubHealthLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<MyHubHealthQuery, MyHubHealthQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<MyHubHealthQuery, MyHubHealthQueryVariables>(MyHubHealthDocument, options);
+        }
+export type MyHubHealthQueryHookResult = ReturnType<typeof useMyHubHealthQuery>;
+export type MyHubHealthLazyQueryHookResult = ReturnType<typeof useMyHubHealthLazyQuery>;
+export type MyHubHealthQueryResult = Apollo.QueryResult<MyHubHealthQuery, MyHubHealthQueryVariables>;
+export const GrantedHubServicesDocument = gql`
+    query GrantedHubServices {
+  mycontext {
+    hub {
+      id
+      name
+      online
+      lastSeenAt
+      latestHealth {
+        id
+        createdAt
+        instances {
+          healthy
+          reason
+          instance {
+            id
+            instanceId
+            release {
+              id
+              version
+              service {
+                id
+                identifier
+                name
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+    `;
+
+/**
+ * __useGrantedHubServicesQuery__
+ *
+ * To run a query within a React component, call `useGrantedHubServicesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGrantedHubServicesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGrantedHubServicesQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useGrantedHubServicesQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<GrantedHubServicesQuery, GrantedHubServicesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GrantedHubServicesQuery, GrantedHubServicesQueryVariables>(GrantedHubServicesDocument, options);
+      }
+export function useGrantedHubServicesLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GrantedHubServicesQuery, GrantedHubServicesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GrantedHubServicesQuery, GrantedHubServicesQueryVariables>(GrantedHubServicesDocument, options);
+        }
+export type GrantedHubServicesQueryHookResult = ReturnType<typeof useGrantedHubServicesQuery>;
+export type GrantedHubServicesLazyQueryHookResult = ReturnType<typeof useGrantedHubServicesLazyQuery>;
+export type GrantedHubServicesQueryResult = Apollo.QueryResult<GrantedHubServicesQuery, GrantedHubServicesQueryVariables>;
+export const CollaborationLinksDocument = gql`
+    query CollaborationLinks($collaboration: ID) {
+  invites(filters: {collaboration: $collaboration}) {
+    ...CollaborationLink
+  }
+}
+    ${CollaborationLinkFragmentDoc}`;
+
+/**
+ * __useCollaborationLinksQuery__
+ *
+ * To run a query within a React component, call `useCollaborationLinksQuery` and pass it any options that fit your needs.
+ * When your component renders, `useCollaborationLinksQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useCollaborationLinksQuery({
+ *   variables: {
+ *      collaboration: // value for 'collaboration'
+ *   },
+ * });
+ */
+export function useCollaborationLinksQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<CollaborationLinksQuery, CollaborationLinksQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<CollaborationLinksQuery, CollaborationLinksQueryVariables>(CollaborationLinksDocument, options);
+      }
+export function useCollaborationLinksLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<CollaborationLinksQuery, CollaborationLinksQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<CollaborationLinksQuery, CollaborationLinksQueryVariables>(CollaborationLinksDocument, options);
+        }
+export type CollaborationLinksQueryHookResult = ReturnType<typeof useCollaborationLinksQuery>;
+export type CollaborationLinksLazyQueryHookResult = ReturnType<typeof useCollaborationLinksLazyQuery>;
+export type CollaborationLinksQueryResult = Apollo.QueryResult<CollaborationLinksQuery, CollaborationLinksQueryVariables>;
+export const TeamInvitesDocument = gql`
+    query TeamInvites($filters: InviteFilter, $pagination: OffsetPaginationInput) {
+  invites(
+    filters: $filters
+    pagination: $pagination
+    ordering: [{createdAt: DESC}]
+  ) {
+    ...TeamInvite
+  }
+}
+    ${TeamInviteFragmentDoc}`;
+
+/**
+ * __useTeamInvitesQuery__
+ *
+ * To run a query within a React component, call `useTeamInvitesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useTeamInvitesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useTeamInvitesQuery({
+ *   variables: {
+ *      filters: // value for 'filters'
+ *      pagination: // value for 'pagination'
+ *   },
+ * });
+ */
+export function useTeamInvitesQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<TeamInvitesQuery, TeamInvitesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<TeamInvitesQuery, TeamInvitesQueryVariables>(TeamInvitesDocument, options);
+      }
+export function useTeamInvitesLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<TeamInvitesQuery, TeamInvitesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<TeamInvitesQuery, TeamInvitesQueryVariables>(TeamInvitesDocument, options);
+        }
+export type TeamInvitesQueryHookResult = ReturnType<typeof useTeamInvitesQuery>;
+export type TeamInvitesLazyQueryHookResult = ReturnType<typeof useTeamInvitesLazyQuery>;
+export type TeamInvitesQueryResult = Apollo.QueryResult<TeamInvitesQuery, TeamInvitesQueryVariables>;
+export const MandatesDocument = gql`
+    query Mandates($filters: MandateFilter, $pagination: OffsetPaginationInput) {
+  mandates(
+    filters: $filters
+    pagination: $pagination
+    ordering: [{createdAt: DESC}]
+  ) {
+    ...ListMandate
+  }
+}
+    ${ListMandateFragmentDoc}`;
+
+/**
+ * __useMandatesQuery__
+ *
+ * To run a query within a React component, call `useMandatesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useMandatesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useMandatesQuery({
+ *   variables: {
+ *      filters: // value for 'filters'
+ *      pagination: // value for 'pagination'
+ *   },
+ * });
+ */
+export function useMandatesQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<MandatesQuery, MandatesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<MandatesQuery, MandatesQueryVariables>(MandatesDocument, options);
+      }
+export function useMandatesLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<MandatesQuery, MandatesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<MandatesQuery, MandatesQueryVariables>(MandatesDocument, options);
+        }
+export type MandatesQueryHookResult = ReturnType<typeof useMandatesQuery>;
+export type MandatesLazyQueryHookResult = ReturnType<typeof useMandatesLazyQuery>;
+export type MandatesQueryResult = Apollo.QueryResult<MandatesQuery, MandatesQueryVariables>;
+export const GetMandateDocument = gql`
+    query GetMandate($id: ID!) {
+  mandate(id: $id) {
+    ...DetailMandate
+  }
+}
+    ${DetailMandateFragmentDoc}`;
+
+/**
+ * __useGetMandateQuery__
+ *
+ * To run a query within a React component, call `useGetMandateQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetMandateQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetMandateQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useGetMandateQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetMandateQuery, GetMandateQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetMandateQuery, GetMandateQueryVariables>(GetMandateDocument, options);
+      }
+export function useGetMandateLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetMandateQuery, GetMandateQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetMandateQuery, GetMandateQueryVariables>(GetMandateDocument, options);
+        }
+export type GetMandateQueryHookResult = ReturnType<typeof useGetMandateQuery>;
+export type GetMandateLazyQueryHookResult = ReturnType<typeof useGetMandateLazyQuery>;
+export type GetMandateQueryResult = Apollo.QueryResult<GetMandateQuery, GetMandateQueryVariables>;
+export const MandateStatusesDocument = gql`
+    query MandateStatuses($ids: [ID!]!, $limit: Int!) {
+  mandates(filters: {ids: $ids}, pagination: {limit: $limit}) {
+    id
+    isLive
+    expiresAt
+    revokedAt
+  }
+}
+    `;
+
+/**
+ * __useMandateStatusesQuery__
+ *
+ * To run a query within a React component, call `useMandateStatusesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useMandateStatusesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useMandateStatusesQuery({
+ *   variables: {
+ *      ids: // value for 'ids'
+ *      limit: // value for 'limit'
+ *   },
+ * });
+ */
+export function useMandateStatusesQuery(baseOptions: ApolloReactHooks.QueryHookOptions<MandateStatusesQuery, MandateStatusesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<MandateStatusesQuery, MandateStatusesQueryVariables>(MandateStatusesDocument, options);
+      }
+export function useMandateStatusesLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<MandateStatusesQuery, MandateStatusesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<MandateStatusesQuery, MandateStatusesQueryVariables>(MandateStatusesDocument, options);
+        }
+export type MandateStatusesQueryHookResult = ReturnType<typeof useMandateStatusesQuery>;
+export type MandateStatusesLazyQueryHookResult = ReturnType<typeof useMandateStatusesLazyQuery>;
+export type MandateStatusesQueryResult = Apollo.QueryResult<MandateStatusesQuery, MandateStatusesQueryVariables>;
+export const StandingMandateDocument = gql`
+    query StandingMandate($agent: AppIdentifier!, $subject: AppIdentifier!, $allowMesh: Boolean!) {
+  mandates(
+    filters: {live: true, claimant: AGENT, hasParent: false, agentIdentifier: $agent, subjectIdentifier: $subject, allowMesh: $allowMesh}
+    pagination: {limit: 1}
+  ) {
+    id
+  }
+}
+    `;
+
+/**
+ * __useStandingMandateQuery__
+ *
+ * To run a query within a React component, call `useStandingMandateQuery` and pass it any options that fit your needs.
+ * When your component renders, `useStandingMandateQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useStandingMandateQuery({
+ *   variables: {
+ *      agent: // value for 'agent'
+ *      subject: // value for 'subject'
+ *      allowMesh: // value for 'allowMesh'
+ *   },
+ * });
+ */
+export function useStandingMandateQuery(baseOptions: ApolloReactHooks.QueryHookOptions<StandingMandateQuery, StandingMandateQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<StandingMandateQuery, StandingMandateQueryVariables>(StandingMandateDocument, options);
+      }
+export function useStandingMandateLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<StandingMandateQuery, StandingMandateQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<StandingMandateQuery, StandingMandateQueryVariables>(StandingMandateDocument, options);
+        }
+export type StandingMandateQueryHookResult = ReturnType<typeof useStandingMandateQuery>;
+export type StandingMandateLazyQueryHookResult = ReturnType<typeof useStandingMandateLazyQuery>;
+export type StandingMandateQueryResult = Apollo.QueryResult<StandingMandateQuery, StandingMandateQueryVariables>;
+export const MandateSettingsDocument = gql`
+    query MandateSettings($manifest: ManifestInput!) {
+  mandateSettings(manifest: $manifest) {
+    key
+    kind
+    description
+    secret
+    required
+    ambiguous
+    blocks
+    candidates {
+      ...MandateSettingValue
+    }
+    picked {
+      ...MandateSettingValue
+    }
+  }
+}
+    ${MandateSettingValueFragmentDoc}`;
+
+/**
+ * __useMandateSettingsQuery__
+ *
+ * To run a query within a React component, call `useMandateSettingsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useMandateSettingsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useMandateSettingsQuery({
+ *   variables: {
+ *      manifest: // value for 'manifest'
+ *   },
+ * });
+ */
+export function useMandateSettingsQuery(baseOptions: ApolloReactHooks.QueryHookOptions<MandateSettingsQuery, MandateSettingsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<MandateSettingsQuery, MandateSettingsQueryVariables>(MandateSettingsDocument, options);
+      }
+export function useMandateSettingsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<MandateSettingsQuery, MandateSettingsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<MandateSettingsQuery, MandateSettingsQueryVariables>(MandateSettingsDocument, options);
+        }
+export type MandateSettingsQueryHookResult = ReturnType<typeof useMandateSettingsQuery>;
+export type MandateSettingsLazyQueryHookResult = ReturnType<typeof useMandateSettingsLazyQuery>;
+export type MandateSettingsQueryResult = Apollo.QueryResult<MandateSettingsQuery, MandateSettingsQueryVariables>;
+export const TeamMemberDetailDocument = gql`
+    query TeamMemberDetail($id: ID!) {
+  user(id: $id) {
+    ...DetailUser
+    memberships {
+      id
+      createdAt
+      roles {
+        id
+        identifier
+      }
+    }
+  }
+}
+    ${DetailUserFragmentDoc}`;
+
+/**
+ * __useTeamMemberDetailQuery__
+ *
+ * To run a query within a React component, call `useTeamMemberDetailQuery` and pass it any options that fit your needs.
+ * When your component renders, `useTeamMemberDetailQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useTeamMemberDetailQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useTeamMemberDetailQuery(baseOptions: ApolloReactHooks.QueryHookOptions<TeamMemberDetailQuery, TeamMemberDetailQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<TeamMemberDetailQuery, TeamMemberDetailQueryVariables>(TeamMemberDetailDocument, options);
+      }
+export function useTeamMemberDetailLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<TeamMemberDetailQuery, TeamMemberDetailQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<TeamMemberDetailQuery, TeamMemberDetailQueryVariables>(TeamMemberDetailDocument, options);
+        }
+export type TeamMemberDetailQueryHookResult = ReturnType<typeof useTeamMemberDetailQuery>;
+export type TeamMemberDetailLazyQueryHookResult = ReturnType<typeof useTeamMemberDetailLazyQuery>;
+export type TeamMemberDetailQueryResult = Apollo.QueryResult<TeamMemberDetailQuery, TeamMemberDetailQueryVariables>;
+export const TeamMembersDocument = gql`
+    query TeamMembers($organization: ID!, $filters: MembershipFilter, $offset: Int! = 0, $limit: Int!) {
+  organization(id: $organization) {
+    id
+    memberships(
+      filters: $filters
+      pagination: {offset: $offset, limit: $limit}
+      ordering: [{username: ASC}]
+    ) {
+      ...TeamMember
+    }
+  }
+  membershipStats(filters: $filters) {
+    count
+  }
+}
+    ${TeamMemberFragmentDoc}`;
+
+/**
+ * __useTeamMembersQuery__
+ *
+ * To run a query within a React component, call `useTeamMembersQuery` and pass it any options that fit your needs.
+ * When your component renders, `useTeamMembersQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useTeamMembersQuery({
+ *   variables: {
+ *      organization: // value for 'organization'
+ *      filters: // value for 'filters'
+ *      offset: // value for 'offset'
+ *      limit: // value for 'limit'
+ *   },
+ * });
+ */
+export function useTeamMembersQuery(baseOptions: ApolloReactHooks.QueryHookOptions<TeamMembersQuery, TeamMembersQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<TeamMembersQuery, TeamMembersQueryVariables>(TeamMembersDocument, options);
+      }
+export function useTeamMembersLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<TeamMembersQuery, TeamMembersQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<TeamMembersQuery, TeamMembersQueryVariables>(TeamMembersDocument, options);
+        }
+export type TeamMembersQueryHookResult = ReturnType<typeof useTeamMembersQuery>;
+export type TeamMembersLazyQueryHookResult = ReturnType<typeof useTeamMembersLazyQuery>;
+export type TeamMembersQueryResult = Apollo.QueryResult<TeamMembersQuery, TeamMembersQueryVariables>;
+export const TeamCountsDocument = gql`
+    query TeamCounts($admins: MembershipFilter) {
+  members: membershipStats {
+    count
+  }
+  admins: membershipStats(filters: $admins) {
+    count
+  }
+}
+    `;
+
+/**
+ * __useTeamCountsQuery__
+ *
+ * To run a query within a React component, call `useTeamCountsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useTeamCountsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useTeamCountsQuery({
+ *   variables: {
+ *      admins: // value for 'admins'
+ *   },
+ * });
+ */
+export function useTeamCountsQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<TeamCountsQuery, TeamCountsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<TeamCountsQuery, TeamCountsQueryVariables>(TeamCountsDocument, options);
+      }
+export function useTeamCountsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<TeamCountsQuery, TeamCountsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<TeamCountsQuery, TeamCountsQueryVariables>(TeamCountsDocument, options);
+        }
+export type TeamCountsQueryHookResult = ReturnType<typeof useTeamCountsQuery>;
+export type TeamCountsLazyQueryHookResult = ReturnType<typeof useTeamCountsLazyQuery>;
+export type TeamCountsQueryResult = Apollo.QueryResult<TeamCountsQuery, TeamCountsQueryVariables>;
+export const NewMembersDocument = gql`
+    query NewMembers($organization: ID!, $since: DateTime!, $limit: Int!) {
+  organization(id: $organization) {
+    id
+    newMembers: memberships(
+      filters: {createdAfter: $since}
+      ordering: [{createdAt: DESC}]
+      pagination: {limit: $limit}
+    ) {
+      ...TeamMember
+      createdAt
+    }
+  }
+}
+    ${TeamMemberFragmentDoc}`;
+
+/**
+ * __useNewMembersQuery__
+ *
+ * To run a query within a React component, call `useNewMembersQuery` and pass it any options that fit your needs.
+ * When your component renders, `useNewMembersQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useNewMembersQuery({
+ *   variables: {
+ *      organization: // value for 'organization'
+ *      since: // value for 'since'
+ *      limit: // value for 'limit'
+ *   },
+ * });
+ */
+export function useNewMembersQuery(baseOptions: ApolloReactHooks.QueryHookOptions<NewMembersQuery, NewMembersQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<NewMembersQuery, NewMembersQueryVariables>(NewMembersDocument, options);
+      }
+export function useNewMembersLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<NewMembersQuery, NewMembersQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<NewMembersQuery, NewMembersQueryVariables>(NewMembersDocument, options);
+        }
+export type NewMembersQueryHookResult = ReturnType<typeof useNewMembersQuery>;
+export type NewMembersLazyQueryHookResult = ReturnType<typeof useNewMembersLazyQuery>;
+export type NewMembersQueryResult = Apollo.QueryResult<NewMembersQuery, NewMembersQueryVariables>;
+export const PendingMembershipRequestsDocument = gql`
+    query PendingMembershipRequests {
+  membershipRequests(filters: {status: [PENDING]}, ordering: [{createdAt: DESC}]) {
+    ...MembershipRequest
+  }
+}
+    ${MembershipRequestFragmentDoc}`;
+
+/**
+ * __usePendingMembershipRequestsQuery__
+ *
+ * To run a query within a React component, call `usePendingMembershipRequestsQuery` and pass it any options that fit your needs.
+ * When your component renders, `usePendingMembershipRequestsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = usePendingMembershipRequestsQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function usePendingMembershipRequestsQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<PendingMembershipRequestsQuery, PendingMembershipRequestsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<PendingMembershipRequestsQuery, PendingMembershipRequestsQueryVariables>(PendingMembershipRequestsDocument, options);
+      }
+export function usePendingMembershipRequestsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<PendingMembershipRequestsQuery, PendingMembershipRequestsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<PendingMembershipRequestsQuery, PendingMembershipRequestsQueryVariables>(PendingMembershipRequestsDocument, options);
+        }
+export type PendingMembershipRequestsQueryHookResult = ReturnType<typeof usePendingMembershipRequestsQuery>;
+export type PendingMembershipRequestsLazyQueryHookResult = ReturnType<typeof usePendingMembershipRequestsLazyQuery>;
+export type PendingMembershipRequestsQueryResult = Apollo.QueryResult<PendingMembershipRequestsQuery, PendingMembershipRequestsQueryVariables>;
+export const OrganizationDocument = gql`
+    query Organization($id: ID!) {
+  organization(id: $id) {
+    ...Organization
+  }
+}
+    ${OrganizationFragmentDoc}`;
+
+/**
+ * __useOrganizationQuery__
+ *
+ * To run a query within a React component, call `useOrganizationQuery` and pass it any options that fit your needs.
+ * When your component renders, `useOrganizationQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useOrganizationQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useOrganizationQuery(baseOptions: ApolloReactHooks.QueryHookOptions<OrganizationQuery, OrganizationQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<OrganizationQuery, OrganizationQueryVariables>(OrganizationDocument, options);
+      }
+export function useOrganizationLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<OrganizationQuery, OrganizationQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<OrganizationQuery, OrganizationQueryVariables>(OrganizationDocument, options);
+        }
+export type OrganizationQueryHookResult = ReturnType<typeof useOrganizationQuery>;
+export type OrganizationLazyQueryHookResult = ReturnType<typeof useOrganizationLazyQuery>;
+export type OrganizationQueryResult = Apollo.QueryResult<OrganizationQuery, OrganizationQueryVariables>;
+export const RoleOptionsDocument = gql`
+    query RoleOptions($search: String, $values: [ID!]) {
+  options: roles(filters: {search: $search, ids: $values}) {
+    value: identifier
+    label: identifier
+  }
+}
+    `;
+
+/**
+ * __useRoleOptionsQuery__
+ *
+ * To run a query within a React component, call `useRoleOptionsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useRoleOptionsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useRoleOptionsQuery({
+ *   variables: {
+ *      search: // value for 'search'
+ *      values: // value for 'values'
+ *   },
+ * });
+ */
+export function useRoleOptionsQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<RoleOptionsQuery, RoleOptionsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<RoleOptionsQuery, RoleOptionsQueryVariables>(RoleOptionsDocument, options);
+      }
+export function useRoleOptionsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<RoleOptionsQuery, RoleOptionsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<RoleOptionsQuery, RoleOptionsQueryVariables>(RoleOptionsDocument, options);
+        }
+export type RoleOptionsQueryHookResult = ReturnType<typeof useRoleOptionsQuery>;
+export type RoleOptionsLazyQueryHookResult = ReturnType<typeof useRoleOptionsLazyQuery>;
+export type RoleOptionsQueryResult = Apollo.QueryResult<RoleOptionsQuery, RoleOptionsQueryVariables>;
+export const UserChipsDocument = gql`
+    query UserChips($ids: [ID!]!, $limit: Int!) {
+  users(filters: {ids: $ids}, pagination: {limit: $limit}) {
+    ...UserChip
+  }
+}
+    ${UserChipFragmentDoc}`;
+
+/**
+ * __useUserChipsQuery__
+ *
+ * To run a query within a React component, call `useUserChipsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useUserChipsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useUserChipsQuery({
+ *   variables: {
+ *      ids: // value for 'ids'
+ *      limit: // value for 'limit'
+ *   },
+ * });
+ */
+export function useUserChipsQuery(baseOptions: ApolloReactHooks.QueryHookOptions<UserChipsQuery, UserChipsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<UserChipsQuery, UserChipsQueryVariables>(UserChipsDocument, options);
+      }
+export function useUserChipsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<UserChipsQuery, UserChipsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<UserChipsQuery, UserChipsQueryVariables>(UserChipsDocument, options);
+        }
+export type UserChipsQueryHookResult = ReturnType<typeof useUserChipsQuery>;
+export type UserChipsLazyQueryHookResult = ReturnType<typeof useUserChipsLazyQuery>;
+export type UserChipsQueryResult = Apollo.QueryResult<UserChipsQuery, UserChipsQueryVariables>;
+export const UserChipDocument = gql`
+    query UserChip($id: ID!) {
+  user(id: $id) {
+    ...UserChip
+  }
+}
+    ${UserChipFragmentDoc}`;
+
+/**
+ * __useUserChipQuery__
+ *
+ * To run a query within a React component, call `useUserChipQuery` and pass it any options that fit your needs.
+ * When your component renders, `useUserChipQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useUserChipQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useUserChipQuery(baseOptions: ApolloReactHooks.QueryHookOptions<UserChipQuery, UserChipQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<UserChipQuery, UserChipQueryVariables>(UserChipDocument, options);
+      }
+export function useUserChipLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<UserChipQuery, UserChipQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<UserChipQuery, UserChipQueryVariables>(UserChipDocument, options);
+        }
+export type UserChipQueryHookResult = ReturnType<typeof useUserChipQuery>;
+export type UserChipLazyQueryHookResult = ReturnType<typeof useUserChipLazyQuery>;
+export type UserChipQueryResult = Apollo.QueryResult<UserChipQuery, UserChipQueryVariables>;
+export const WatchMyMessagesDocument = gql`
+    subscription WatchMyMessages {
+  myMessages {
+    create {
+      id
+    }
+    update {
+      id
+    }
+    delete
+  }
+}
+    `;
+
+/**
+ * __useWatchMyMessagesSubscription__
+ *
+ * To run a query within a React component, call `useWatchMyMessagesSubscription` and pass it any options that fit your needs.
+ * When your component renders, `useWatchMyMessagesSubscription` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the subscription, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useWatchMyMessagesSubscription({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useWatchMyMessagesSubscription(baseOptions?: ApolloReactHooks.SubscriptionHookOptions<WatchMyMessagesSubscription, WatchMyMessagesSubscriptionVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useSubscription<WatchMyMessagesSubscription, WatchMyMessagesSubscriptionVariables>(WatchMyMessagesDocument, options);
+      }
+export type WatchMyMessagesSubscriptionHookResult = ReturnType<typeof useWatchMyMessagesSubscription>;
+export type WatchMyMessagesSubscriptionResult = Apollo.SubscriptionResult<WatchMyMessagesSubscription>;
+export const WatchMembershipRequestsDocument = gql`
+    subscription WatchMembershipRequests {
+  membershipRequests {
+    create {
+      ...MembershipRequest
+    }
+    update {
+      ...MembershipRequest
+    }
+  }
+}
+    ${MembershipRequestFragmentDoc}`;
+
+/**
+ * __useWatchMembershipRequestsSubscription__
+ *
+ * To run a query within a React component, call `useWatchMembershipRequestsSubscription` and pass it any options that fit your needs.
+ * When your component renders, `useWatchMembershipRequestsSubscription` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the subscription, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useWatchMembershipRequestsSubscription({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useWatchMembershipRequestsSubscription(baseOptions?: ApolloReactHooks.SubscriptionHookOptions<WatchMembershipRequestsSubscription, WatchMembershipRequestsSubscriptionVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useSubscription<WatchMembershipRequestsSubscription, WatchMembershipRequestsSubscriptionVariables>(WatchMembershipRequestsDocument, options);
+      }
+export type WatchMembershipRequestsSubscriptionHookResult = ReturnType<typeof useWatchMembershipRequestsSubscription>;
+export type WatchMembershipRequestsSubscriptionResult = Apollo.SubscriptionResult<WatchMembershipRequestsSubscription>;
+export const WatchHubHealthDocument = gql`
+    subscription WatchHubHealth($hub: ID) {
+  hubHealth(hub: $hub) {
+    ...HubHealth
+  }
+}
+    ${HubHealthFragmentDoc}`;
+
+/**
+ * __useWatchHubHealthSubscription__
+ *
+ * To run a query within a React component, call `useWatchHubHealthSubscription` and pass it any options that fit your needs.
+ * When your component renders, `useWatchHubHealthSubscription` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the subscription, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useWatchHubHealthSubscription({
+ *   variables: {
+ *      hub: // value for 'hub'
+ *   },
+ * });
+ */
+export function useWatchHubHealthSubscription(baseOptions?: ApolloReactHooks.SubscriptionHookOptions<WatchHubHealthSubscription, WatchHubHealthSubscriptionVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useSubscription<WatchHubHealthSubscription, WatchHubHealthSubscriptionVariables>(WatchHubHealthDocument, options);
+      }
+export type WatchHubHealthSubscriptionHookResult = ReturnType<typeof useWatchHubHealthSubscription>;
+export type WatchHubHealthSubscriptionResult = Apollo.SubscriptionResult<WatchHubHealthSubscription>;

@@ -1,0 +1,28 @@
+subscription WatchMyMessages {
+  myMessages {
+    create {
+      id
+    }
+    update {
+      id
+    }
+    delete
+  }
+}
+
+subscription WatchMembershipRequests {
+  membershipRequests {
+    create {
+      ...MembershipRequest
+    }
+    update {
+      ...MembershipRequest
+    }
+  }
+}
+
+subscription WatchHubHealth($hub: ID) {
+  hubHealth(hub: $hub) {
+    ...HubHealth
+  }
+}

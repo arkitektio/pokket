@@ -1,0 +1,10 @@
+fragment UserChip on User {
+  id
+  username
+  profile {
+    id
+    avatar {
+      presignedUrl
+    }
+  }
+}

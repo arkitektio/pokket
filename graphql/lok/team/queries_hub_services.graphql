@@ -1,0 +1,31 @@
+query GrantedHubServices {
+  mycontext {
+    hub {
+      id
+      name
+      online
+      lastSeenAt
+      latestHealth {
+        id
+        createdAt
+        instances {
+          healthy
+          reason
+          instance {
+            id
+            instanceId
+            release {
+              id
+              version
+              service {
+                id
+                identifier
+                name
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

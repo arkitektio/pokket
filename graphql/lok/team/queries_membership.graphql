@@ -1,0 +1,38 @@
+query TeamMembers($organization: ID!, $filters: MembershipFilter, $offset: Int! = 0, $limit: Int!) {
+  organization(id: $organization) {
+    id
+    memberships(
+      filters: $filters
+      pagination: {offset: $offset, limit: $limit}
+      ordering: [{username: ASC}]
+    ) {
+      ...TeamMember
+    }
+  }
+  membershipStats(filters: $filters) {
+    count
+  }
+}
+
+query TeamCounts($admins: MembershipFilter) {
+  members: membershipStats {
+    count
+  }
+  admins: membershipStats(filters: $admins) {
+    count
+  }
+}
+
+query NewMembers($organization: ID!, $since: DateTime!, $limit: Int!) {
+  organization(id: $organization) {
+    id
+    newMembers: memberships(
+      filters: {createdAfter: $since}
+      ordering: [{createdAt: DESC}]
+      pagination: {limit: $limit}
+    ) {
+      ...TeamMember
+      createdAt
+    }
+  }
+}

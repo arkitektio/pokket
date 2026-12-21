@@ -1,0 +1,15 @@
+# A person on Team's member page: who they are, and their roles here (lok
+# answers with the membership in the active organization only).
+query TeamMemberDetail($id: ID!) {
+  user(id: $id) {
+    ...DetailUser
+    memberships {
+      id
+      createdAt
+      roles {
+        id
+        identifier
+      }
+    }
+  }
+}

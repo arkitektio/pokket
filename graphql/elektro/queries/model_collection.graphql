@@ -1,0 +1,11 @@
+query GetModelCollection($id: ID!) {
+  modelCollection(id: $id) {
+    ...DetailModelCollection
+  }
+}
+
+query ListModelCollections($pagination: OffsetPaginationInput, $filters: ModelCollectionFilter, $ordering: [ModelCollectionOrder!]) {
+  modelCollections(pagination: $pagination, filters: $filters, ordering: $ordering) {
+    ...ListModelCollection
+  }
+}

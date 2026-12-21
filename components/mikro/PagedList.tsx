@@ -1,5 +1,5 @@
 import { Text } from '@/components/ui/text';
-import { useQuery } from '@/lib/mikro/funcs';
+import { useQuery as useMikroQuery } from '@/lib/mikro/funcs';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import type { DocumentNode } from 'graphql';
 import * as React from 'react';
@@ -54,20 +54,24 @@ type Props<T> = {
   what: string;
   /** Cards side by side: how many to a row. */
   columns?: number;
+  /** The service's `useQuery` (its `lib/<service>/funcs`); mikro's by default. */
+  query?: typeof useMikroQuery;
+  /** Sent as they are, instead of `filters`/`ordering`, for a list query of another shape. */
+  variables?: Record<string, unknown>;
 };
 
 /**
  * A mikro list, thirty at a time: the offset paging of the mail list. There
  * is no total, so the list is exhausted when a page comes back short.
  */
-export function PagedList<T extends { id: string }>({ document, field, filters, ordering, renderItem, empty, what, columns }: Props<T>) {
+export function PagedList<T extends { id: string }>({ document, field, filters, ordering, renderItem, empty, what, columns, query: useQuery = useMikroQuery, variables }: Props<T>) {
   const colors = useThemeColors();
   const [refreshing, setRefreshing] = React.useState(false);
   const [exhausted, setExhausted] = React.useState(false);
   const [loadingMore, setLoadingMore] = React.useState(false);
 
   const { data, loading, error, refetch, fetchMore } = useQuery<Record<string, T[]>>(document, {
-    variables: { filters, ordering, pagination: { limit: PAGE, offset: 0 } },
+    variables: variables ? { ...variables, pagination: { limit: PAGE, offset: 0 } } : { filters, ordering, pagination: { limit: PAGE, offset: 0 } },
     fetchPolicy: 'cache-and-network',
     notifyOnNetworkStatusChange: false,
   });

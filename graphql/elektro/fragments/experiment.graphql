@@ -1,0 +1,44 @@
+fragment ListExperiment on Experiment {
+  id
+  name
+  description
+  createdAt
+  pinned
+}
+
+# A layer as the phone lists it: what it is, never where it sits. Placement
+# (`asAffine`, `pathToWorld`) can error, and nothing here draws a timeline.
+fragment ExperimentLayerLine on ExperimentLayer {
+  __typename
+  id
+  kind
+  name
+  visible
+  order
+  # A trace opens the dataset it draws.
+  ... on TraceLayer {
+    channelIndex
+    lens {
+      id
+      dataset {
+        id
+        name
+      }
+    }
+  }
+}
+
+fragment DetailExperiment on Experiment {
+  ...ListExperiment
+  creator {
+    sub
+    preferredUsername
+  }
+  world {
+    id
+    name
+  }
+  layers {
+    ...ExperimentLayerLine
+  }
+}

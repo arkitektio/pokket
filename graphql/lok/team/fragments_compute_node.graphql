@@ -1,0 +1,36 @@
+fragment DetailDevice on Device {
+  id
+  name
+  nodeId
+  deviceId
+  deviceGroups {
+    ...ListDeviceGroup
+  }
+  clientCount
+  clients(pagination: {limit: 50}) {
+    ...ListClient
+  }
+}
+
+fragment ListDevice on Device {
+  id
+  name
+  nodeId
+}
+
+fragment BrowseDevice on Device {
+  id
+  name
+  deviceId
+  deviceGroups {
+    id
+    name
+  }
+  clientCount
+}
+
+fragment DeviceChip on Device {
+  id
+  name
+  deviceId
+}

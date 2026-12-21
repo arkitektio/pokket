@@ -41,11 +41,35 @@ import {
   TrendingDown,
   TrendingUp,
   Wifi,
+  AppWindow,
+  Boxes,
+  Cpu,
+  Handshake,
+  KeyRound,
+  Plug,
+  Server,
+  User,
+  Users,
+  FlaskConical,
+  Zap,
 } from "lucide-react-native";
 
 /** The glyphs `catalog.ts` names — orkestrator's `matchIcon`. */
 const ICONS: Record<string, LucideIcon> = {
+  // Elektro
+  "flask-conical": FlaskConical,
+  zap: Zap,
   bell: Bell,
+  // Team (lok)
+  users: Users,
+  user: User,
+  handshake: Handshake,
+  "key-round": KeyRound,
+  "app-window": AppWindow,
+  plug: Plug,
+  server: Server,
+  boxes: Boxes,
+  cpu: Cpu,
   bluetooth: Bluetooth,
   bot: Bot,
   box: Box,

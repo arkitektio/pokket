@@ -21,6 +21,8 @@ export type NavLinkDecl = {
   icon?: string;
   /** The module's landing page: the links' header, not a row. */
   home?: boolean;
+  /** Shown only to who holds one of these roles in the organization (`lib/lok/roles`); an admin sees all. */
+  roles?: string | readonly string[];
 };
 
 export type ModuleDecl = {
@@ -43,6 +45,30 @@ const VIEW_ICONS: Record<string, string> = { recent: "receipt", spends: "trendin
 
 export const MODULE_CATALOG: ModuleDecl[] = [
   { key: "home", label: "Home", icon: "home", route: "/", navLinks: [] },
+  /* The organization and its people (lok), as orkestrator's Team: who is in
+     it and what they may do, what waits on an admin, the apps allowed to act
+     for you, what was reported. The rest is the admin's: every account,
+     app, client, service and device lok knows. */
+  {
+    key: "team",
+    label: "Team",
+    icon: "users",
+    description: "Your organization: its people, invites, requests to join, and what runs in it.",
+    serviceKey: "lok",
+    route: "/team",
+    navLinks: [
+      { label: "Team", route: "/team", home: true, keywords: ["members", "people", "organization", "invites", "roles", "lok"] },
+      { label: "Collaborations", route: "/team/collaborations", group: "Team", icon: "handshake", description: "What guests are let in to", keywords: ["share", "guests", "links"] },
+      { label: "Mandates", route: "/team/mandates", group: "Team", icon: "key-round", description: "Apps allowed to act as you", keywords: ["approvals", "revoke", "installed apps"] },
+      { label: "Bug reports", route: "/team/bugreports", group: "Team", icon: "bug", description: "What people reported from inside an app", keywords: ["issues", "problems", "feedback"] },
+      { label: "Users", route: "/team/users", group: "Admin", icon: "user", description: "Every account", keywords: ["accounts", "people"], roles: "admin" },
+      { label: "Apps", route: "/team/apps", group: "Admin", icon: "app-window", description: "Registered apps and their releases", keywords: ["releases", "versions"], roles: "admin" },
+      { label: "Clients", route: "/team/clients", group: "Admin", icon: "plug", description: "Every registered client", keywords: ["oauth", "installs"], roles: "admin" },
+      { label: "Services", route: "/team/services", group: "Admin", icon: "server", description: "Known service types", roles: "admin" },
+      { label: "Instances", route: "/team/instances", group: "Admin", icon: "boxes", description: "Deployed services", keywords: ["deployments"], roles: "admin" },
+      { label: "Devices", route: "/team/devices", group: "Admin", icon: "cpu", description: "Compute nodes", keywords: ["compute", "nodes", "machines"], roles: "admin" },
+    ],
+  },
   {
     key: "mail",
     label: "Mail",
@@ -233,6 +259,67 @@ export const MODULE_CATALOG: ModuleDecl[] = [
         icon: "shapes",
         description: "Shapes drawn on scenes",
         keywords: ["roi", "shapes", "regions"],
+      },
+    ],
+  },
+  /* Electrophysiology and modelling, orkestrator's elektro read on a phone:
+     recordings, neuron models and simulations. The editors stay on the desktop. */
+  {
+    key: "elektro",
+    label: "Elektro",
+    icon: "zap",
+    description: "Electrophysiology and modelling: recordings, neuron models and simulations.",
+    serviceKey: "elektro",
+    route: "/elektro",
+    navLinks: [
+      { label: "Elektro", route: "/elektro", home: true, keywords: ["electrophysiology", "ephys", "neuron", "modelling"] },
+      {
+        label: "Experiments",
+        route: "/elektro/experiments",
+        group: "Neuron",
+        icon: "flask-conical",
+        description: "Recorded experiments",
+        keywords: ["timeline", "traces", "layers"],
+      },
+      {
+        label: "Neuron models",
+        route: "/elektro/neuronmodels",
+        group: "Neuron",
+        icon: "network",
+        description: "Morphologies and models",
+        keywords: ["neuron", "morphology", "cells", "sections"],
+      },
+      {
+        label: "Model Collections",
+        route: "/elektro/modelcollections",
+        group: "Neuron",
+        icon: "box",
+        description: "Grouped neuron models",
+        keywords: ["collections", "comparisons"],
+      },
+      {
+        label: "Mechanisms",
+        route: "/elektro/mechanisms",
+        group: "Neuron",
+        icon: "zap",
+        description: "Channel mechanisms",
+        keywords: ["channels", "mod", "nmodl"],
+      },
+      {
+        label: "Datasets",
+        route: "/elektro/arraydatasets",
+        group: "Ephys",
+        icon: "chart-line",
+        description: "Recorded and simulated traces",
+        keywords: ["recordings", "traces", "simulations", "sweeps"],
+      },
+      {
+        label: "Files",
+        route: "/elektro/files",
+        group: "Ephys",
+        icon: "file",
+        description: "Uploaded raw files",
+        keywords: ["uploads", "raw", "abf", "nwb"],
       },
     ],
   },

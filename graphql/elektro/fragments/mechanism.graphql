@@ -1,0 +1,43 @@
+fragment MechanismParameter on MechanismParameter {
+  name
+  dimension
+  unit
+  default
+  description
+}
+
+fragment ListMechanism on Mechanism {
+  id
+  name
+  description
+  hash
+  createdAt
+  states
+  parameters {
+    ...MechanismParameter
+  }
+  ions {
+    species
+  }
+}
+
+fragment DetailMechanism on Mechanism {
+  ...ListMechanism
+  converter
+  exposures
+  creator {
+    sub
+    preferredUsername
+  }
+  ions {
+    species
+    valence
+    reads
+    writesCurrent
+    concentrationState
+  }
+  neuronModels {
+    id
+    name
+  }
+}
