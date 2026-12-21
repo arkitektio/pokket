@@ -43,6 +43,13 @@ fragment EntityParameter on Parameter {
   type
   unit
   description
+  # What a value may be: the choices of a CHOICE, the range of a number.
+  choices {
+    value
+    label
+  }
+  min
+  max
 }
 
 fragment ListEntityEvent on Event {
@@ -80,6 +87,7 @@ fragment ListEntityEvent on Event {
 fragment DetailEntity on Entity {
   ...ListEntity
   attributes
+  withheldAttributes
   creator {
     sub
     preferredUsername
@@ -188,6 +196,7 @@ fragment KindEntityRow on Entity {
   name
   createdAt
   attributes
+  withheldAttributes
 }
 
 # One line of an entity's timeline: an event it took part in, and how.

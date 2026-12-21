@@ -1,3 +1,4 @@
+import { CellInput, pickedInSheet, useEntityUpdate, ValueSheet } from '@/components/mikro/knowledge/EntityEditing';
 import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { SearchField } from '@/components/mikro/knowledge/SearchField';
 import { Text } from '@/components/ui/text';
@@ -9,10 +10,10 @@ import {
   useGetKindEntitiesQuery,
 } from '@/lib/mikro/api/graphql';
 import { dayLabel, humanize, mikroRoute } from '@/lib/mikro/format';
-import { attributeText } from '@/lib/mikro/knowledge';
+import { inlineEditable, valueText } from '@/lib/mikro/entityValues';
 import { showDetail } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { ArrowDown, ArrowUp } from 'lucide-react-native';
+import { ArrowDown, ArrowUp, EyeOff } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import Animated, { type SharedValue, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -52,11 +53,60 @@ function HeaderCell({ label, width, sort, onPress }: { label: string; width: num
   );
 }
 
+/** One attribute of one row: tap it to set it, in place or from a sheet. */
+function AttributeCell({
+  row,
+  spec,
+  editing,
+  onEdit,
+  onDone,
+}: {
+  row: KindEntityRowFragment;
+  spec: EntityParameterFragment;
+  editing: boolean;
+  onEdit: () => void;
+  onDone: (value: unknown) => void;
+}) {
+  const colors = useThemeColors();
+  const value = ((row.attributes ?? {}) as Record<string, unknown>)[spec.key];
+  if (row.withheldAttributes.includes(spec.key)) {
+    return (
+      <View style={{ width: COLUMN_WIDTH }} className="flex-row items-center gap-1 px-3" accessibilityLabel="Kept from you while you are blind">
+        <EyeOff size={11} color={colors.mutedForeground} />
+        <Text className="text-[12px] text-muted-foreground">hidden</Text>
+      </View>
+    );
+  }
+  const text = (
+    <Text numberOfLines={1} className="px-3 text-[13px] tabular-nums text-foreground">
+      {valueText(spec, value) ?? '–'}
+    </Text>
+  );
+  // Peaks, stains and kinds are set on the entity's page: a tap opens it, like the rest of the row.
+  if (!inlineEditable(spec)) return <View style={{ width: COLUMN_WIDTH }}>{text}</View>;
+  if (editing) return <CellInput spec={spec} value={value} width={COLUMN_WIDTH} onDone={onDone} />;
+  return (
+    <Pressable
+      onPress={onEdit}
+      accessibilityRole="button"
+      accessibilityHint={`Change ${spec.label || humanize(spec.key)}`}
+      style={{ width: COLUMN_WIDTH }}
+      className="h-full justify-center active:bg-primary/10"
+    >
+      {text}
+    </Pressable>
+  );
+}
+
+type Editing = { row: KindEntityRowFragment; spec: EntityParameterFragment };
+
 /**
  * A kind's things as the page itself (orkestrator's `KindEntityTable`): a
  * row per thing, a column per attribute it records, the name held at the
  * left as the rest scrolls sideways. Search narrows it, a tap on Name or
  * Recorded sorts by it, more rows load as you scroll, a row opens the thing.
+ * A tap on a value sets it (orkestrator's `AttributeCell`): text and numbers
+ * in the cell, flags, choices and days from a sheet; it shows at once.
  */
 export function KindSheet({ kind, attributes, header }: { kind: string; attributes: readonly EntityParameterFragment[]; header: React.ReactElement }) {
   const colors = useThemeColors();
@@ -71,6 +121,16 @@ export function KindSheet({ kind, attributes, header }: { kind: string; attribut
   const rows: KindEntityRowFragment[] = data?.entities ?? [];
   const [loadingMore, setLoadingMore] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
+  const [editing, setEditing] = React.useState<Editing | null>(null);
+  const { save } = useEntityUpdate();
+  const startEdit = (row: KindEntityRowFragment, spec: EntityParameterFragment) => setEditing({ row, spec });
+  /** One cell is done: saved unless `value` is undefined, and closed unless another cell is open by now. */
+  const finishEdit = (row: KindEntityRowFragment, spec: EntityParameterFragment, value: unknown) => {
+    setEditing((now) => (now?.row.id === row.id && now.spec.key === spec.key ? null : now));
+    if (value !== undefined) void save(row, { [spec.key]: value });
+  };
+  const inCell = editing && !pickedInSheet(editing.spec) ? editing : null;
+  const inSheet = editing && pickedInSheet(editing.spec) ? editing : null;
 
   const scrollX = useSharedValue(0);
   const onScrollX = useAnimatedScrollHandler((event) => {
@@ -110,7 +170,7 @@ export function KindSheet({ kind, attributes, header }: { kind: string; attribut
       {header}
       <SearchField placeholder="Search by name" onSearch={changeSearch} />
       <View className="mt-3 flex-1 border-t border-border">
-        <Animated.ScrollView horizontal bounces={false} onScroll={onScrollX} scrollEventThrottle={16} showsHorizontalScrollIndicator={false}>
+        <Animated.ScrollView horizontal bounces={false} keyboardShouldPersistTaps="handled" onScroll={onScrollX} scrollEventThrottle={16} showsHorizontalScrollIndicator={false}>
           <View style={{ width }}>
             <View className="flex-row border-b border-border bg-muted">
               <NameCell scrollX={scrollX} header>
@@ -131,6 +191,9 @@ export function KindSheet({ kind, attributes, header }: { kind: string; attribut
             <FlatList
               data={rows}
               keyExtractor={(row) => row.id}
+              extraData={inCell}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="none"
               onEndReached={loadMore}
               onEndReachedThreshold={0.5}
               refreshing={refreshing}
@@ -141,7 +204,6 @@ export function KindSheet({ kind, attributes, header }: { kind: string; attribut
               }}
               getItemLayout={(_, index) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index })}
               renderItem={({ item: row, index }) => {
-                const values = (row.attributes ?? {}) as Record<string, unknown>;
                 return (
                   <Pressable
                     onPress={() => showDetail(mikroRoute.entity(row.id))}
@@ -154,9 +216,14 @@ export function KindSheet({ kind, attributes, header }: { kind: string; attribut
                       </Text>
                     </NameCell>
                     {attributes.map((attribute) => (
-                      <Text key={attribute.key} numberOfLines={1} style={{ width: COLUMN_WIDTH }} className="px-3 text-[13px] tabular-nums text-foreground">
-                        {attributeText(values[attribute.key]) ?? '–'}
-                      </Text>
+                      <AttributeCell
+                        key={attribute.key}
+                        row={row}
+                        spec={attribute}
+                        editing={inCell?.row.id === row.id && inCell.spec.key === attribute.key}
+                        onEdit={() => startEdit(row, attribute)}
+                        onDone={(value) => finishEdit(row, attribute, value)}
+                      />
                     ))}
                     <Text numberOfLines={1} style={{ width: COLUMN_WIDTH }} className="px-3 text-[13px] text-muted-foreground">
                       {dayLabel(row.createdAt)}
@@ -181,6 +248,13 @@ export function KindSheet({ kind, attributes, header }: { kind: string; attribut
           </View>
         </Animated.ScrollView>
       </View>
+      <ValueSheet
+        spec={inSheet?.spec ?? null}
+        value={inSheet ? ((inSheet.row.attributes ?? {}) as Record<string, unknown>)[inSheet.spec.key] : null}
+        visible={!!inSheet}
+        onDone={(value) => inSheet && finishEdit(inSheet.row, inSheet.spec, value)}
+        onClose={() => setEditing(null)}
+      />
     </View>
   );
 }

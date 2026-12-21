@@ -15,7 +15,18 @@ const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const two = (n: number) => String(n).padStart(2, '0');
 
 /** A month to pick a day from and a clock to type. Pure JS: no native date picker is installed. */
-export function DatePicker({ initial, clearable, onDone }: { initial: Date | null; clearable: boolean; onDone: (date: Date | null) => void }) {
+export function DatePicker({
+  initial,
+  clearable,
+  time = true,
+  onDone,
+}: {
+  initial: Date | null;
+  clearable: boolean;
+  /** Without the clock, for a day alone (it comes back at midnight). */
+  time?: boolean;
+  onDone: (date: Date | null) => void;
+}) {
   const colors = useThemeColors();
   const [date, setDate] = React.useState(() => initial ?? new Date());
   const [shown, setShown] = React.useState(() => ({ year: date.getFullYear(), month: date.getMonth() }));
@@ -28,8 +39,8 @@ export function DatePicker({ initial, clearable, onDone }: { initial: Date | nul
       return { year: next.getFullYear(), month: next.getMonth() };
     });
 
-  const hour = clockPart(hours, 23);
-  const minute = clockPart(minutes, 59);
+  const hour = time ? clockPart(hours, 23) : 0;
+  const minute = time ? clockPart(minutes, 59) : 0;
   const done = () => {
     const result = new Date(date);
     result.setHours(hour ?? 0, minute ?? 0, 0, 0);
@@ -75,28 +86,32 @@ export function DatePicker({ initial, clearable, onDone }: { initial: Date | nul
           ))}
         </View>
       ))}
-      <View className="flex-row items-center justify-center gap-2 py-4">
-        <Text className="pr-2 text-sm text-muted-foreground">Time</Text>
-        <TextInput
-          value={hours}
-          onChangeText={setHours}
-          keyboardType="number-pad"
-          maxLength={2}
-          selectTextOnFocus
-          style={{ color: hour === null ? colors.destructive : colors.foreground }}
-          className="w-14 rounded-xl border border-border bg-background py-2 text-center text-lg"
-        />
-        <Text className="text-lg text-card-foreground">:</Text>
-        <TextInput
-          value={minutes}
-          onChangeText={setMinutes}
-          keyboardType="number-pad"
-          maxLength={2}
-          selectTextOnFocus
-          style={{ color: minute === null ? colors.destructive : colors.foreground }}
-          className="w-14 rounded-xl border border-border bg-background py-2 text-center text-lg"
-        />
-      </View>
+      {time ? (
+        <View className="flex-row items-center justify-center gap-2 py-4">
+          <Text className="pr-2 text-sm text-muted-foreground">Time</Text>
+          <TextInput
+            value={hours}
+            onChangeText={setHours}
+            keyboardType="number-pad"
+            maxLength={2}
+            selectTextOnFocus
+            style={{ color: hour === null ? colors.destructive : colors.foreground }}
+            className="w-14 rounded-xl border border-border bg-background py-2 text-center text-lg"
+          />
+          <Text className="text-lg text-card-foreground">:</Text>
+          <TextInput
+            value={minutes}
+            onChangeText={setMinutes}
+            keyboardType="number-pad"
+            maxLength={2}
+            selectTextOnFocus
+            style={{ color: minute === null ? colors.destructive : colors.foreground }}
+            className="w-14 rounded-xl border border-border bg-background py-2 text-center text-lg"
+          />
+        </View>
+      ) : (
+        <View className="h-4" />
+      )}
       <View className="flex-row gap-2">
         {clearable ? (
           <Button variant="outline" className="flex-1" onPress={() => onDone(null)}>

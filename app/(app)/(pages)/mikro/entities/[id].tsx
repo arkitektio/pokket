@@ -1,5 +1,6 @@
 import { DetailPage } from '@/components/mikro/Detail';
 import { Expiry } from '@/components/mikro/knowledge/Behaviours';
+import { EditEntitySheet } from '@/components/mikro/knowledge/EditEntitySheet';
 import { EntityStorage } from '@/components/mikro/storage/EntityStorage';
 import { PutAwaySheet, STORAGE_REFETCH } from '@/components/mikro/storage/PutAwaySheet';
 import { useDockAction } from '@/lib/dock';
@@ -20,10 +21,25 @@ import {
   useRemoveFromStorageMutation,
 } from '@/lib/mikro/api/graphql';
 import { dayLabel, humanize, mikroRoute } from '@/lib/mikro/format';
-import { attributeText, CATEGORY_LABEL, entityGraphRoute } from '@/lib/mikro/knowledge';
+import { valueText } from '@/lib/mikro/entityValues';
+import { CATEGORY_LABEL, entityGraphRoute } from '@/lib/mikro/knowledge';
 import { showDetail, showPage } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { Box, ChevronRight, PackageMinus, PackagePlus, ClipboardList, FileText, History, type LucideIcon, Network, ScanLine, Sparkles, Tag } from 'lucide-react-native';
+import {
+  Box,
+  ChevronRight,
+  PackageMinus,
+  PackagePlus,
+  ClipboardList,
+  FileText,
+  History,
+  type LucideIcon,
+  Network,
+  Pencil,
+  ScanLine,
+  Sparkles,
+  Tag,
+} from 'lucide-react-native';
 import { usePageContext } from '@/lib/pageContext';
 import * as React from 'react';
 import { toast } from 'sonner-native';
@@ -191,19 +207,24 @@ function RelationRow({ relation, self }: { relation: EntityRelationFragment; sel
 /** What search offers on an entity: its graphs, its kind, what it is part of. */
 function EntityContext({
   entity,
+  onEdit,
   onPutAway,
   takeOut,
 }: {
   entity: Entity;
+  /** Its name and attributes, in a sheet: the dock's action. */
+  onEdit: () => void;
   onPutAway?: () => void;
   /** Out of where it is kept, while it is kept somewhere. */
   takeOut?: { run: () => void; busy: boolean };
 }) {
-  useDockAction(onPutAway ? { label: entity.placement ? 'Move' : 'Put away', icon: PackagePlus, run: onPutAway } : null);
+  // The dock holds one action: Edit. Putting it away stays in search's actions.
+  useDockAction({ label: 'Edit', icon: Pencil, run: onEdit });
   usePageContext({
     kind: entity.kind.label,
     title: entity.name,
     actions: [
+      { key: 'edit', label: 'Edit', description: 'Its name and attributes', icon: Pencil, run: onEdit },
       { key: 'relations', label: 'Relations', description: 'What it is part of, and related to', icon: Network, route: entityGraphRoute(entity.id, 'relations') },
       { key: 'lineage', label: 'Lineage', description: 'What happened to it, what it was made from', icon: History, route: entityGraphRoute(entity.id, 'lineage') },
       ...(entity.partOf
@@ -242,9 +263,10 @@ function Stock({ stock }: { stock: NonNullable<Entity['stock']> }) {
   );
 }
 
-/** Where it is kept, and the sheet that puts it away. */
+/** Where it is kept, and the sheets that put it away and edit it. */
 function Storing({ entity }: { entity: Entity }) {
   const [open, setOpen] = React.useState(false);
+  const [editing, setEditing] = React.useState(false);
   const storing = entity.kind.behaviours.find((b) => b.type === BehaviourType.Storable);
   const storable = storing ? (storing.storageConditions ?? null) : false;
   const offer = storable !== false || !!entity.placement;
@@ -257,9 +279,10 @@ function Storing({ entity }: { entity: Entity }) {
     : undefined;
   return (
     <>
-      <EntityContext entity={entity} onPutAway={offer ? () => setOpen(true) : undefined} takeOut={takeOut} />
+      <EntityContext entity={entity} onEdit={() => setEditing(true)} onPutAway={offer ? () => setOpen(true) : undefined} takeOut={takeOut} />
       <EntityStorage entity={entity.id} storable={storable} />
       <PutAwaySheet entity={entity.id} name={entity.name} visible={open} onClose={() => setOpen(false)} />
+      <EditEntitySheet entity={entity} visible={editing} onClose={() => setEditing(false)} />
     </>
   );
 }
@@ -272,7 +295,7 @@ export default function EntityScreen() {
         const ancestors = trail(entity);
         const values = (entity.attributes ?? {}) as Record<string, unknown>;
         const attributes = entity.kind.attributes
-          .map((parameter) => ({ parameter, value: attributeText(values[parameter.key]) }))
+          .map((parameter) => ({ parameter, value: valueText(parameter, values[parameter.key]) }))
           .filter((row): row is { parameter: typeof row.parameter; value: string } => row.value !== null);
         const storage = entity.placement?.storage?.name;
         return (

@@ -4,3 +4,13 @@ mutation CreateEntity($input: CreateEntityInput!) {
     ...ListEntity
   }
 }
+
+# Rename it, or set its attributes: merged into what it has, a null removes one.
+mutation UpdateEntity($input: UpdateEntityInput!) {
+  updateEntity(input: $input) {
+    id
+    name
+    attributes
+    withheldAttributes
+  }
+}
