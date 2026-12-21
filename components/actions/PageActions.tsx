@@ -17,10 +17,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { NamedIcon } from '@/lib/modules/registry';
 import Animated, {
   Extrapolation,
-  FadeIn,
   interpolate,
-  LinearTransition,
-  ReduceMotion,
   useAnimatedStyle,
   type SharedValue,
 } from 'react-native-reanimated';
@@ -185,14 +182,9 @@ export function DockActions({ row, progress, onToggle }: { row: DockEntry[]; pro
     <>
       {row.length ? (
         row.map((entry) => (
-          <Animated.View
-            key={entry.key}
-            entering={FadeIn.duration(180).reduceMotion(ReduceMotion.System)}
-            layout={LinearTransition.duration(220).reduceMotion(ReduceMotion.System)}
-            className="min-w-0 flex-1"
-          >
+          <View key={entry.key} className="min-w-0 flex-1">
             <Chip entry={entry} grow />
-          </Animated.View>
+          </View>
         ))
       ) : (
         <View className="flex-1" />

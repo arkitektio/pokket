@@ -16,12 +16,9 @@ import * as React from 'react';
 import { ActivityIndicator, BackHandler, Pressable, View, type ViewInstance } from 'react-native';
 import Animated, {
   Extrapolation,
-  FadeIn,
   interpolate,
   ReduceMotion,
   runOnJS,
-  SlideInDown,
-  SlideOutDown,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -86,7 +83,6 @@ const goBack = () => {
 const TRAY_SPRING: WithSpringConfig = { damping: 26, stiffness: 300, mass: 0.8, reduceMotion: ReduceMotion.System };
 /** How fast a flick must be to decide the tray on its own (points a second). */
 const FLICK = 500;
-const fade = (ms: number) => FadeIn.duration(ms).reduceMotion(ReduceMotion.System);
 
 /** The other pages of the place on show, for the tray: what you would otherwise go back to Home for. */
 function usePlaceLinks(pathname: string): DockLink[] {
@@ -149,9 +145,21 @@ export function Dock() {
   const progress = useSharedValue(0);
   const trayHeight = useSharedValue(0);
   const start = useSharedValue(0);
+  // Where a swipe left the tray: it is already springing there, with the swipe's speed, so the state catching up must not restart it.
+  const swiped = useSharedValue(-1);
   React.useEffect(() => {
+    const was = swiped.get();
+    swiped.set(-1);
+    if (was === (open ? 1 : 0)) return;
     progress.set(withSpring(open ? 1 : 0, TRAY_SPRING));
-  }, [open, progress]);
+  }, [open, progress, swiped]);
+
+  // Always mounted, so the tray and the swipe outlive a keyboard: hidden, the dock slides below the screen.
+  const away = useSharedValue(shown ? 0 : 1);
+  React.useEffect(() => {
+    away.set(withSpring(shown ? 0 : 1, { damping: 24, stiffness: 260, reduceMotion: ReduceMotion.System }));
+  }, [shown, away]);
+  const slide = useAnimatedStyle(() => ({ transform: [{ translateY: away.get() * 140 }] }));
 
   React.useEffect(() => {
     if (!open) return;
@@ -164,10 +172,12 @@ export function Dock() {
 
   const settle = React.useCallback(
     (next: boolean) => {
+      if (next === open) return;
+      swiped.set(next ? 1 : 0);
       selectHaptic();
       setOpen(next);
     },
-    [setOpen],
+    [open, setOpen, swiped],
   );
 
   // Runs on the UI thread: the tray is where the finger is, frame by frame.
@@ -175,8 +185,9 @@ export function Dock() {
     () =>
       Gesture.Pan()
         .enabled(shown)
-        .activeOffsetY([-10, 10])
-        .failOffsetX([-24, 24])
+        // Shut, only a clear swipe up takes over (a tap that drifts stays a tap); open, down closes it too.
+        .activeOffsetY(open ? [-16, 16] : -16)
+        .failOffsetX([-20, 20])
         .onBegin(() => {
           start.set(progress.get());
         })
@@ -190,7 +201,7 @@ export function Dock() {
           progress.set(withSpring(next ? 1 : 0, { ...TRAY_SPRING, velocity: -velocityY / Math.max(trayHeight.get(), 120) }));
           runOnJS(settle)(next);
         }),
-    [shown, progress, start, trayHeight, settle],
+    [shown, open, progress, start, trayHeight, settle],
   );
 
   const trayStyle = useAnimatedStyle(() => ({
@@ -202,13 +213,20 @@ export function Dock() {
   }));
   const shade = useAnimatedStyle(() => ({ opacity: progress.get() }));
 
+  // What stands after Back; a new kind of row fades in, on the UI thread, when the page changes it.
+  const mode = actionsHere ? 'actions' : home ? 'home' : action ? 'action' : 'search';
+  const rowFade = useSharedValue(1);
+  React.useEffect(() => {
+    rowFade.set(0);
+    rowFade.set(withTiming(1, { duration: 200, reduceMotion: ReduceMotion.System }));
+  }, [mode, rowFade]);
+  const rowStyle = useAnimatedStyle(() => ({ opacity: rowFade.get() }));
+
   const measure = React.useCallback(() => {
     ref.current?.measureInWindow((x, y, width, height) => {
       if (width && height) setRect({ x, y, width, height });
     });
   }, [setRect]);
-
-  if (!shown) return null;
 
   const search = () => {
     measure();
@@ -221,8 +239,6 @@ export function Dock() {
   const toggle = () => setOpen((was) => !was);
 
   const bottom = insets.bottom + DOCK_MARGIN;
-  // What stands after Back; each kind of row fades in as a whole when the page changes it.
-  const mode = actionsHere ? 'actions' : home ? 'home' : action ? `action:${action.owner}` : 'search';
   return (
     <>
       {mounts}
@@ -230,10 +246,8 @@ export function Dock() {
         <Pressable className="flex-1" onPress={() => setOpen(false)} accessibilityLabel="Close" />
       </Animated.View>
       <Animated.View
-        pointerEvents="box-none"
-        entering={SlideInDown.springify().damping(22).stiffness(260).reduceMotion(ReduceMotion.System)}
-        exiting={SlideOutDown.duration(160).reduceMotion(ReduceMotion.System)}
-        style={{ paddingBottom: bottom }}
+        pointerEvents={shown ? 'box-none' : 'none'}
+        style={[{ paddingBottom: bottom }, slide]}
         className="absolute bottom-0 left-0 right-0 px-3"
       >
         <GestureDetector gesture={swipe}>
@@ -252,7 +266,7 @@ export function Dock() {
               </Animated.View>
             </Animated.View>
             <View ref={ref} onLayout={measure} style={{ height: DOCK_HEIGHT - 14 }} className="flex-row items-center gap-1.5">
-              <Animated.View key={home ? 'bell' : 'back'} entering={fade(160)}>
+              <View>
                 {home ? (
                   <Pressable
                     onPress={() => showPage('/notifications')}
@@ -273,9 +287,9 @@ export function Dock() {
                     <ChevronLeft size={24} color={colors.foreground} />
                   </PressableScale>
                 )}
-              </Animated.View>
+              </View>
 
-              <Animated.View key={mode} entering={fade(200)} className="min-w-0 flex-1 flex-row items-center gap-1.5">
+              <Animated.View style={rowStyle} className="min-w-0 flex-1 flex-row items-center gap-1.5">
                 {actionsHere ? (
                   <DockActions row={row} progress={progress} onToggle={toggle} />
                 ) : (
@@ -294,12 +308,12 @@ export function Dock() {
                         Search
                       </Text>
                       <View className="flex-1" />
-                      <Animated.View key={place.label} entering={fade(180)} className="min-w-0 shrink flex-row items-center gap-1.5">
+                      <View className="min-w-0 shrink flex-row items-center gap-1.5">
                         <NamedIcon name={place.icon} size={14} color={colors.primary} />
                         <Text numberOfLines={1} className="shrink text-xs font-semibold text-foreground">
                           {place.label}
                         </Text>
-                      </Animated.View>
+                      </View>
                     </PressableScale>
 
                     {action ? (
