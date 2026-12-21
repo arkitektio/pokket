@@ -9,6 +9,10 @@ import BlokRenderer from '../BlokRenderer';
 import {pokketBlokCatalog} from '../catalog';
 import {frameAt, LogoActiveContext} from '../catalog/logo';
 import tree from './logo.fixture.json';
+import {useAppearance} from '@/lib/theme/appearance';
+
+// The pens below are the dark palette's; the test phone would otherwise count as light.
+useAppearance.setState({appearance: 'dark'});
 
 jest.mock('sonner-native', () => ({toast: {info: jest.fn(), error: jest.fn()}}));
 jest.mock('@rn-primitives/slot', () => {

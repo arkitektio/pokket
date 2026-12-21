@@ -1,5 +1,10 @@
 import {Text} from '@/components/ui/text';
 import {useGetLensAnchorsQuery, type PanelAnchorFragment} from '@/lib/mikro/api/graphql';
+import {CtSchematic, RigSchematic} from '@/lib/mikro/schematics/HardwareSchematics';
+import {LightPathSchematic} from '@/lib/mikro/schematics/lightpath/LightPathSchematic';
+import {encodingText, MR_SEQUENCE} from '@/lib/mikro/schematics/mrScene';
+import {MrSchematic} from '@/lib/mikro/schematics/MrSchematic';
+import {plain} from '@/lib/mikro/schematics/quantity';
 import {useThemeColors} from '@/lib/theme/BrandProvider';
 import {X} from 'lucide-react-native';
 import * as React from 'react';
@@ -15,6 +20,8 @@ import type {Position} from './plan';
  * channel's name, its value spread, the hardware's state to coordinates; this
  * lists the ones about the slice on screen, per lens, and keeps the others one
  * tap away, because "recorded, for another timepoint" is not "never recorded".
+ * The light path, rig, MR and CT are drawn as orkestrator draws them
+ * (lib/mikro/schematics), with in rows only what the drawing does not say.
  */
 
 /** A recorded value as it reads: quantities arrive as wire strings, numbers trimmed. */
@@ -98,10 +105,20 @@ const Instrument = ({title, instrument}: {title: string; instrument?: {name?: st
   </View>
 );
 
+/** The MR sequence as named, with its families' short names (SE/IR). */
+const sequenceText = (mr: {sequenceName?: string | null; sequence?: readonly string[] | null}) => {
+  const families = (mr.sequence ?? []).map(family => MR_SEQUENCE[family]?.short ?? family).join('/');
+  return [mr.sequenceName, families || null].filter(Boolean).join(' · ') || null;
+};
+
 /** One anchor about what is shown: whichever of its parts it carries. */
 export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
+  const path = anchor.lightPath?.path;
   const microscope = anchor.microscope?.state;
   const stage = microscope?.stage ? [microscope.stage.x, microscope.stage.y, microscope.stage.z].map(show).filter(Boolean).join(' / ') : null;
+  // A state that only names its instrument is the light path's header, as in orkestrator.
+  const microscopeRows =
+    !!stage || microscope?.focus != null || microscope?.temperature != null || microscope?.humidity != null || microscope?.co2 != null || !!microscope?.devices.length;
   const ome = omeEntries(anchor.omeMetadata?.metadata);
   const rig = anchor.rig?.state;
   const mr = anchor.mr?.state;
@@ -109,6 +126,7 @@ export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
   const empty =
     !anchor.channelLabel &&
     !anchor.valueHistogram &&
+    !path &&
     !anchor.microscope &&
     !rig &&
     !mr &&
@@ -125,9 +143,15 @@ export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
         </View>
       ) : null}
       {anchor.valueHistogram ? <Histogram histogram={anchor.valueHistogram} /> : null}
-      {anchor.microscope ? (
+      {path ? (
+        <View className="gap-1">
+          <Instrument title="Light path" instrument={anchor.lightPath?.instrument} />
+          <LightPathSchematic graph={path} state={anchor.lightPath?.state} />
+        </View>
+      ) : null}
+      {anchor.microscope && (microscopeRows || !path) ? (
         <View className="gap-0.5">
-          <Instrument title="Microscope" instrument={anchor.microscope.instrument} />
+          <Instrument title="Microscope" instrument={path ? null : anchor.microscope.instrument} />
           <Row label="stage" value={stage || null} />
           <Row label="focus" value={show(microscope?.focus)} />
           <Row label="temperature" value={show(microscope?.temperature)} />
@@ -139,35 +163,33 @@ export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
       {rig ? (
         <View className="gap-0.5">
           <Instrument title="Rig" instrument={anchor.rig?.instrument} />
-          <Row label="mode" value={show(rig.mode)} />
-          <Row label="holding potential" value={show(rig.holdingPotential)} />
-          <Row label="holding current" value={show(rig.holdingCurrent)} />
-          <Row label="series resistance" value={show(rig.seriesResistance)} />
-          <Row label="capacitance" value={show(rig.membraneCapacitance)} />
-          <Row label="temperature" value={show(rig.temperature)} />
+          <RigSchematic state={rig} />
           <Devices devices={rig.devices} />
         </View>
       ) : null}
       {mr ? (
         <View className="gap-0.5">
           <Instrument title="MR" instrument={anchor.mr?.instrument} />
-          <Row label="field" value={show(mr.fieldStrength)} />
-          <Row label="sequence" value={show(mr.sequenceName)} />
-          <Row label="TR" value={show(mr.repetitionTime)} />
-          <Row label="TE" value={show(mr.echoTime)} />
-          <Row label="TI" value={show(mr.inversionTime)} />
-          <Row label="flip angle" value={show(mr.flipAngle)} />
+          <MrSchematic state={mr} />
+          <Row label="sequence" value={sequenceText(mr)} />
+          <Row label="phase enc." value={encodingText(mr.phaseEncoding)} />
+          <Row label="slice enc." value={encodingText(mr.sliceEncoding)} />
+          <Row label="readout" value={show(mr.totalReadoutTime)} />
+          <Row label="accel." value={mr.inPlaneAcceleration ? `R ${plain(mr.inPlaneAcceleration)}` : null} />
+          <Row label="gradient" value={mr.diffusion?.direction?.length ? mr.diffusion.direction.map(component => component.toFixed(2)).join(', ') : null} />
           <Devices devices={mr.devices} />
         </View>
       ) : null}
       {ct ? (
         <View className="gap-0.5">
           <Instrument title="CT" instrument={anchor.ct?.instrument} />
-          <Row label="tube voltage" value={show(ct.tubeVoltage)} />
-          <Row label="tube current" value={show(ct.tubeCurrent)} />
-          <Row label="exposure" value={show(ct.exposureTime)} />
+          <CtSchematic state={ct} />
           <Row label="slice" value={show(ct.sliceThickness)} />
           <Row label="kernel" value={show(ct.convolutionKernel)} />
+          <Row label="CTDIvol" value={show(ct.doseIndex)} />
+          <Row label="exposure" value={show(ct.exposure)} />
+          <Row label="projections" value={show(ct.projections)} />
+          <Row label="contrast" value={show(ct.contrastAgent)} />
           <Devices devices={ct.devices} />
         </View>
       ) : null}

@@ -1,7 +1,8 @@
 # What one coordinate anchor pins to a dataset's coordinates, as orkestrator's
 # FullCoordinateAnchor (graphql/mikro-next/fragments/anchor.graphql): which
 # channel this is, how its values spread, and what the hardware was doing.
-# Without the light path drawing: the phone names the instrument instead.
+# The light path and the MR / CT / rig fields are what the schematics draw
+# (lib/mikro/schematics).
 
 fragment AnchorDevice on DeviceState {
   kind
@@ -30,6 +31,10 @@ fragment PanelAnchor on CoordinateAnchor {
     max
     p1
     p99
+  }
+  # The same spoke, read as the light path it engaged.
+  lightPath: microscope {
+    ...MicroscopePath
   }
   microscope {
     id
@@ -81,11 +86,29 @@ fragment PanelAnchor on CoordinateAnchor {
     }
     state {
       fieldStrength
+      imagingFrequency
+      sequence
       sequenceName
+      acquisition
       repetitionTime
       echoTime
       inversionTime
       flipAngle
+      phaseEncoding {
+        axis
+        reversed
+      }
+      sliceEncoding {
+        axis
+        reversed
+      }
+      totalReadoutTime
+      inPlaneAcceleration
+      multibandFactor
+      diffusion {
+        bValue
+        direction
+      }
       devices {
         ...AnchorDevice
       }
@@ -102,8 +125,18 @@ fragment PanelAnchor on CoordinateAnchor {
       tubeVoltage
       tubeCurrent
       exposureTime
+      exposure
+      acquisition
+      pitch
+      gantryTilt
       sliceThickness
       convolutionKernel
+      focalSpot
+      sourceToDetector
+      sourceToIsocenter
+      projections
+      doseIndex
+      contrastAgent
       devices {
         ...AnchorDevice
       }

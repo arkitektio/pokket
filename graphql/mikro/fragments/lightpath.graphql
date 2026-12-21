@@ -1,0 +1,296 @@
+# A light path graph and how it was set, as orkestrator's lightpath_graphl.graphql
+# (graphql/mikro-next/fragments/): what the Info sheet's light path drawing reads.
+# Without the instrument's 3D assets: the phone draws no 3D view of it.
+
+fragment OpticalElement on OpticalElement {
+  id
+  label
+  kind
+  manufacturer
+  model
+  pose {
+    position {
+      x
+      y
+      z
+    }
+    orientation {
+      rx
+      ry
+      rz
+    }
+  }
+  ports {
+    id
+    name
+    role
+    channel
+    spectrum {
+      ...Spectrum
+    }
+  }
+  asset
+  assetPose {
+    position {
+      x
+      y
+      z
+    }
+    orientation {
+      rx
+      ry
+      rz
+    }
+  }
+}
+
+fragment Spectrum on Spectrum {
+  min
+  max
+}
+
+fragment OpticalSurface on OpticalSurface {
+  radius
+  thickness
+  material
+  conic
+  semiDiameter
+  isStop
+  reflects
+}
+
+fragment DetectorElement on DetectorElement {
+  ...OpticalElement
+  nepdWPerSqrtHz
+}
+
+fragment LaserElement on LaserElement {
+  ...OpticalElement
+  nominalWavelength
+  pulseKind
+  repetitionRate
+}
+
+fragment CCDElement on CCDElement {
+  ...OpticalElement
+  pixelSize
+  resolution
+}
+
+fragment ObjectiveElement on ObjectiveElement {
+  ...OpticalElement
+  magnification
+  numericalAperture
+  workingDistance
+  immersionMedium
+  surfaces {
+    ...OpticalSurface
+  }
+}
+
+fragment FilterElement on FilterElement {
+  ...OpticalElement
+  description
+  filterKind
+  transmittance
+  surfaces {
+    ...OpticalSurface
+  }
+}
+
+fragment OtherElement on OtherElement {
+  ...OpticalElement
+  description
+}
+
+fragment CustomElement on CustomElement {
+  ...OpticalElement
+  customKind
+  description
+  settings {
+    name
+    quantity
+    number
+    text
+    flag
+  }
+  surfaces {
+    ...OpticalSurface
+  }
+}
+
+fragment OtherSourceElement on OtherSourceElement {
+  ...OpticalElement
+  channel
+}
+
+fragment MirrorElement on MirrorElement {
+  ...OpticalElement
+  angleDeg
+  band {
+    ...Spectrum
+  }
+  surfaces {
+    ...OpticalSurface
+  }
+}
+
+fragment BeamSplitterElement on BeamSplitterElement {
+  ...OpticalElement
+  rFraction
+  tFraction
+  band {
+    ...Spectrum
+  }
+  surfaces {
+    ...OpticalSurface
+  }
+}
+
+fragment LensElement on LensElement {
+  ...OpticalElement
+  focalLength
+  surfaces {
+    ...OpticalSurface
+  }
+}
+
+fragment PinholeElement on PinholeElement {
+  ...OpticalElement
+}
+
+fragment SampleElement on SampleElement {
+  ...OpticalElement
+  description
+}
+
+fragment LampElement on LampElement {
+  ...OpticalElement
+  lampType
+}
+
+fragment ApertureElement on ApertureElement {
+  ...OpticalElement
+}
+
+fragment PolarizerElement on PolarizerElement {
+  ...OpticalElement
+  extinctionRatio
+}
+
+fragment ShutterElement on ShutterElement {
+  ...OpticalElement
+  shutterType
+}
+
+fragment WaveplateElement on WaveplateElement {
+  ...OpticalElement
+  retardance
+}
+
+fragment LightEdge on LightEdge {
+  id
+  sourceElementId
+  sourcePortId
+  targetElementId
+  targetPortId
+  medium
+  pathLength
+}
+
+fragment LightpathGraph on LightpathGraph {
+  groups {
+    name
+    elements
+  }
+  elements {
+    __typename
+    ...OpticalElement
+    ...SampleElement
+    ...OtherSourceElement
+    ...DetectorElement
+    ...MirrorElement
+    ...BeamSplitterElement
+    ...LensElement
+    ...ObjectiveElement
+    ...LaserElement
+    ...FilterElement
+    ...OtherElement
+    ...PinholeElement
+    ...CCDElement
+    ...LampElement
+    ...ApertureElement
+    ...PolarizerElement
+    ...ShutterElement
+    ...WaveplateElement
+    ...CustomElement
+  }
+  edges {
+    ...LightEdge
+  }
+}
+
+# How one element of the instrument was set: only the slots its kind reads are filled.
+fragment ElementState on ElementState {
+  element
+  kind
+  engaged
+  on
+  power
+  wavelength
+  repetitionRate
+  intensity
+  open
+  transmission
+  exposure
+  gain
+  offset
+  voltage
+  binning
+  correctionCollar
+  iris
+  focalLength
+  transmittance
+  tiltX
+  tiltY
+  rFraction
+  diameter
+  angle
+  retardance
+  settings {
+    name
+    quantity
+    number
+    text
+    flag
+  }
+}
+
+fragment EdgeBeam on EdgeBeam {
+  edge
+  wavelength
+  power
+  polarization
+}
+
+# The light path at an anchor: the instrument's engaged part, how it was set,
+# and the models its elements name.
+fragment MicroscopePath on OptikitState {
+  id
+  path {
+    ...LightpathGraph
+  }
+  instrument {
+    id
+    ref
+    name
+  }
+  state {
+    elements {
+      ...ElementState
+    }
+    beams {
+      ...EdgeBeam
+    }
+  }
+}
