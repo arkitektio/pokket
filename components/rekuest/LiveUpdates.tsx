@@ -55,7 +55,8 @@ function SessionStatus() {
   return (
     <Card className="border-border bg-card">
       <CardContent className="gap-2 py-3">
-        <Text className={cn('text-sm', tone === 'ok' ? 'text-card-foreground' : 'text-destructive')}>{text}</Text>
+        <Text className="text-base font-medium text-card-foreground">Live updates</Text>
+        <Text className={cn('text-sm', tone === 'ok' ? 'text-muted-foreground' : 'text-destructive')}>{text}</Text>
         {error ? (
           <View className="gap-1">
             <Text className="text-sm text-muted-foreground">{error.message}</Text>
@@ -86,10 +87,7 @@ function SessionStatus() {
 export function LiveUpdates() {
   return (
     <Guard.Rekuest fallback={null}>
-      <View className="gap-2">
-        <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Live updates</Text>
-        <SessionStatus />
-      </View>
+      <SessionStatus />
     </Guard.Rekuest>
   );
 }

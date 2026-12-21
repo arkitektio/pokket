@@ -15,7 +15,7 @@ import { disablePush, enablePush, PushStatus, pushUnavailableReason, reregisterP
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { TimelineSettings } from '@/components/timeline/TimelineSettings';
 import { LiveUpdates } from '@/components/rekuest/LiveUpdates';
-import { ArrowUpDown, Bell, Bug, ChevronRight, MapPinned, RefreshCw } from 'lucide-react-native';
+import { ArrowUpDown, Bell, Bug, ChevronRight, Download, MapPinned, RefreshCw } from 'lucide-react-native';
 import { useUpdateInfo } from '@/lib/updates/useUpdateInfo';
 import * as React from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, Switch, View } from 'react-native';
@@ -130,9 +130,7 @@ function Services() {
   const reported = Object.entries(instances).filter(([key, instance]) => instance.version || TESTED[key]);
   if (!reported.length) return null;
   return (
-    <View className="gap-2">
-      <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Services</Text>
-      <Card className="border-border bg-card">
+    <Card className="border-border bg-card">
         <CardContent className="py-3">
           {reported.map(([key, instance]) => (
             <View key={key}>
@@ -149,58 +147,77 @@ function Services() {
           ))}
         </CardContent>
       </Card>
-    </View>
   );
 }
 
-/** Which Pokket this is, and whether a newer one is out. */
-function About() {
+/**
+ * Which Pokket this is and whether a newer one is out: first on the page, the
+ * check a big button, since it is the one thing here people come back for.
+ */
+function UpdateCard() {
   const colors = useThemeColors();
   const { info, check, checkNow, restart } = useUpdateInfo();
+  const [details, setDetails] = React.useState(false);
   const status =
     check.kind === 'checking'
       ? 'Checking…'
       : check.kind === 'current'
         ? 'You have the latest version.'
         : check.kind === 'downloaded'
-          ? 'A new version is ready.'
+          ? 'A new version is ready. Restart to use it.'
           : check.kind === 'unavailable'
             ? check.reason
             : check.kind === 'error'
               ? `Could not check: ${check.message}`
-              : null;
+              : info.updatedAt
+                ? `Updated ${info.updatedAt.toLocaleDateString()}.`
+                : 'Running the version it was installed with.';
 
   return (
     <Card className="border-border bg-card">
-      <CardContent className="gap-3 py-3">
-        <View>
-          <Fact label="Version" value={info.version} />
-          <Fact label="Channel" value={info.channel} />
-          <Fact
-            label="Running"
-            value={info.updateId ? `update ${info.updateId.slice(0, 8)}` : 'the version it was installed with'}
-          />
-          <Fact label="Updated" value={info.updatedAt ? info.updatedAt.toLocaleString() : null} />
+      <CardContent className="gap-3 py-4">
+        <View className="flex-row items-center gap-3">
+          <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
+            <Download size={20} color={colors.primary} />
+          </View>
+          <View className="flex-1">
+            <Text className="text-base font-semibold text-card-foreground">Pokket {info.version}</Text>
+            <Text className={`text-xs ${check.kind === 'error' ? 'text-destructive' : 'text-muted-foreground'}`}>{status}</Text>
+          </View>
         </View>
-        {status ? <Text className="text-sm text-muted-foreground">{status}</Text> : null}
         {check.kind === 'downloaded' ? (
-          <Pressable onPress={() => void restart()} className="self-start rounded-lg bg-primary px-3 py-2 active:opacity-80">
-            <Text className="text-sm font-medium text-primary-foreground">Restart to update</Text>
+          <Pressable onPress={() => void restart()} className="items-center rounded-xl bg-primary py-3 active:opacity-80">
+            <Text className="text-sm font-semibold text-primary-foreground">Restart to update</Text>
           </Pressable>
         ) : (
           <Pressable
             onPress={() => void checkNow()}
             disabled={check.kind === 'checking'}
-            className="flex-row items-center gap-2 self-start rounded-lg bg-muted px-3 py-2 active:opacity-70"
+            accessibilityRole="button"
+            className="flex-row items-center justify-center gap-2 rounded-xl bg-primary py-3 active:opacity-80"
           >
             {check.kind === 'checking' ? (
-              <ActivityIndicator size="small" color={colors.primary} />
+              <ActivityIndicator size="small" color={colors.primaryForeground} />
             ) : (
-              <RefreshCw size={14} color={colors.foreground} />
+              <RefreshCw size={16} color={colors.primaryForeground} />
             )}
-            <Text className="text-sm text-foreground">Check for updates</Text>
+            <Text className="text-sm font-semibold text-primary-foreground">Check for updates</Text>
           </Pressable>
         )}
+        <Pressable onPress={() => setDetails((open) => !open)} hitSlop={6} className="self-start active:opacity-60">
+          <Text className="text-xs text-muted-foreground">{details ? 'Hide details' : 'Details'}</Text>
+        </Pressable>
+        {details ? (
+          <View>
+            <Fact label="Channel" value={info.channel} />
+            <Fact label="Runtime" value={info.runtimeVersion} />
+            <Fact
+              label="Running"
+              value={info.updateId ? `update ${info.updateId.slice(0, 8)}` : 'the version it was installed with'}
+            />
+            <Fact label="Updated" value={info.updatedAt ? info.updatedAt.toLocaleString() : null} />
+          </View>
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -260,47 +277,47 @@ function SortModulesRow() {
   );
 }
 
+const Section = ({ title, children }: { title: string; children: React.ReactNode }) => (
+  <View className="gap-2">
+    <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</Text>
+    {children}
+  </View>
+);
+
 /**
  * Settings: everything of this phone and of the app, not of an organization.
- * Its pages first (timeline, notifications, Wi-Fi, device setup), then the
- * settings themselves, Home's order among them.
+ * Its pages first (timeline, notifications, Wi-Fi, device setup), then which
+ * Pokket this is with the update check, then the settings by what they are
+ * about: how it looks, what reaches you, where you were, how it connects.
  */
 export default function SettingsScreen() {
   return (
     <ScrollView className="flex-1 bg-background" contentContainerClassName="pb-10">
       <ModuleHome moduleKey="settings" />
       <View className="gap-6 px-4 py-6">
-        <View className="gap-2">
-          <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Home</Text>
-          <SortModulesRow />
-        </View>
-        <View className="gap-2">
-          <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Appearance</Text>
+        <UpdateCard />
+        <Section title="Appearance">
           <Appearance />
           <BrandColor />
-        </View>
-        <View className="gap-2">
-          <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Notifications</Text>
+          <SortModulesRow />
+        </Section>
+        <Section title="Notifications">
           <PushSetting />
-        </View>
-        <View className="gap-2">
-          <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Location timeline</Text>
+        </Section>
+        <Section title="Location timeline">
           <TimelineSettings />
           <LokateLink />
-        </View>
-        <Services />
-        <LiveUpdates />
-        <View className="gap-2">
-          <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">About</Text>
-          <About />
-        </View>
-        <View className="gap-2">
-          <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Advanced</Text>
+        </Section>
+        <Section title="Connection">
+          <LiveUpdates />
+          <Services />
+        </Section>
+        <Section title="Advanced">
           <Card className="overflow-hidden border-border bg-card">
             <DebugModeRow />
             <Row icon={Bug} label="Debug" onPress={() => showPage('/debug')} />
           </Card>
-        </View>
+        </Section>
       </View>
       <DockSpacer />
     </ScrollView>
