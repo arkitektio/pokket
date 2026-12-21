@@ -1,3 +1,10 @@
+# [3.25.0](https://github.com/arkitektio/pokket/compare/v3.24.0...v3.25.0) (2026-12-21)
+
+
+### Features
+
+* **dock:** every action of a detail page in the dock, arranged as you like ([7b7e2f2](https://github.com/arkitektio/pokket/commit/7b7e2f2cd57f03985751c1be241d379c83f4298f))
+
 # [3.24.0](https://github.com/arkitektio/pokket/compare/v3.23.0...v3.24.0) (2026-12-21)
 
 
