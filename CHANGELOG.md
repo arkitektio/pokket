@@ -1,3 +1,11 @@
+# [3.19.0](https://github.com/arkitektio/pokket/compare/v3.18.0...v3.19.0) (2026-12-21)
+
+
+### Features
+
+* **dock:** swipe up for search and more actions; round buttons ([5361f28](https://github.com/arkitektio/pokket/commit/5361f2829764e414ec19a83dc162d1e19d064ee3))
+* **mikro:** the dataset's scene slides away as the page scrolls up ([9a166f6](https://github.com/arkitektio/pokket/commit/9a166f68c91fadd3b9b89c62553d4b1b1cbfb9fe))
+
 # [3.18.0](https://github.com/arkitektio/pokket/compare/v3.17.0...v3.18.0) (2026-12-20)
 
 
