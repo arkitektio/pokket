@@ -44,10 +44,6 @@ export const toggleOff = (off: readonly string[], key: string, on: boolean): str
 /** Whether a module is on: everything is, unless turned off. */
 export const isModuleOn = (key: string, off: readonly string[]) => !canTurnOff(key) || !off.includes(key);
 
-/** The modules that are on, in their order. */
-export const onlyOn = <T extends { key: string }>(items: readonly T[], off: readonly string[]): T[] =>
-  off.length ? items.filter((item) => isModuleOn(item.key, off)) : [...items];
-
 /**
  * The order of the modules, as you sorted them (in Settings), and which of
  * them are on: kept on the phone, and the same for the pager, its chips,

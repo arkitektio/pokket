@@ -1,9 +1,8 @@
 /**
- * The calendar's views: which days a month, week or day shows, how to
- * step between them, where overlapping things sit side by side on a time
- * axis, and what a drag along that axis plans. Pure, so the grids only draw.
+ * The calendar's views: which days a month, week or day shows, and how to
+ * step between them. Pure, so the grids only draw.
  */
-import { DAY_MINUTES, SNAP_MINUTES, addDays, sameDay, startOfDay, startOfWeek, weekDays, weekText } from "./scheduleTime";
+import { addDays, sameDay, startOfDay, startOfWeek, weekDays, weekText } from "./scheduleTime";
 
 export const CALENDAR_VIEWS = ["month", "week", "day"] as const;
 export type CalendarView = (typeof CALENDAR_VIEWS)[number];
@@ -49,73 +48,4 @@ export const viewTitle = (view: CalendarView, anchor: Date): string => {
   if (view === "month") return anchor.toLocaleDateString(undefined, { month: "long", year: "numeric" });
   if (view === "week") return weekText(startOfWeek(anchor));
   return anchor.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-};
-
-/** A local day at `minutes` past its midnight (1440 is the next midnight). */
-export const atMinutes = (day: Date, minutes: number): Date => {
-  const at = startOfDay(day);
-  at.setHours(0, minutes, 0, 0);
-  return at;
-};
-
-/**
- * How far into `day` it is at `now`, in minutes: 0 for a day still to come,
- * the whole day for one gone by. Nothing can be planned before it.
- */
-export const pastMinutes = (day: Date, now: Date): number => {
-  if (sameDay(day, now)) return now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
-  return startOfDay(day) < startOfDay(now) ? DAY_MINUTES : 0;
-};
-
-/** The first step on `day`'s axis still to come at `now`: where a plan may start (the whole day when none is left). */
-export const openFrom = (day: Date, now: Date, step = SNAP_MINUTES): number => Math.min(DAY_MINUTES, Math.ceil(pastMinutes(day, now) / step) * step);
-
-/**
- * What a drag on `day` from minute `a` to minute `b` plans: its earlier end
- * snapped down, its later end snapped up, at least one step long, inside the
- * day, and starting no earlier than `earliest` (see `openFrom`). Either
- * direction works.
- */
-export const dragSpan = (day: Date, a: number, b: number, step = SNAP_MINUTES, earliest = 0): { start: Date; end: Date } => {
-  const from = Math.max(earliest, Math.floor(Math.min(a, b) / step) * step);
-  let to = Math.min(DAY_MINUTES, Math.ceil(Math.max(a, b) / step) * step);
-  if (to <= from) to = Math.min(DAY_MINUTES, from + step);
-  const start = Math.min(from, to - step);
-  return { start: atMinutes(day, start), end: atMinutes(day, to) };
-};
-
-export type Placed<T> = { item: T; from: number; to: number; column: number; columns: number };
-
-/**
- * Things on one day's time axis (minutes) placed side by side where they
- * overlap: each goes in the first column free at its start, and every thing
- * in a run of overlapping ones shares that run's column count. `minimum` is
- * the length a short thing still takes up, as it is drawn that tall.
- */
-export const placeInColumns = <T>(parts: readonly { item: T; from: number; to: number }[], minimum = 0): Placed<T>[] => {
-  const sorted = [...parts].sort((a, b) => a.from - b.from || b.to - a.to);
-  const placed: Placed<T>[] = [];
-  let run: Placed<T>[] = [];
-  let runEnd = -Infinity;
-  let columnEnds: number[] = [];
-  const close = () => {
-    for (const part of run) part.columns = columnEnds.length;
-    run = [];
-    columnEnds = [];
-  };
-  for (const part of sorted) {
-    const reaches = Math.max(part.to, part.from + minimum);
-    if (part.from >= runEnd) close();
-    let column = columnEnds.findIndex((end) => end <= part.from);
-    if (column === -1) {
-      column = columnEnds.length;
-      columnEnds.push(reaches);
-    } else columnEnds[column] = reaches;
-    const next: Placed<T> = { item: part.item, from: part.from, to: part.to, column, columns: 1 };
-    run.push(next);
-    placed.push(next);
-    runEnd = Math.max(runEnd, reaches);
-  }
-  close();
-  return placed;
 };

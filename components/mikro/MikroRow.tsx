@@ -45,22 +45,3 @@ export function MikroRow({ href, icon: Icon, title, detail, snapshot, trailing }
     </Link>
   );
 }
-
-/** The same object as a picture tile, for the home page's sideways lists. */
-export function MikroTile({ href, icon, title, detail, snapshot }: Props) {
-  return (
-    <Link href={href as Href} asChild>
-      <Pressable className="w-36 gap-1.5 active:opacity-70">
-        <SnapshotImage snapshot={snapshot} icon={icon} width="100%" height={104} />
-        <Text numberOfLines={1} className="text-sm font-medium text-foreground">
-          {title}
-        </Text>
-        {detail ? (
-          <Text numberOfLines={1} className="text-xs text-muted-foreground">
-            {detail}
-          </Text>
-        ) : null}
-      </Pressable>
-    </Link>
-  );
-}

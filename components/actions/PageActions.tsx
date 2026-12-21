@@ -206,11 +206,14 @@ export type DockLink = { key: string; label: string; icon?: string; route: strin
 export function DockActions({
   row,
   progress,
+  filtered,
   onToggle,
   onArrange,
 }: {
   row: DockEntry[];
   progress: SharedValue<number>;
+  /** How many of the page's filters are on (`TrayToggle`). */
+  filtered: number;
   onToggle: () => void;
   /** A hold on one of the row's actions arranges the dock. */
   onArrange?: () => void;
@@ -226,7 +229,7 @@ export function DockActions({
       ) : (
         <View className="flex-1" />
       )}
-      <TrayToggle progress={progress} onToggle={onToggle} />
+      <TrayToggle progress={progress} onToggle={onToggle} filtered={filtered} />
     </>
   );
 }
@@ -264,6 +267,10 @@ export function TrayToggle({
   );
 }
 
+function TrayLabel({ children }: { children: string }) {
+  return <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{children}</Text>;
+}
+
 function FilterPill({ label, on, onPress, trailing }: { label: string; on: boolean; onPress: () => void; trailing?: React.ReactNode }) {
   return (
     <PressableScale
@@ -272,9 +279,9 @@ function FilterPill({ label, on, onPress, trailing }: { label: string; on: boole
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: on }}
-      className={`h-9 flex-row items-center gap-1 rounded-full border px-3.5 ${on ? 'border-primary bg-primary' : 'border-border bg-background'}`}
+      className={`h-9 max-w-full flex-row items-center gap-1 rounded-full border px-3.5 ${on ? 'border-primary bg-primary' : 'border-border bg-background'}`}
     >
-      <Text numberOfLines={1} className={`text-[13px] font-medium ${on ? 'text-primary-foreground' : 'text-foreground'}`}>
+      <Text numberOfLines={1} className={`shrink text-[13px] font-medium ${on ? 'text-primary-foreground' : 'text-foreground'}`}>
         {label}
       </Text>
       {trailing}
@@ -282,42 +289,46 @@ function FilterPill({ label, on, onPress, trailing }: { label: string; on: boole
   );
 }
 
-/** The page's filters in the tray: a few choices laid out, more in the page's own sheet. The tray stays open while you pick. */
+/**
+ * The page's filters in the tray: a few choices laid out under their name;
+ * the ones with a sheet of their own share a row, so the tray stays low
+ * enough for a small phone. It stays open while you pick.
+ */
 function FilterSection({ filters, onClose }: { filters: DockFilter[]; onClose: () => void }) {
   const colors = useThemeColors();
+  const sheets = filters.filter((filter) => filter.kind === 'sheet');
+  const choices = filters.filter((filter) => filter.kind === 'one');
   return (
     <View className="gap-2">
-      {filters.map((filter) => (
-        <View key={filter.key} className="gap-1.5">
-          <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{filter.label}</Text>
+      {sheets.length ? (
+        <View className="gap-1.5">
+          <TrayLabel>Filter by</TrayLabel>
           <View className="flex-row flex-wrap gap-1.5">
-            {filter.kind === 'one'
-              ? filter.options.map((option) => (
-                  <FilterPill key={option.key} label={option.label} on={option.key === filter.value} onPress={() => filter.onChange(option.key)} />
-                ))
-              : filter.kind === 'many'
-                ? filter.options.map((option) => (
-                    <FilterPill
-                      key={option.key}
-                      label={option.label}
-                      on={filter.values.includes(option.key)}
-                      onPress={() => filter.onToggle(option.key)}
-                    />
-                  ))
-                : (
-                    <FilterPill
-                      label={filter.value ?? 'Any'}
-                      on={filterActive(filter)}
-                      onPress={() => {
-                        onClose();
-                        filter.onOpen();
-                      }}
-                      trailing={<ChevronDown size={14} color={filterActive(filter) ? colors.primaryForeground : colors.mutedForeground} />}
-                    />
-                  )}
-            {filter.kind !== 'one' && filter.onClear && filterActive(filter) ? (
-              <FilterPill label="Clear" on={false} onPress={() => filter.onClear?.()} />
-            ) : null}
+            {sheets.map((filter) => {
+              const on = filterActive(filter);
+              return (
+                <FilterPill
+                  key={filter.key}
+                  label={filter.value ? `${filter.label}: ${filter.value}` : filter.label}
+                  on={on}
+                  onPress={() => {
+                    onClose();
+                    filter.onOpen();
+                  }}
+                  trailing={<ChevronDown size={14} color={on ? colors.primaryForeground : colors.mutedForeground} />}
+                />
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+      {choices.map((filter) => (
+        <View key={filter.key} className="gap-1.5">
+          <TrayLabel>{filter.label}</TrayLabel>
+          <View className="flex-row flex-wrap gap-1.5">
+            {filter.options.map((option) => (
+              <FilterPill key={option.key} label={option.label} on={option.key === filter.value} onPress={() => filter.onChange(option.key)} />
+            ))}
           </View>
         </View>
       ))}

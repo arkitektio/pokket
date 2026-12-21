@@ -85,9 +85,11 @@ function Calendar({ params, planning, onPlan }: { params: Params; planning: bool
   // What can be picked as a booking: whatever is booked in view, and the thing picked.
   const booked = useResourceBookingsQuery({ variables: range, fetchPolicy: 'cache-and-network' });
   const personSub = plannable(agents.data).find((candidate) => candidate.id === person)?.user?.sub;
+  // Someone without a login starts no runs.
+  const skipRuns = !showRuns || (!!person && person !== ALL && !personSub);
   const runs = useCalendarRunsQuery({
     variables: { ...range, user: personSub },
-    skip: !showRuns || (!!person && person !== ALL && !personSub),
+    skip: skipRuns,
     fetchPolicy: 'cache-and-network',
   });
 
@@ -96,8 +98,9 @@ function Calendar({ params, planning, onPlan }: { params: Params; planning: bool
   const items = React.useMemo(() => calendarItems(mergeTasks(firstTasks, secondTasks) ?? []), [firstTasks, secondTasks]);
   const counts = React.useMemo(() => new Map(days.map((day) => [day.toDateString(), itemsOnDay(items, day).length])), [days, items]);
   const runsOf = React.useMemo(
-    () => runsByDay((runs.data ?? runs.previousData)?.tasks ?? [], days),
-    [runs.data, runs.previousData, days],
+    // Skipped, `previousData` is still the last person's: not shown as this one's.
+    () => runsByDay((skipRuns ? undefined : (runs.data ?? runs.previousData))?.tasks ?? [], days),
+    [skipRuns, runs.data, runs.previousData, days],
   );
   const runCounts = React.useMemo(() => new Map([...runsOf].map(([key, list]) => [key, list.length])), [runsOf]);
   const onDay = React.useMemo(() => itemsOnDay(items, selected), [items, selected]);
@@ -138,7 +141,9 @@ function Calendar({ params, planning, onPlan }: { params: Params; planning: bool
   const onRefresh = async () => {
     setRefreshing(true);
     try {
-      await Promise.all([calendar.refetch(), second ? more.refetch() : null, showRuns ? runs.refetch() : null]);
+      await Promise.all([calendar.refetch(), second ? more.refetch() : null, skipRuns ? null : runs.refetch()]);
+    } catch {
+      // The error shows on the page.
     } finally {
       setRefreshing(false);
     }
@@ -153,10 +158,10 @@ function Calendar({ params, planning, onPlan }: { params: Params; planning: bool
   const sheet = filtering ? sheets[filtering] : null;
   // In the dock's tray (a swipe up), as every page's filters: each opens its sheet, Runs is a switch.
   useDockFilters([
-    { kind: 'sheet', key: 'person', label: 'Person', value: labelOf(personOptions, person, 'All people'), onOpen: () => setFiltering('person'), onClear: () => set({ person: undefined }) },
-    { kind: 'sheet', key: 'app', label: 'App', value: labelOf(appOptions, app, 'All apps'), onOpen: () => setFiltering('app'), onClear: () => set({ app: undefined }) },
-    { kind: 'sheet', key: 'thing', label: 'Thing', value: labelOf(thingOptions, labThing, ''), onOpen: () => setFiltering('thing'), onClear: () => set({ thing: undefined }) },
-    { kind: 'sheet', key: 'resource', label: 'Booking', value: labelOf(bookingOptions, params.resource ?? null, ''), onOpen: () => setFiltering('resource'), onClear: () => set({ resource: undefined }) },
+    { kind: 'sheet', key: 'person', label: 'Person', value: labelOf(personOptions, person, 'All people'), onOpen: () => setFiltering('person') },
+    { kind: 'sheet', key: 'app', label: 'App', value: labelOf(appOptions, app, 'All apps'), onOpen: () => setFiltering('app') },
+    { kind: 'sheet', key: 'thing', label: 'Thing', value: labelOf(thingOptions, labThing, ''), onOpen: () => setFiltering('thing') },
+    { kind: 'sheet', key: 'resource', label: 'Booking', value: labelOf(bookingOptions, params.resource ?? null, ''), onOpen: () => setFiltering('resource') },
     {
       kind: 'one',
       key: 'runs',
@@ -202,7 +207,6 @@ function Calendar({ params, planning, onPlan }: { params: Params; planning: bool
             ))}
           </View>
         </View>
-
 
         <BookingRequests />
 

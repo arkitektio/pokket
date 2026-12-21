@@ -1,12 +1,12 @@
 import { Text } from '@/components/ui/text';
-import { PortKind } from '@/lib/ports/kinds';
 import { portPlaceholder } from '@/lib/ports/presentation';
 import { unsupportedReason } from '@/lib/ports/supported';
 import type { FormPort, StructureValue } from '@/lib/ports/types';
+import { SIGNED_KEYBOARD } from '@/lib/numericKeyboard';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { MonitorSmartphone } from 'lucide-react-native';
 import * as React from 'react';
-import { Platform, Switch, TextInput, View } from 'react-native';
+import { Switch, TextInput, View } from 'react-native';
 import { usePortField } from '../context';
 import { INPUT_CLASS } from '../PortRow';
 
@@ -43,8 +43,7 @@ export function NumberField({ port, path, widget }: FieldProps) {
       onBlur={onBlur}
       placeholder={portPlaceholder(port, widget)}
       placeholderTextColor={colors.mutedForeground}
-      // iOS's number pad has no minus; this one has. Android's numeric keyboard has both.
-      keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : port.kind === PortKind.Int ? 'numeric' : 'decimal-pad'}
+      keyboardType={SIGNED_KEYBOARD}
       autoCorrect={false}
       style={{ color: colors.foreground }}
       className={INPUT_CLASS}

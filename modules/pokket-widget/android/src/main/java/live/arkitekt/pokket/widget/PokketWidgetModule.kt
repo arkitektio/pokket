@@ -40,8 +40,7 @@ class PokketWidgetModule : Module() {
       val provider = ComponentName(context, LinkWidget::class.java)
       // Handed back to the widget once the person accepts, with the new
       // widget's id added: mutable for that, and addressed to the widget alone.
-      val callback = Intent(context, LinkWidget::class.java)
-        .setAction(LinkWidget.ACTION_PINNED)
+      val callback = Intent(context, LinkPinned::class.java)
         .putExtra(LinkWidget.EXTRA_KIND, link.kind)
         .putExtra(LinkWidget.EXTRA_TITLE, link.title)
         .putExtra(LinkWidget.EXTRA_DETAIL, link.detail)

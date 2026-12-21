@@ -12,6 +12,7 @@ import { AcquiredFeed } from '@/components/mikro/AcquiredFeed';
 import { MikroRow } from '@/components/mikro/MikroRow';
 import { describeFolder } from '@/components/mikro/rows';
 import { useDockStore } from '@/lib/dock';
+import { useToday } from '@/lib/useToday';
 import { describeElektroDataset, describeExperiment, describeNeuronModel } from '@/components/elektro/rows';
 import { HomeEmpty, HomeError, HomeLoading } from '@/components/navigation/ModuleHome';
 import { TaskRow } from '@/components/tasks/TaskRow';
@@ -35,9 +36,9 @@ import { CATEGORY_HINT, CATEGORY_PLURAL } from '@/lib/mikro/knowledge';
 import { enterRise, layoutSpring } from '@/lib/motion';
 import { switchPlace, showDetail } from '@/lib/navigation';
 import { Ordering, useLabCalendarQuery, useListTasksQuery } from '@/lib/rekuest/api/graphql';
-import { dateKey, dateOfKey } from '@/lib/rekuest/calendar/calendarView';
+import { dateKey } from '@/lib/rekuest/calendar/calendarView';
 import { calendarItems, itemsOnDay } from '@/lib/rekuest/calendar/items';
-import { addDays, startOfDay } from '@/lib/rekuest/calendar/scheduleTime';
+import { addDays } from '@/lib/rekuest/calendar/scheduleTime';
 import { useTaskStream } from '@/lib/rekuest/useTaskStream';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Activity, Bug, ChevronRight, Mic, Radio, UserPlus } from 'lucide-react-native';
@@ -138,12 +139,9 @@ const dayTitle = (day: Date, index: number) =>
  * opening that day on the calendar.
  */
 function CalendarView() {
-  // A key, not a Date, so the query's range stays the same until the day turns.
-  const todayKey = dateKey(new Date());
-  const days = React.useMemo(() => {
-    const today = dateOfKey(todayKey) ?? startOfDay(new Date());
-    return Array.from({ length: CALENDAR_DAYS }, (_, index) => addDays(today, index));
-  }, [todayKey]);
+  // The same until the day turns, and so is the query's range.
+  const start = useToday();
+  const days = React.useMemo(() => Array.from({ length: CALENDAR_DAYS }, (_, index) => addDays(start, index)), [start]);
   const range = React.useMemo(
     () => ({ start: days[0]!.toISOString(), end: addDays(days[days.length - 1]!, 1).toISOString() }),
     [days],
@@ -298,12 +296,11 @@ function MikroView() {
   const acquired = useMikroAcquiredQuery({ fetchPolicy: 'cache-and-network' });
   const home = useMikroHomeQuery({ fetchPolicy: 'cache-and-network' });
   const shown = useDockStore((state) => state.shownKey === 'mikro');
-  // "Today" as of when Home showed it.
-  const [now] = React.useState(() => new Date());
+  const today = useToday();
   const pinned = home.data?.pinned ?? [];
   return (
     <>
-      <AcquiredFeed query={acquired} now={now} filters={shown} />
+      <AcquiredFeed query={acquired} today={today} filters={shown} />
       {pinned.length ? (
         <ModuleSection title="Pinned folders" more="/mikro/folders">
           <Rows items={pinned} keyOf={(f) => f.id} render={(f) => <MikroRow {...describeFolder(f)} />} />

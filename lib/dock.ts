@@ -34,31 +34,22 @@ export type FilterOption = { key: string; label: string };
 /**
  * A way to narrow the page's list, kept in the dock's tray (a swipe up)
  * instead of on the page. `one`: pick one of a few (the first is the
- * unfiltered one, unless `idle` names another); `many`: toggle any;
- * `sheet`: too many to lay out, a sheet of the page's picks them.
+ * unfiltered one, unless `idle` names another); `sheet`: too many to lay
+ * out, a sheet of the page's picks one, or none again.
  */
 export type DockFilter =
   | { kind: "one"; key: string; label: string; options: FilterOption[]; value: string; idle?: string; onChange: (key: string) => void }
-  | { kind: "many"; key: string; label: string; options: FilterOption[]; values: string[]; onToggle: (key: string) => void; onClear?: () => void }
-  | { kind: "sheet"; key: string; label: string; value: string | null; onOpen: () => void; onClear?: () => void };
+  | { kind: "sheet"; key: string; label: string; value: string | null; onOpen: () => void };
 
 /** Whether a filter narrows the list now. */
 export const filterActive = (filter: DockFilter): boolean =>
-  filter.kind === "one"
-    ? filter.value !== (filter.idle ?? filter.options[0]?.key)
-    : filter.kind === "many"
-      ? filter.values.length > 0
-      : filter.value !== null;
+  filter.kind === "one" ? filter.value !== (filter.idle ?? filter.options[0]?.key) : filter.value !== null;
 
 /** What the parts of filters that are not functions say: they are stored again only when it changes. */
 export const filtersSignature = (filters: DockFilter[]) =>
   JSON.stringify(
     filters.map((f) =>
-      f.kind === "one"
-        ? [f.kind, f.key, f.label, f.options, f.value, f.idle ?? null]
-        : f.kind === "many"
-          ? [f.kind, f.key, f.label, f.options, f.values, !!f.onClear]
-          : [f.kind, f.key, f.label, f.value, !!f.onClear],
+      f.kind === "one" ? [f.kind, f.key, f.label, f.options, f.value, f.idle ?? null] : [f.kind, f.key, f.label, f.value],
     ),
   );
 
@@ -186,23 +177,23 @@ export const useDockFilters = (filters: DockFilter[] | null) => {
       return;
     }
     const find = (key: string) => latest.current?.find((f) => f.key === key);
-    const list = now.map((f): DockFilter => {
-      if (f.kind === "one") {
-        return { ...f, onChange: (k) => { const g = find(f.key); if (g?.kind === "one") g.onChange(k); } };
-      }
-      if (f.kind === "many") {
-        return {
-          ...f,
-          onToggle: (k) => { const g = find(f.key); if (g?.kind === "many") g.onToggle(k); },
-          onClear: f.onClear ? () => { const g = find(f.key); if (g?.kind === "many") g.onClear?.(); } : undefined,
-        };
-      }
-      return {
-        ...f,
-        onOpen: () => { const g = find(f.key); if (g?.kind === "sheet") g.onOpen(); },
-        onClear: f.onClear ? () => { const g = find(f.key); if (g?.kind === "sheet") g.onClear?.(); } : undefined,
-      };
-    });
+    const list = now.map((f): DockFilter =>
+      f.kind === "one"
+        ? {
+            ...f,
+            onChange: (key) => {
+              const latestOne = find(f.key);
+              if (latestOne?.kind === "one") latestOne.onChange(key);
+            },
+          }
+        : {
+            ...f,
+            onOpen: () => {
+              const latestSheet = find(f.key);
+              if (latestSheet?.kind === "sheet") latestSheet.onOpen();
+            },
+          },
+    );
     useDockStore.setState({ filters: { owner, list } });
     return clear;
   }, [owner, focused, signature]);

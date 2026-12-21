@@ -6,6 +6,7 @@ import { isTagListPort, portLabel, portPlaceholder } from '@/lib/ports/presentat
 import { effectiveWidget } from '@/lib/ports/supported';
 import type { FormPort } from '@/lib/ports/types';
 import { useWardClient } from '@/lib/ports/wards';
+import { SIGNED_KEYBOARD } from '@/lib/numericKeyboard';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Plus, X } from 'lucide-react-native';
 import * as React from 'react';
@@ -73,7 +74,7 @@ function TagList({ port, child, path }: { port: FormPort; child: FormPort; path:
           returnKeyType="done"
           placeholder={portPlaceholder(port)}
           placeholderTextColor={colors.mutedForeground}
-          keyboardType={numeric ? 'numbers-and-punctuation' : 'default'}
+          keyboardType={numeric ? SIGNED_KEYBOARD : 'default'}
           autoCorrect={false}
           style={{ color: colors.foreground }}
           className={`flex-1 ${INPUT_CLASS}`}

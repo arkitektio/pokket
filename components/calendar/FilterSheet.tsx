@@ -1,32 +1,9 @@
 import { PickerRow, PickerSearch, PickerSheet } from '@/components/bank/PickerSheet';
 import { Text } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
-import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { ChevronDown, type LucideIcon } from 'lucide-react-native';
 import * as React from 'react';
-import { Pressable, ScrollView } from 'react-native';
+import { ScrollView } from 'react-native';
 
 export type FilterOption = { value: string; label: string; detail?: string };
-
-/** A filter's chip on the page: its name and what it is set to; a tap opens its sheet. */
-export function FilterChip({ icon: Icon, label, value, onPress }: { icon: LucideIcon; label: string; value: string | null; onPress: () => void }) {
-  const colors = useThemeColors();
-  const set = value != null;
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}: ${value ?? 'any'}`}
-      className={cn('flex-row items-center gap-1.5 rounded-full border px-3 py-1.5', set ? 'border-primary bg-primary/10' : 'border-border bg-card')}
-    >
-      <Icon size={14} color={set ? colors.primary : colors.mutedForeground} />
-      <Text numberOfLines={1} className={cn('max-w-40 text-sm', set ? 'font-medium text-primary' : 'text-foreground')}>
-        {value ?? label}
-      </Text>
-      <ChevronDown size={14} color={set ? colors.primary : colors.mutedForeground} />
-    </Pressable>
-  );
-}
 
 function FilterBody({
   options,

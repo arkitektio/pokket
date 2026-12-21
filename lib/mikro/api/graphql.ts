@@ -22536,7 +22536,7 @@ export type UnfoldEntityGraphQuery = { __typename?: 'Query', entityGraphUnfold: 
 export type MikroHomeQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MikroHomeQuery = { __typename?: 'Query', lenses: Array<{ __typename: 'AnnotationLens', id: string, name?: string | null, kind: LensKind, createdAt: string, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, defaultScene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null, windows: Array<{ __typename?: 'Window', axis: string, min?: number | null, max?: number | null }>, annotationCollection: { __typename?: 'AnnotationCollection', id: string, name: string } } | { __typename: 'ArrayLens', id: string, name?: string | null, kind: LensKind, createdAt: string, shape: Array<number>, axisNames: Array<string>, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, defaultScene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null, slices: Array<{ __typename?: 'Slice', axis: string, start?: number | null, stop?: number | null, step?: number | null }>, dataset: { __typename?: 'ArrayDataset', id: string, name: string, axisNames: Array<string>, shape: Array<number> } } | { __typename: 'FixtureLens', id: string, name?: string | null, kind: LensKind, createdAt: string, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, defaultScene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null } | { __typename: 'MeshLens', id: string, name?: string | null, kind: LensKind, createdAt: string, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, defaultScene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null, windows: Array<{ __typename?: 'Window', axis: string, min?: number | null, max?: number | null }>, meshCollection: { __typename?: 'MeshCollection', id: string, name?: string | null } } | { __typename: 'NetworkLens', id: string, name?: string | null, kind: LensKind, createdAt: string, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, defaultScene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null, windows: Array<{ __typename?: 'Window', axis: string, min?: number | null, max?: number | null }>, networkCollection: { __typename?: 'NetworkCollection', id: string, name?: string | null } } | { __typename: 'SparseLens', id: string, name?: string | null, kind: LensKind, createdAt: string, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, defaultScene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null, windows: Array<{ __typename?: 'Window', axis: string, min?: number | null, max?: number | null }>, sparseDataset: { __typename?: 'SparseDataset', id: string, name: string } } | { __typename: 'TableLens', id: string, name?: string | null, kind: LensKind, createdAt: string, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, defaultScene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null, windows: Array<{ __typename?: 'Window', axis: string, min?: number | null, max?: number | null }>, tableDataset: { __typename?: 'TableDataset', id: string, name: string } }>, arrayDatasets: Array<{ __typename?: 'ArrayDataset', id: string, name: string, description?: string | null, axisNames: Array<string>, shape: Array<number>, multiscale: boolean, isLineageRoot: boolean, spec: Array<ArrayDatasetSpec>, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null, fullLens?: { __typename?: 'ArrayLens', id: string } | null }>, pinned: Array<{ __typename?: 'Folder', id: string, name: string, description?: string | null, isDefault: boolean }>, folders: Array<{ __typename?: 'Folder', id: string, name: string, description?: string | null, isDefault: boolean }>, files: Array<{ __typename?: 'File', id: string, name: string, size?: number | null, contentType?: string | null }> };
+export type MikroHomeQuery = { __typename?: 'Query', pinned: Array<{ __typename?: 'Folder', id: string, name: string, description?: string | null, isDefault: boolean }> };
 
 export type MikroSearchQueryVariables = Exact<{
   search: Scalars['String']['input'];
@@ -26388,38 +26388,11 @@ export type UnfoldEntityGraphLazyQueryHookResult = ReturnType<typeof useUnfoldEn
 export type UnfoldEntityGraphQueryResult = Apollo.QueryResult<UnfoldEntityGraphQuery, UnfoldEntityGraphQueryVariables>;
 export const MikroHomeDocument = gql`
     query MikroHome {
-  lenses(
-    filters: {sliced: true}
-    pagination: {limit: 12}
-    ordering: [{createdAt: DESC}]
-  ) {
-    ...ListLens
-  }
-  arrayDatasets(
-    filters: {notDerived: true}
-    pagination: {limit: 12}
-    ordering: [{createdAt: DESC}]
-  ) {
-    ...ListArrayDataset
-  }
   pinned: folders(filters: {pinned: true}, pagination: {limit: 12}) {
     ...ListFolder
   }
-  folders(
-    filters: {parentless: true}
-    pagination: {limit: 8}
-    ordering: [{createdAt: DESC}]
-  ) {
-    ...ListFolder
-  }
-  files(pagination: {limit: 8}, ordering: [{createdAt: DESC}]) {
-    ...ListFile
-  }
 }
-    ${ListLensFragmentDoc}
-${ListArrayDatasetFragmentDoc}
-${ListFolderFragmentDoc}
-${ListFileFragmentDoc}`;
+    ${ListFolderFragmentDoc}`;
 
 /**
  * __useMikroHomeQuery__

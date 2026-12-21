@@ -4,6 +4,7 @@ import { ChoiceSheet } from '@/components/ports/fields/ChoiceField';
 import { type EntityParameterFragment, ParameterType, useUpdateEntityMutation } from '@/lib/mikro/api/graphql';
 import { attributePatch, dateOf, dayOf, mergeAttributes, parseRaw, rawOf } from '@/lib/mikro/entityValues';
 import { humanize } from '@/lib/mikro/format';
+import { numericKeyboard } from '@/lib/numericKeyboard';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import * as React from 'react';
 import { TextInput } from 'react-native';
@@ -101,7 +102,7 @@ export function CellInput({
       onBlur={finish}
       selectTextOnFocus
       returnKeyType="done"
-      keyboardType={numeric ? (spec.type === ParameterType.Int && (spec.min ?? -1) >= 0 ? 'number-pad' : 'decimal-pad') : 'default'}
+      keyboardType={numeric ? numericKeyboard({ whole: spec.type === ParameterType.Int, min: spec.min }) : 'default'}
       accessibilityLabel={specLabel(spec)}
       style={{ width: width - 8, color: colors.foreground, borderColor: colors.primary }}
       className="mx-1 h-9 rounded-lg border-2 bg-background px-2 text-[13px] tabular-nums"

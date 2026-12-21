@@ -6,6 +6,7 @@ import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { HomeSection, ModuleHome } from '@/components/navigation/ModuleHome';
 import { useMikroAcquiredQuery, useMikroHomeQuery } from '@/lib/mikro/api/graphql';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
+import { useToday } from '@/lib/useToday';
 import * as React from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
@@ -31,11 +32,9 @@ function HomeContent() {
   const acquired = useMikroAcquiredQuery({ fetchPolicy: 'cache-and-network' });
   const home = useMikroHomeQuery({ fetchPolicy: 'cache-and-network' });
   const [refreshing, setRefreshing] = React.useState(false);
-  // "Today" is when the page was opened or last pulled down.
-  const [now, setNow] = React.useState(() => new Date());
+  const today = useToday();
   const refresh = async () => {
     setRefreshing(true);
-    setNow(new Date());
     try {
       await Promise.all([acquired.refetch(), home.refetch()]);
     } catch {
@@ -52,7 +51,7 @@ function HomeContent() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />}
     >
       <ModuleHome moduleKey="mikro" description="What your instruments acquired, newest first.">
-        <AcquiredFeed query={acquired} now={now} filters />
+        <AcquiredFeed query={acquired} today={today} filters />
         <Pinned query={home} />
       </ModuleHome>
       <DockSpacer />

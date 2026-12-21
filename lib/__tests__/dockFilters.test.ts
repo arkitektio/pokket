@@ -14,9 +14,7 @@ describe('dock filters', () => {
     expect(filterActive({ kind: 'one', key: 'r', label: 'R', options, value: 'all', idle: 'today', onChange: noop })).toBe(true);
   });
 
-  it('counts toggles and sheets as on while they hold something', () => {
-    expect(filterActive({ kind: 'many', key: 'm', label: 'M', options, values: [], onToggle: noop })).toBe(false);
-    expect(filterActive({ kind: 'many', key: 'm', label: 'M', options, values: ['today'], onToggle: noop })).toBe(true);
+  it('counts a sheet as on while it holds something', () => {
     expect(filterActive({ kind: 'sheet', key: 's', label: 'S', value: null, onOpen: noop })).toBe(false);
     expect(filterActive({ kind: 'sheet', key: 's', label: 'S', value: 'Ada', onOpen: noop })).toBe(true);
   });

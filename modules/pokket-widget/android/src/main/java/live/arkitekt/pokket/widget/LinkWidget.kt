@@ -3,6 +3,7 @@ package live.arkitekt.pokket.widget
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -12,7 +13,7 @@ import org.json.JSONObject
 /**
  * The link widget: one page of pokket as a button. What it opens is stored
  * per widget when it is placed (`PokketWidgetModule.pinLink`, through
- * `ACTION_PINNED`); one placed from the launcher's own list has nothing
+ * `LinkPinned`); one placed from the launcher's own list has nothing
  * stored and says how to pick a page.
  */
 class LinkWidget : AppWidgetProvider() {
@@ -51,19 +52,7 @@ class LinkWidget : AppWidgetProvider() {
     editor.apply()
   }
 
-  override fun onReceive(context: Context, intent: Intent) {
-    super.onReceive(context, intent)
-    if (intent.action != ACTION_PINNED) return
-    // The launcher adds the new widget's id to the callback it was handed.
-    val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-    val link = Link.fromIntent(intent) ?: return
-    if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return
-    prefs(context).edit().putString(key(id), link.toJson()).apply()
-    render(context, AppWidgetManager.getInstance(context), id)
-  }
-
   companion object {
-    const val ACTION_PINNED = "live.arkitekt.pokket.widget.PINNED"
     const val EXTRA_KIND = "pokket.widget.kind"
     const val EXTRA_TITLE = "pokket.widget.title"
     const val EXTRA_DETAIL = "pokket.widget.detail"
@@ -74,6 +63,12 @@ class LinkWidget : AppWidgetProvider() {
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     private fun key(id: Int) = "link_$id"
+
+    /** Keep what widget `id` opens, and draw it. */
+    fun place(context: Context, id: Int, link: Link) {
+      prefs(context).edit().putString(key(id), link.toJson()).apply()
+      render(context, AppWidgetManager.getInstance(context), id)
+    }
 
     fun render(context: Context, manager: AppWidgetManager, id: Int) {
       val link = Link.fromJson(prefs(context).getString(key(id), null))
@@ -101,5 +96,18 @@ class LinkWidget : AppWidgetProvider() {
       views.setOnClickPendingIntent(R.id.pokket_widget_open, pending)
       manager.updateAppWidget(id, views)
     }
+  }
+}
+
+/**
+ * Told by the launcher that a widget asked for by `pinLink` was placed, with
+ * its id. Apart from `LinkWidget`, which has to be open to other apps (the
+ * launcher): this one is not, so none can change what a widget opens.
+ */
+class LinkPinned : BroadcastReceiver() {
+  override fun onReceive(context: Context, intent: Intent) {
+    val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+    val link = LinkWidget.Link.fromIntent(intent) ?: return
+    if (id != AppWidgetManager.INVALID_APPWIDGET_ID) LinkWidget.place(context, id, link)
   }
 }

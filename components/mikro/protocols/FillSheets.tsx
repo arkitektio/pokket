@@ -11,6 +11,7 @@ import {
   useRoleEntityOptionsQuery,
 } from '@/lib/mikro/api/graphql';
 import { admittedVariables, DIRECTION_LABEL, type Pick, pickLabel, parameterProblem, roleSentence } from '@/lib/mikro/protocols';
+import { SIGNED_KEYBOARD } from '@/lib/numericKeyboard';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Plus, X } from 'lucide-react-native';
 import * as React from 'react';
@@ -241,7 +242,7 @@ export function ParameterSheet({
             autoFocus
             value={value == null ? '' : String(value)}
             onChangeText={(text) => onChange(text)}
-            keyboardType={numeric ? 'decimal-pad' : 'default'}
+            keyboardType={numeric ? SIGNED_KEYBOARD : 'default'}
             placeholder={parameter.type === ParameterType.Date ? 'YYYY-MM-DD' : (parameter.label ?? parameter.key)}
             placeholderTextColor={colors.mutedForeground}
             returnKeyType="done"

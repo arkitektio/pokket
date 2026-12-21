@@ -8,6 +8,13 @@
   android:orientation="vertical"
   android:padding="16dp">
 
+  <!-- What is left above the button: on a small widget the text is cut, never the button. -->
+  <LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:orientation="vertical">
+
   <TextView
     android:id="@+id/pokket_widget_kind"
     android:layout_width="match_parent"
@@ -40,10 +47,7 @@
     android:textColor="#FF9AA59F"
     android:textSize="12sp" />
 
-  <FrameLayout
-    android:layout_width="match_parent"
-    android:layout_height="0dp"
-    android:layout_weight="1" />
+  </LinearLayout>
 
   <TextView
     android:id="@+id/pokket_widget_open"

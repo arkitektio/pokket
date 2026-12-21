@@ -159,11 +159,12 @@ export function ModulePager() {
   const keys = React.useMemo(() => [null, ...modules.map((m) => m.key)], [modules]);
   const setShownKey = useDockStore((state) => state.setShownKey);
 
-  // Back on Home, it opens on the module it was left on.
-  const [startKey] = React.useState(() => useDockStore.getState().shownKey);
-  const start = Math.max(0, keys.indexOf(startKey));
-  const [index, setIndex] = React.useState(start);
-  const [seen, setSeen] = React.useState(() => new Set([start - 1, start, start + 1]));
+  // Back on Home, it opens on the module it was left on. Kept by key, not by
+  // number: modules come, go and are sorted (Settings) while Home is mounted.
+  const [onShow, setOnShow] = React.useState(() => useDockStore.getState().shownKey);
+  const index = Math.max(0, keys.indexOf(onShow));
+  const [start] = React.useState(index);
+  const [seen, setSeen] = React.useState<ReadonlySet<string | null>>(() => new Set([onShow]));
 
   const pager = useAnimatedRef<Animated.ScrollView>();
   const strip = useAnimatedRef<Animated.ScrollView>();
@@ -173,24 +174,39 @@ export function ModulePager() {
 
   const settle = React.useCallback(
     (next: number) => {
-      setIndex((was) => {
-        if (was !== next) selectHaptic();
-        return next;
+      const key = keys[next] ?? null;
+      if (next !== index) selectHaptic();
+      setOnShow(key);
+      // Its neighbours too, so they stay drawn once swiped away from.
+      setSeen((prev) => {
+        const near = keys.slice(Math.max(0, next - 1), next + 2).filter((k) => !prev.has(k));
+        return near.length ? new Set([...prev, ...near]) : prev;
       });
-      setSeen((prev) => (prev.has(next - 1) && prev.has(next + 1) ? prev : new Set([...prev, next - 1, next, next + 1])));
-      setShownKey(keys[next] ?? null);
+      setShownKey(key);
     },
-    [keys, setShownKey],
+    [keys, index, setShownKey],
   );
 
-  React.useEffect(() => setShownKey(keys[start] ?? null), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const shownKey = keys[index] ?? null;
+  React.useEffect(() => setShownKey(shownKey), [shownKey, setShownKey]);
+
+  // The page on show moved under the scroll (a module turned off, sorted, or
+  // arrived; the phone turned): stay on it.
+  const stay = React.useCallback(() => pager.current?.scrollTo({ x: index * width, animated: false }), [pager, index, width]);
+  const layout = `${width}:${keys.join()}`;
+  const laidOut = React.useRef(layout);
+  React.useEffect(() => {
+    if (laidOut.current === layout) return;
+    laidOut.current = layout;
+    stay();
+  }, [layout, stay]);
 
   // A module asked for while Home is up (search, a crumb): turn to it.
   const turnTo = React.useRef((key: string | null) => void key);
   React.useEffect(() => {
     turnTo.current = (key) => {
-      const page = keys.indexOf(key);
-      if (page < 0) return;
+      // A module that is not here (turned off, its page opened by a link): Home's first page.
+      const page = Math.max(0, keys.indexOf(key));
       pager.current?.scrollTo({ x: page * width, animated: true });
       settle(page);
     };
@@ -204,8 +220,7 @@ export function ModulePager() {
   );
 
   // The module on show puts its own action in the dock; Home's first page has the account there.
-  const shownModule = keys[index];
-  const action = shownModule ? MODULE_ACTIONS[shownModule] : undefined;
+  const action = shownKey ? MODULE_ACTIONS[shownKey] : undefined;
   useDockAction(action ? { label: action.label, icon: action.icon, run: () => showPage(action.route) } : null);
 
   const onScroll = useAnimatedScrollHandler({ onScroll: (event) => x.set(event.contentOffset.x) });
@@ -300,6 +315,8 @@ export function ModulePager() {
         scrollEventThrottle={16}
         // iOS starts there; Android only takes `contentOffset` as a hint, so it is moved there once laid out.
         contentOffset={{ x: start * width, y: 0 }}
+        // A page more or less is only there to scroll to once it is laid out.
+        onContentSizeChange={stay}
         onLayout={() => {
           if (start > 0) pager.current?.scrollTo({ x: start * width, animated: false });
         }}
@@ -311,7 +328,7 @@ export function ModulePager() {
         </View>
         {modules.map((module, i) => (
           <View key={module.key} style={{ width }}>
-            {seen.has(i + 1) ? <ModulePage module={module} /> : null}
+            {seen.has(module.key) || Math.abs(i + 1 - index) <= 1 ? <ModulePage module={module} /> : null}
           </View>
         ))}
       </Animated.ScrollView>

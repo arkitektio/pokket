@@ -32,7 +32,7 @@ function TaskStream() {
   return null;
 }
 
-function TaskList({ view, chips }: { view: View_; chips: React.ReactNode }) {
+function TaskList({ view }: { view: View_ }) {
   const colors = useThemeColors();
   const [refreshing, setRefreshing] = React.useState(false);
   const [exhausted, setExhausted] = React.useState(false);
@@ -88,7 +88,6 @@ function TaskList({ view, chips }: { view: View_; chips: React.ReactNode }) {
       ListHeaderComponent={
         <ModuleHome moduleKey="tasks" className="pb-2">
           <View className="gap-2">
-            {chips}
             {error ? <Text className="px-4 text-sm text-destructive">Could not load tasks: {error.message}</Text> : null}
           </View>
         </ModuleHome>
@@ -107,7 +106,7 @@ function TaskList({ view, chips }: { view: View_; chips: React.ReactNode }) {
 }
 
 export default function TasksScreen() {
-  // The view is in the URL, so links and these chips name the same page.
+  // The view is in the URL, so links and the dock's filter name the same page.
   const { view: key } = useLocalSearchParams<{ view?: string }>();
   const view = VIEWS.find((v) => v.key === key) ?? VIEWS[0];
   const setView = (next: View_['key']) => router.setParams({ view: next === 'all' ? undefined : next });
@@ -119,7 +118,7 @@ export default function TasksScreen() {
       <Guard.Lok connectingFallback={<TasksLoadingState message="Connecting…" />}>
         <Guard.Rekuest fallback={<RekuestUnavailable />}>
           <TaskStream />
-          <TaskList key={view.key} view={view} chips={null} />
+          <TaskList key={view.key} view={view} />
         </Guard.Rekuest>
       </Guard.Lok>
     </View>

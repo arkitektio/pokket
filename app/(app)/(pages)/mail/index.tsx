@@ -45,7 +45,7 @@ function AddMailbox() {
   );
 }
 
-function ThreadList({ mailbox, chips }: { mailbox: SmartMailbox; chips: React.ReactNode }) {
+function ThreadList({ mailbox }: { mailbox: SmartMailbox }) {
   const colors = useThemeColors();
   const client = useKuvertClient();
   const [refreshing, setRefreshing] = React.useState(false);
@@ -115,7 +115,6 @@ function ThreadList({ mailbox, chips }: { mailbox: SmartMailbox; chips: React.Re
       ListHeaderComponent={
         <ModuleHome moduleKey="mail" className="pb-2" lead={<AddMailbox />}>
           <View className="gap-2">
-            {chips}
             {error ? <Text className="px-4 text-sm text-destructive">Could not load mail: {error.message}</Text> : null}
           </View>
         </ModuleHome>
@@ -138,7 +137,7 @@ function ThreadList({ mailbox, chips }: { mailbox: SmartMailbox; chips: React.Re
 }
 
 export default function MailScreen() {
-  // The mailbox is in the URL, so the sidebar's links and these chips name
+  // The mailbox is in the URL, so the sidebar's links and the dock's filter name
   // the same page.
   const { box } = useLocalSearchParams<{ box?: string }>();
   const active = (SMART_MAILBOXES.find((m) => m.key === box)?.key ?? 'inbox') as SmartMailbox['key'];
@@ -152,7 +151,7 @@ export default function MailScreen() {
       <Guard.Lok connectingFallback={<MailLoadingState message="Connecting…" />}>
         <Guard.Kuvert fallback={<KuvertUnavailable />}>
           <MailboxSyncs />
-          <ThreadList key={mailbox.key} mailbox={mailbox} chips={null} />
+          <ThreadList key={mailbox.key} mailbox={mailbox} />
         </Guard.Kuvert>
       </Guard.Lok>
     </View>

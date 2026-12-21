@@ -18,14 +18,14 @@ const RANGES: { key: string; label: string }[] = [
 ];
 
 /** When, as the feed says it: the time today, the day and time before. */
-function whenLabel(dataset: Dataset, now: Date) {
+function whenLabel(dataset: Dataset, today: Date) {
   const date = acquiredAt(dataset);
-  const day = dayTitle(date, now);
+  const day = dayTitle(date, today);
   return day === 'Today' ? timeLabel(date) : `${day}, ${timeLabel(date)}`;
 }
 
 /** The newest acquisition, big: what was just recorded is what one opens Mikro for. */
-function Latest({ dataset, now }: { dataset: Dataset; now: Date }) {
+function Latest({ dataset, today }: { dataset: Dataset; today: Date }) {
   const row = describeArrayDataset(dataset);
   return (
     <View className="px-4">
@@ -38,7 +38,7 @@ function Latest({ dataset, now }: { dataset: Dataset; now: Date }) {
               {row.title}
             </Text>
             <Text numberOfLines={1} className="text-sm text-muted-foreground">
-              {[whenLabel(dataset, now), row.detail].filter(Boolean).join(' · ')}
+              {[whenLabel(dataset, today), row.detail].filter(Boolean).join(' · ')}
             </Text>
           </View>
         </Pressable>
@@ -73,11 +73,11 @@ function Tile({ dataset }: { dataset: Dataset }) {
  */
 export function AcquiredFeed({
   query: { data, loading, error, refetch },
-  now,
+  today,
   filters,
 }: {
   query: ReturnType<typeof useMikroAcquiredQuery>;
-  now: Date;
+  today: Date;
   filters: boolean;
 }) {
   const [range, setRange] = React.useState<AcquiredRange>('all');
@@ -92,10 +92,10 @@ export function AcquiredFeed({
   if (!roots.length) {
     return <HomeEmpty title="Nothing acquired yet">Acquire or upload data from the desktop and it shows up here.</HomeEmpty>;
   }
-  const { latest, days } = groupAcquired(roots, range, now);
+  const { latest, days } = groupAcquired(roots, range, today);
   return (
     <View className="gap-6">
-      {latest ? <Latest dataset={latest} now={now} /> : null}
+      {latest ? <Latest dataset={latest} today={today} /> : null}
       {days.length ? (
         days.map((day) => (
           <View key={day.key} className="px-4">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { isModuleOn, onlyOn, parseKeys, sortByOrder, toggleOff } from "../order";
+import { isModuleOn, parseKeys, sortByOrder, toggleOff } from "../order";
 
 const items = ["mail", "tasks", "mikro", "chat"].map((key) => ({ key }));
 const keys = (list: { key: string }[]) => list.map((item) => item.key);
@@ -22,20 +22,22 @@ describe("sortByOrder", () => {
   });
 });
 
+const on = (list: { key: string }[], off: string[]) => keys(list.filter((item) => isModuleOn(item.key, off)));
+
 describe("modules turned off", () => {
   it("has every module on by default, and new ones too", () => {
-    expect(keys(onlyOn(items, []))).toEqual(["mail", "tasks", "mikro", "chat"]);
+    expect(on(items, [])).toEqual(["mail", "tasks", "mikro", "chat"]);
     expect(isModuleOn("calendar", ["tasks"])).toBe(true);
   });
 
   it("leaves out the ones turned off, keeping the order", () => {
-    expect(keys(onlyOn(sortByOrder(items, ["chat", "mail"]), ["mail", "mikro"]))).toEqual(["chat", "tasks"]);
+    expect(on(sortByOrder(items, ["chat", "mail"]), ["mail", "mikro"])).toEqual(["chat", "tasks"]);
   });
 
   it("never turns Home or Settings off", () => {
     expect(toggleOff([], "settings", false)).toEqual([]);
     expect(isModuleOn("settings", ["settings"])).toBe(true);
-    expect(keys(onlyOn([{ key: "home" }, { key: "settings" }, { key: "mail" }], ["home", "settings", "mail"]))).toEqual(["home", "settings"]);
+    expect(on([{ key: "home" }, { key: "settings" }, { key: "mail" }], ["home", "settings", "mail"])).toEqual(["home", "settings"]);
   });
 
   it("turns one off and on again, each key once", () => {

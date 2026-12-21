@@ -1,20 +1,7 @@
-# The home page in one round trip. The limits are the page's, so they are
-# written here and not passed in.
+# The folders pinned to the home page, under what was acquired.
 query MikroHome {
-  lenses(filters: { sliced: true }, pagination: { limit: 12 }, ordering: [{ createdAt: DESC }]) {
-    ...ListLens
-  }
-  arrayDatasets(filters: { notDerived: true }, pagination: { limit: 12 }, ordering: [{ createdAt: DESC }]) {
-    ...ListArrayDataset
-  }
   pinned: folders(filters: { pinned: true }, pagination: { limit: 12 }) {
     ...ListFolder
-  }
-  folders(filters: { parentless: true }, pagination: { limit: 8 }, ordering: [{ createdAt: DESC }]) {
-    ...ListFolder
-  }
-  files(pagination: { limit: 8 }, ordering: [{ createdAt: DESC }]) {
-    ...ListFile
   }
 }
 

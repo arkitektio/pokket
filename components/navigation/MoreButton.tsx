@@ -2,6 +2,7 @@ import { RunOnItem } from '@/components/actions/RunOn';
 import { TalkAboutItem } from '@/components/alpaka/TalkAbout';
 import { CallAboutItem } from '@/components/calls/CallAbout';
 import { useShareLink } from '@/lib/deeplink/useShareLink';
+import { pathOf } from '@/lib/modules/catalog';
 import { usePageOnShow } from '@/lib/navigation';
 import { usePageContextOf } from '@/lib/pageContext';
 import { usePinHomeLink } from '@/lib/widgets/usePinHomeLink';
@@ -23,7 +24,8 @@ function ShareItem({ report }: { report: Report }) {
 /** "Add to home screen": a widget that opens the page on show (Android, where the launcher lets apps place one). */
 function HomeScreenItem({ report }: { report: Report }) {
   const { route, title } = usePageOnShow();
-  const page = usePageContextOf(route);
+  // Kept under the page's path; the route has its query too (a filter, a date).
+  const page = usePageContextOf(pathOf(route));
   const pin = usePinHomeLink();
   if (!pin) return null;
   return <HomeScreenEntry report={report} run={() => pin({ route, kind: page?.kind, title: page?.title ?? title })} />;

@@ -7,6 +7,7 @@ import { declaredVariables, runSearch } from '@/lib/ports/search';
 import { useWardClient } from '@/lib/ports/wards';
 import { useStructureOptions } from '@/lib/structures/hooks';
 import { constraintInput, findOptionSource, type DescriptorConstraint, type StructureOption } from '@/lib/structures/options';
+import { SIGNED_KEYBOARD } from '@/lib/numericKeyboard';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
@@ -81,7 +82,7 @@ function Filters({
             placeholderTextColor={colors.mutedForeground}
             autoCorrect={false}
             autoCapitalize="none"
-            keyboardType={filter.kind === PortKind.Int || filter.kind === PortKind.Float ? 'numeric' : 'default'}
+            keyboardType={filter.kind === PortKind.Int || filter.kind === PortKind.Float ? SIGNED_KEYBOARD : 'default'}
             style={{ color: colors.foreground }}
             className="min-w-[96px] rounded-full border border-border px-3 py-1 text-xs"
           />

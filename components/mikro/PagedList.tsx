@@ -4,44 +4,10 @@ import { useQuery as useMikroQuery } from '@/lib/mikro/funcs';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import type { DocumentNode } from 'graphql';
 import * as React from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { MikroEmptyState, MikroLoadingState } from './states';
 
 const PAGE = 30;
-
-type Chip<K extends string> = { key: K; label: string };
-
-/** A row of filter pills; the list under it is re-keyed by the selection. */
-export function Chips<K extends string>({
-  options,
-  active,
-  onSelect,
-}: {
-  options: readonly Chip<K>[];
-  active: K;
-  onSelect: (key: K) => void;
-}) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="grow-0 border-b border-border">
-      <View className="flex-row gap-2 px-4 py-2">
-        {options.map((option) => {
-          const selected = option.key === active;
-          return (
-            <Pressable
-              key={option.key}
-              onPress={() => onSelect(option.key)}
-              className={`rounded-full border px-4 py-1.5 ${selected ? 'border-primary bg-primary' : 'border-border bg-card'}`}
-            >
-              <Text className={`text-sm font-medium ${selected ? 'text-primary-foreground' : 'text-foreground'}`}>
-                {option.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </ScrollView>
-  );
-}
 
 type Props<T> = {
   /** One of mikro's list queries: `($filters, $pagination, $ordering)`. */

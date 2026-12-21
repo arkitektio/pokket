@@ -113,7 +113,7 @@ export function KindSheet({ kind, attributes, header }: { kind: string; attribut
   const [search, setSearch] = React.useState('');
   const [sort, setSort] = React.useState<Sort>({ by: 'createdAt', desc: true });
   const [more, setMore] = React.useState(true);
-  const { data, loading, fetchMore, refetch } = useGetKindEntitiesQuery({
+  const { data, loading, error, fetchMore, refetch } = useGetKindEntitiesQuery({
     variables: { filters: { kind, ...(search ? { search } : {}) }, ordering: orderingOf(sort), pagination: { limit: PAGE, offset: 0 } },
     fetchPolicy: 'cache-and-network',
     notifyOnNetworkStatusChange: true,
@@ -200,7 +200,10 @@ export function KindSheet({ kind, attributes, header }: { kind: string; attribut
               onRefresh={() => {
                 setRefreshing(true);
                 setMore(true);
-                refetch().finally(() => setRefreshing(false));
+                refetch()
+                  // It is said under the rows.
+                  .catch(() => undefined)
+                  .finally(() => setRefreshing(false));
               }}
               getItemLayout={(_, index) => ({ length: ROW_HEIGHT, offset: ROW_HEIGHT * index, index })}
               renderItem={({ item: row, index }) => {
@@ -234,6 +237,8 @@ export function KindSheet({ kind, attributes, header }: { kind: string; attribut
               ListEmptyComponent={
                 loading ? (
                   <ActivityIndicator className="py-8" color={colors.primary} />
+                ) : error ? (
+                  <Text className="px-4 py-8 text-sm text-destructive">Could not load them: {error.message}</Text>
                 ) : (
                   <Text className="px-4 py-8 text-sm text-muted-foreground">{search ? `Nothing matches “${search}”.` : 'None recorded yet.'}</Text>
                 )

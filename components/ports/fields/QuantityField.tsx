@@ -1,10 +1,11 @@
 import { Text } from '@/components/ui/text';
 import { portPlaceholder } from '@/lib/ports/presentation';
 import { formatQuantity, parseQuantity, quantityUnits } from '@/lib/ports/quantity';
+import { SIGNED_KEYBOARD } from '@/lib/numericKeyboard';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
-import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { usePortField } from '../context';
 import { INPUT_CLASS } from '../PortRow';
 import type { FieldProps } from './Scalars';
@@ -36,7 +37,7 @@ export function QuantityField({ port, path, widget }: FieldProps) {
           onBlur={onBlur}
           placeholder={portPlaceholder(port, widget) || '0'}
           placeholderTextColor={colors.mutedForeground}
-          keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'decimal-pad'}
+          keyboardType={SIGNED_KEYBOARD}
           autoCorrect={false}
           style={{ color: colors.foreground }}
           className={cn(INPUT_CLASS, 'flex-1')}

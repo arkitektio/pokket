@@ -78,9 +78,6 @@ export const thingOfKey = (key: string | null | undefined): Thing | null => {
   return key && at > 0 && at < key.length - 1 ? { identifier: key.slice(0, at), object: key.slice(at + 1) } : null;
 };
 
-/** The calendar, showing only what books `thing`. */
-export const calendarOf = (thing: Thing) => `/calendar?resource=${encodeURIComponent(thingKey(thing))}`;
-
 /** The runs people started on each of `days` (planned ones are on the calendar already), by `toDateString`. */
 export const runsByDay = (runs: readonly CalendarRunFragment[], days: readonly Date[]) => {
   const started = runs.filter((run) => !run.notBefore);

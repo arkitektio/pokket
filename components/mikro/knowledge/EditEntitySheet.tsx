@@ -5,9 +5,10 @@ import { PickerButton } from '@/components/ports/fields/ChoiceField';
 import { Text } from '@/components/ui/text';
 import { type BehaviourType, type EntityParameterFragment, ParameterType } from '@/lib/mikro/api/graphql';
 import { changedKeys, dateOf, dayOf, nameEditable, parseRaw, type Raw, rawOf, sheetEditable } from '@/lib/mikro/entityValues';
+import { numericKeyboard } from '@/lib/numericKeyboard';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import * as React from 'react';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 export type EditedEntity = {
   id: string;
@@ -114,7 +115,13 @@ function AttributeInput({ spec, value, onChange }: { spec: EntityParameterFragme
           onChangeText={onChange}
           placeholder={PLACEHOLDER[spec.type] ?? '—'}
           placeholderTextColor={colors.mutedForeground}
-          keyboardType={numeric || spec.type === ParameterType.Peaks ? 'numbers-and-punctuation' : 'default'}
+          keyboardType={
+            numeric
+              ? numericKeyboard({ whole: spec.type === ParameterType.Int, min: spec.min })
+              : spec.type === ParameterType.Peaks && Platform.OS === 'ios'
+                ? 'numbers-and-punctuation'
+                : 'default'
+          }
           autoCorrect={!numeric}
           style={{ color: colors.foreground }}
           className={`${FIELD} ${numeric ? 'tabular-nums' : ''}`}

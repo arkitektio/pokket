@@ -12,5 +12,7 @@
         android:name="android.appwidget.provider"
         android:resource="@xml/pokket_link_widget_info" />
     </receiver>
+    <!-- What a new widget opens, told by the launcher through the app's own PendingIntent: closed to other apps. -->
+    <receiver android:name=".LinkPinned" android:exported="false" />
   </application>
 </manifest>

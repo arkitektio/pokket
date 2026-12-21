@@ -80,6 +80,8 @@ const goBack = () => {
   else goToModule(null);
 };
 
+const NO_FILTERS: DockFilter[] = [];
+
 /** The tray's spring: settles quickly, keeps a swipe's speed, barely overshoots. */
 const TRAY_SPRING: WithSpringConfig = { damping: 26, stiffness: 300, mass: 0.8, reduceMotion: ReduceMotion.System };
 /** How fast a flick must be to decide the tray on its own (points a second). */
@@ -117,8 +119,6 @@ function usePlaceLinks(pathname: string): DockLink[] {
  * Search grows out of the dock (`app/search.tsx`), so the dock tells it where
  * it stands.
  */
-const NO_FILTERS: DockFilter[] = [];
-
 export function Dock() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -313,7 +313,7 @@ export function Dock() {
 
               <Animated.View style={rowStyle} className="min-w-0 flex-1 flex-row items-center gap-1.5">
                 {actionsHere ? (
-                  <DockActions row={row} progress={progress} onToggle={toggle} onArrange={() => setArranging(true)} />
+                  <DockActions row={row} progress={progress} filtered={filtered} onToggle={toggle} onArrange={() => setArranging(true)} />
                 ) : (
                   <>
                     <PressableScale
