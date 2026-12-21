@@ -58,3 +58,6 @@ modules/pokket-mesh/ios/Meshmobile.xcframework/
 # certificate's password and the paths to it. Never commit.
 credentials.json
 credentials/
+
+# What a local Android build of a module leaves behind
+modules/*/android/build/
