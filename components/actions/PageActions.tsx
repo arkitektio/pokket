@@ -12,7 +12,7 @@ import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { useMoreItems } from '@/components/navigation/MoreButton';
 import { arrange, pageKindOf, useDockArrangement } from '@/lib/dockArrangement';
 import type { LucideIcon } from 'lucide-react-native';
-import { ArrowUpDown, ChevronUp, Ellipsis, Link2, MessageCircle, Phone, Play, Search, Zap } from 'lucide-react-native';
+import { ArrowUpDown, ChevronUp, Ellipsis, LayoutDashboard, Link2, MessageCircle, Phone, Play, Search, Zap } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { NamedIcon } from '@/lib/modules/registry';
@@ -70,7 +70,7 @@ export type DockEntry = {
   run: () => void;
 };
 
-const MORE_ICONS: Record<string, LucideIcon> = { run: Play, call: Phone, talk: MessageCircle, share: Link2 };
+const MORE_ICONS: Record<string, LucideIcon> = { run: Play, call: Phone, talk: MessageCircle, share: Link2, widget: LayoutDashboard };
 
 /**
  * Everything the dock can do on a page with things to do, in order: the

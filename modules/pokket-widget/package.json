@@ -1,0 +1,10 @@
+{
+  "name": "pokket-widget",
+  "version": "0.1.0",
+  "private": true,
+  "description": "pokket's home-screen widget: a button that opens one page of the app, with a line about it",
+  "main": "index.ts",
+  "license": "MIT",
+  "author": "arkitektio",
+  "homepage": "https://github.com/arkitektio/pokket"
+}

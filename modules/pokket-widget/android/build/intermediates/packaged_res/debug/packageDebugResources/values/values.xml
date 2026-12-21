@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pokket_link_widget_description">Opens one page of pokket: a protocol, a dataset, a task</string>
+    <string name="pokket_link_widget_empty_detail">In pokket, open a page and choose Add to home screen from its …</string>
+    <string name="pokket_link_widget_empty_title">Pick a page</string>
+    <string name="pokket_link_widget_label">pokket page</string>
+    <string name="pokket_link_widget_open">Open</string>
+</resources>

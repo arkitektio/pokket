@@ -3,6 +3,8 @@ import { TalkAboutItem } from '@/components/alpaka/TalkAbout';
 import { CallAboutItem } from '@/components/calls/CallAbout';
 import { useShareLink } from '@/lib/deeplink/useShareLink';
 import { usePageOnShow } from '@/lib/navigation';
+import { usePageContextOf } from '@/lib/pageContext';
+import { usePinHomeLink } from '@/lib/widgets/usePinHomeLink';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Ellipsis } from 'lucide-react-native';
 import * as React from 'react';
@@ -18,7 +20,21 @@ function ShareItem({ report }: { report: Report }) {
   return null;
 }
 
-const ORDER = ['run', 'call', 'talk', 'share'];
+/** "Add to home screen": a widget that opens the page on show (Android, where the launcher lets apps place one). */
+function HomeScreenItem({ report }: { report: Report }) {
+  const { route, title } = usePageOnShow();
+  const page = usePageContextOf(route);
+  const pin = usePinHomeLink();
+  if (!pin) return null;
+  return <HomeScreenEntry report={report} run={() => pin({ route, kind: page?.kind, title: page?.title ?? title })} />;
+}
+
+function HomeScreenEntry({ report, run }: { report: Report; run: () => void }) {
+  useMoreItem(report, 'widget', 'Add to home screen', false, run);
+  return null;
+}
+
+const ORDER = ['run', 'call', 'talk', 'share', 'widget'];
 
 /** An entry runs once the menu's Modal is gone: iOS presents one sheet at a time (share, the run picker). */
 const AFTER_MENU_MS = 400;
@@ -51,6 +67,7 @@ export function useMoreItems(pathname?: string) {
       <CallAboutItem report={report} pathname={pathname} />
       <TalkAboutItem report={report} pathname={pathname} />
       <ShareItem report={report} />
+      <HomeScreenItem report={report} />
     </>
   );
   return { mounts, shown };

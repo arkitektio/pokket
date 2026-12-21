@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One page of pokket: what kind of page, its name, a line about it, and Open. The whole widget is the button. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/pokket_widget_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/pokket_widget_background"
+  android:orientation="vertical"
+  android:padding="16dp">
+
+  <TextView
+    android:id="@+id/pokket_widget_kind"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:maxLines="1"
+    android:textAllCaps="true"
+    android:textColor="#FF9AA59F"
+    android:textSize="11sp"
+    android:letterSpacing="0.08" />
+
+  <TextView
+    android:id="@+id/pokket_widget_title"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:ellipsize="end"
+    android:maxLines="2"
+    android:textColor="#FFF3FAF6"
+    android:textSize="16sp"
+    android:textStyle="bold" />
+
+  <TextView
+    android:id="@+id/pokket_widget_detail"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="2dp"
+    android:ellipsize="end"
+    android:maxLines="2"
+    android:textColor="#FF9AA59F"
+    android:textSize="12sp" />
+
+  <FrameLayout
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1" />
+
+  <TextView
+    android:id="@+id/pokket_widget_open"
+    android:layout_width="match_parent"
+    android:layout_height="40dp"
+    android:layout_marginTop="8dp"
+    android:background="@drawable/pokket_widget_button"
+    android:gravity="center"
+    android:text="@string/pokket_link_widget_open"
+    android:textColor="#FF04140E"
+    android:textSize="14sp"
+    android:textStyle="bold" />
+</LinearLayout>
