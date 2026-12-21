@@ -27,6 +27,7 @@ import {
 } from "@/lib/lokate/api/graphql";
 import {
   applyPlaceSync,
+  beginRestore,
   finishRestore,
   IncomingPlace,
   isEmpty,
@@ -38,6 +39,7 @@ import {
   segmentsSince,
   SyncPoint,
   TripRow,
+  unfinishedRestore,
   unsyncedPlaces,
   unsyncedPoints,
   VisitRow,
@@ -254,13 +256,18 @@ export const pushPlaces = async (api: LokateApi) => {
   return sent.places.length + sent.deletions.length;
 };
 
-/** Everything of the user's, from all their devices, into this (empty) timeline. */
-export const restore = async (api: LokateApi, onPage?: (rows: number) => void) => {
-  let cursor: string | null = null;
+/**
+ * Everything of the user's, from all their devices, into this (empty)
+ * timeline. Cut short, it goes on from `from`, the next page's cursor, which
+ * each page leaves behind.
+ */
+export const restore = async (api: LokateApi, onPage?: (rows: number) => void, from: string | null = null) => {
+  let cursor = from;
   let rows = 0;
   for (;;) {
     const page: ChangesQuery["changes"] = await api.changes(cursor, CHANGES_PAGE);
-    await restorePage({
+    const next = page.hasMore ? (page.nextCursor ?? null) : null;
+    const rowsOfPage = {
       points: page.points.map((p) => ({
         id: p.clientId,
         ts: ms(p.ts),
@@ -274,11 +281,12 @@ export const restore = async (api: LokateApi, onPage?: (rows: number) => void) =
       visits: page.visits.map(fromVisit),
       trips: page.trips.map(fromTrip),
       places: page.places.map(fromPlace).filter((p): p is IncomingPlace => p !== null),
-    });
+    };
+    await restorePage(rowsOfPage, next);
     rows += page.points.length + page.visits.length + page.trips.length + page.places.length;
     onPage?.(rows);
-    if (!page.hasMore || !page.nextCursor) break;
-    cursor = page.nextCursor;
+    if (!next) break;
+    cursor = next;
   }
   await finishRestore();
   return rows;
@@ -339,22 +347,35 @@ let running: Promise<void> | null = null;
  * One backup run: catch up segmentation, then push what is new. With
  * `restoreIfEmpty` (only when the backup is switched on, never on its own —
  * or "Delete everything" here would quietly come back), an empty timeline is
- * first filled from the backup. Overlapping calls share the run, whichever
- * client they came with.
+ * first filled from the backup, and a restore cut short is finished first,
+ * by whichever run comes next. Overlapping calls share the run, whichever
+ * client they came with; one that starts the backup over waits for it and
+ * then runs itself, since the one under way does neither.
  */
 export const backupWith = (
   target: LokateApi | null,
   { restoreIfEmpty = false, reset = false }: { restoreIfEmpty?: boolean; reset?: boolean } = {},
 ): Promise<void> => {
+  if (running && (restoreIfEmpty || reset)) {
+    return running.catch(() => undefined).then(() => backupWith(target, { restoreIfEmpty, reset }));
+  }
   running ??= (async () => {
     if (!target) return;
     const previous = lastAt();
     try {
       if (reset) await resetSyncMarks();
       await catchUp();
-      if (restoreIfEmpty && (await isEmpty())) {
+      let cursor = await unfinishedRestore();
+      // Starting over may be with another organization: from its first page.
+      if (restoreIfEmpty && (cursor !== undefined || (await isEmpty()))) {
+        await beginRestore();
+        cursor = null;
+      }
+      if (cursor !== undefined) {
         publish({ kind: "working", step: "Restoring" });
-        await restore(target, (rows) => publish({ kind: "working", step: `Restoring (${rows.toLocaleString()})` }));
+        await restore(target, (rows) => publish({ kind: "working", step: `Restoring (${rows.toLocaleString()})` }), cursor);
+        // What was recorded meanwhile.
+        await catchUp();
       }
       publish({ kind: "working", step: "Backing up locations" });
       await pushPoints(target);
@@ -382,7 +403,9 @@ export const backupNow = (options: { restoreIfEmpty?: boolean; reset?: boolean }
 /**
  * A backup starting over, right after it is switched on: everything is due,
  * and an empty phone is restored first. Runs as soon as `LokateBackup` hands
- * over the organization's client — which it does only after the switch.
+ * over the organization's client — which it does only after the switch, so
+ * call this BEFORE saving it: the plain run `LokateBackup` starts by itself
+ * would otherwise come first.
  */
 export const startBackup = () => {
   if (api) return backupNow({ reset: true, restoreIfEmpty: true });

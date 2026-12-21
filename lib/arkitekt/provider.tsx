@@ -1,5 +1,6 @@
 import { toast } from "sonner-native";
 import React, { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AppState } from "react-native";
 
 import { checkAliasHealth, resolveWorkingAlias } from "./alias/resolve";
 import { buildAliases } from "./builder";
@@ -116,6 +117,9 @@ const dlog: (...args: unknown[]) => void = VERBOSE ? (...args) => console.log(..
 const isRejectedRefresh = (error: unknown): boolean =>
   error instanceof Error && /Failed to refresh token: 4\d\d/.test(error.message);
 
+/** How often a login that could not be brought live for want of a network is tried again, while the app is open. */
+const RECONNECT_MS = 20_000;
+
 const errorMessage = (error: unknown, fallback: string) =>
   error instanceof Error ? error.message : fallback;
 
@@ -153,6 +157,9 @@ export const ArkitektProvider = <T extends ServiceBuilderMap, S extends ServiceB
 
   const controllerRef = useRef<AbortController | null>(null);
   const validationRunIdsRef = useRef<Record<string, number>>({});
+
+  /** What a refresh does when lok turns the live login down; wired below, once it can end the connection. */
+  const loginRejectedRef = useRef<(profileId: string) => Promise<void>>(async () => undefined);
 
   const refreshInitialized = useRef(false);
 
@@ -335,6 +342,7 @@ export const ArkitektProvider = <T extends ServiceBuilderMap, S extends ServiceB
         return nextToken;
       } catch (refreshError) {
         console.warn("[ArkitektProvider] Token refresh failed:", refreshError);
+        if (profileId && isRejectedRefresh(refreshError)) await loginRejectedRef.current(profileId);
         throw refreshError;
       }
     };
@@ -568,8 +576,10 @@ export const ArkitektProvider = <T extends ServiceBuilderMap, S extends ServiceB
           }
 
           const currentSession = current.storedSession;
-          const currentInstance = currentSession?.fakts.instances[serviceKey];
-          if (!currentSession || !currentInstance || currentInstance !== instance) {
+          // Any switch or sign-in starts checks of its own (the run id above).
+          // Not compared by identity: a token refreshed meanwhile renews the
+          // fakts, and dropping the answer would leave the service "checking".
+          if (!currentSession?.fakts.instances[serviceKey]) {
             return current;
           }
 
@@ -589,6 +599,7 @@ export const ArkitektProvider = <T extends ServiceBuilderMap, S extends ServiceB
             selfServiceBuilder,
             (options) => refreshTokenRef.current(options),
             meshRef.current?.router,
+            current.connection,
           );
 
           validationResult.persistedSession = nextSession;
@@ -631,8 +642,7 @@ export const ArkitektProvider = <T extends ServiceBuilderMap, S extends ServiceB
             return current;
           }
 
-          const currentInstance = current.storedSession?.fakts.instances[serviceKey];
-          if (!currentInstance || currentInstance !== instance) {
+          if (!current.storedSession?.fakts.instances[serviceKey]) {
             return current;
           }
 
@@ -1091,6 +1101,43 @@ export const ArkitektProvider = <T extends ServiceBuilderMap, S extends ServiceB
       setProfileIdentity,
     ],
   );
+
+  // The live login was turned down for good (revoked, or signed out elsewhere)
+  // while the app is open: on to the sign-in screen, its row kept to sign in
+  // from again. At launch there is no connection yet; `run` below does the same.
+  useEffect(() => {
+    loginRejectedRef.current = async (profileId) => {
+      const { connection, profileBook } = store.getState();
+      if (!connection || profileBook.activeProfileId !== profileId) return;
+      const message = "Session expired — sign in again";
+      const integration = meshRef.current;
+      hydrateConnection(null, store.getState().manifest, {
+        connecting: false,
+        hasBootstrapped: true,
+        autoLoginError: message,
+      });
+      await persistBook((book) => setActiveProfile(markProfileStale(book, profileId, message), null)).catch(() => undefined);
+      if (integration) await bestEffort("park", () => integration.onPark());
+    };
+  }, [store, persistBook, hydrateConnection]);
+
+  // Launched without a network: the login is fine and still the active one,
+  // only not live. Bring it back when the app returns, or in a while.
+  useEffect(() => {
+    const retry = () => {
+      const state = store.getState();
+      const active = getActiveProfile(state.profileBook);
+      if (!state.hasBootstrapped || state.connection || state.connecting || state.switchingProfileId) return;
+      if (!active || active.status !== "ok" || AppState.currentState !== "active") return;
+      switchProfile(active.id).catch((error: Error) => store.setState({ autoLoginError: error.message }));
+    };
+    const timer = setInterval(retry, RECONNECT_MS);
+    const subscription = AppState.addEventListener("change", retry);
+    return () => {
+      clearInterval(timer);
+      subscription.remove();
+    };
+  }, [store, switchProfile]);
 
   // ── ONE useEffect: load the book, bring the active login live, then run health checks ──
   useEffect(() => {

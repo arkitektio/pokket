@@ -1,7 +1,7 @@
 import * as Crypto from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import * as SQLite from "expo-sqlite";
-import { DEFAULT_SEGMENT_OPTIONS, Fix, haversine, segment, SegmentOptions, TripMode } from "./segment";
+import { DEFAULT_SEGMENT_OPTIONS, Fix, haversine, resumeFrom, segment, SegmentOptions, TripMode } from "./segment";
 
 /**
  * The timeline's store: one SQLCipher database on this device, its key in
@@ -185,6 +185,13 @@ const SEGMENTS_DIRTY = "segments_dirty_from";
 /** Bumped on every change to visits or trips, so a backup can tell whether it missed one. */
 const SEGMENTS_VERSION = "segments_version";
 
+/**
+ * A restore that has not finished: the cursor of its next page ("" for the
+ * first). While it is there nothing is segmented, and nothing but the rest
+ * of the restore goes on.
+ */
+const RESTORING = "restoring";
+
 type MetaDb = Pick<SQLite.SQLiteDatabase, "runAsync" | "getFirstAsync">;
 
 const readMeta = async (db: MetaDb, key: string) =>
@@ -242,6 +249,8 @@ const nearestPlace = (places: readonly PlaceRow[], at: { lat: number; lon: numbe
  */
 export const updateSegments = async (options: SegmentOptions = DEFAULT_SEGMENT_OPTIONS, now = Date.now()) => {
   const db = await timelineDb();
+  // A restore cut short: what it brought is only part, and would be taken for all there is.
+  if ((await getMeta(db, RESTORING)) !== null) return;
   const from = Number((await getMeta(db, "segmented_from")) ?? 0);
   const fixes = await db.getAllAsync<Fix>("SELECT ts, lat, lon, acc FROM points WHERE ts >= ? ORDER BY ts", from);
   if (fixes.length === 0) return;
@@ -280,7 +289,8 @@ export const updateSegments = async (options: SegmentOptions = DEFAULT_SEGMENT_O
         stamp,
       );
     }
-    if (visits.length > 0) await setMeta(txn, "segmented_from", String(visits[visits.length - 1].start));
+    const next = resumeFrom(visits, now, options);
+    if (next !== null) await setMeta(txn, "segmented_from", String(next));
     await markSegmentsDirty(txn, from);
   });
 };
@@ -547,6 +557,17 @@ export const isEmpty = async () => {
   return (row?.n ?? 0) === 0;
 };
 
+/** The cursor an unfinished restore goes on from (null: its first page); undefined when none is under way. */
+export const unfinishedRestore = async (): Promise<string | null | undefined> => {
+  const cursor = await getMeta(await timelineDb(), RESTORING);
+  return cursor === null ? undefined : cursor || null;
+};
+
+/** A restore starts, from its first page. */
+export const beginRestore = async () => {
+  await setMeta(await timelineDb(), RESTORING, "");
+};
+
 export type RestorePage = {
   points: SyncPoint[];
   visits: VisitRow[];
@@ -554,8 +575,8 @@ export type RestorePage = {
   places: IncomingPlace[];
 };
 
-/** Writes one page of a restore; everything arrives already backed up. */
-export const restorePage = async (page: RestorePage, at = Date.now()) => {
+/** Writes one page of a restore, and where the next one starts; everything arrives already backed up. */
+export const restorePage = async (page: RestorePage, next: string | null, at = Date.now()) => {
   const db = await timelineDb();
   await transaction(db, async (txn) => {
     for (const p of page.points) {
@@ -614,11 +635,12 @@ export const restorePage = async (page: RestorePage, at = Date.now()) => {
         p.updated_at,
       );
     }
+    if (next) await setMeta(txn, RESTORING, next);
   });
 };
 
 /**
- * After a restore: go on segmenting from the latest restored visit, not from
+ * After a restore (or one given up: the backup was switched off half way): go on segmenting from the latest restored visit, not from
  * the beginning (which would send all of history back as this device's), and
  * count everything restored as backed up.
  */
@@ -628,6 +650,7 @@ export const finishRestore = async () => {
     const last = await txn.getFirstAsync<{ start: number | null }>("SELECT MAX(start_ts) AS start FROM visits");
     if (last?.start != null) await setMeta(txn, "segmented_from", String(last.start));
     await setMeta(txn, SEGMENTS_DIRTY, "none");
+    await txn.runAsync("DELETE FROM meta WHERE key = ?", RESTORING);
   });
 };
 

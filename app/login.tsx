@@ -37,6 +37,8 @@ export default function LoginScreen() {
   const parkedId = App.useParkedProfileId();
   const parked = profiles.find((profile) => profile.id === parkedId);
   const { cancelAddProfile } = App.useProfileActions();
+  /** Why you are here without having signed out: no network at launch, a login turned down. */
+  const notice = App.useAutoLoginError();
 
   const [address, setAddress] = React.useState(DEFAULT_ADDRESS);
   const [phase, setPhase] = React.useState<Phase>({ kind: 'idle' });
@@ -117,6 +119,7 @@ export default function LoginScreen() {
         ) : (
           <>
             {profiles.length ? <WelcomeBack /> : <FirstRun />}
+            {notice ? <Text className="mt-4 text-sm text-muted-foreground">{notice}</Text> : null}
             <View className="flex-1" />
             {profiles.length ? (
               <AddAccount onPress={() => void signIn()} host={host} onChange={() => setSheet(true)} />

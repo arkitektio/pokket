@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { clean, DEFAULT_SEGMENT_OPTIONS, Fix, guessMode, haversine, segment } from "../segment";
+import { clean, DEFAULT_SEGMENT_OPTIONS, Fix, guessMode, haversine, resumeFrom, segment } from "../segment";
 
 const MIN = 60 * 1000;
 const T0 = Date.UTC(2026, 8, 29, 8, 0);
@@ -89,5 +89,23 @@ describe("segment", () => {
 
   it("returns nothing for no fixes", () => {
     expect(segment([])).toEqual({ visits: [], trips: [] });
+  });
+});
+
+describe("resumeFrom", () => {
+  const visit = (start: number, end: number) => ({ start: T0 + start * MIN, end: T0 + end * MIN, lat: 52.5, lon: 13.4, radius: 5, count: 2 });
+
+  it("goes on from the last visit that lasted", () => {
+    expect(resumeFrom([visit(0, 60), visit(90, 120)], T0 + 121 * MIN)).toBe(T0 + 90 * MIN);
+  });
+
+  it("does not go on from the latest fix of a journey still under way", () => {
+    // One fix, 8 minutes old: its next ones may only be held back.
+    expect(resumeFrom([visit(0, 60), visit(90, 90)], T0 + 98 * MIN)).toBe(T0);
+    expect(resumeFrom([visit(90, 90)], T0 + 98 * MIN)).toBeNull();
+  });
+
+  it("takes it for a stay once nothing followed for longer than a batch", () => {
+    expect(resumeFrom([visit(0, 60), visit(90, 90)], T0 + 115 * MIN)).toBe(T0 + 90 * MIN);
   });
 });

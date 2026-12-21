@@ -168,3 +168,21 @@ export const segment = (
   addTrip(bounds[last][1], fixes.length - 1, last, null);
   return { visits, trips };
 };
+
+/** How long the system may hold fixes back before handing them over in one batch (Battery saver: 15 minutes), and a little more. */
+const BATCH_MS = 20 * 60 * 1000;
+
+/**
+ * Where the next run goes on from: the start of the last visit, since that
+ * one (and what comes after it) may still grow. Not a visit that only counts
+ * for being the latest fix of a journey whose next fixes are still held back:
+ * going on from there would cut the trip in two for good. Null: no visit to
+ * go on from yet.
+ */
+export const resumeFrom = (visits: readonly Visit[], now: number, options: SegmentOptions = DEFAULT_SEGMENT_OPTIONS): number | null => {
+  for (let i = visits.length - 1; i >= 0; i--) {
+    const visit = visits[i];
+    if (visit.end - visit.start >= options.minStayMs || now - visit.end >= BATCH_MS) return visit.start;
+  }
+  return null;
+};

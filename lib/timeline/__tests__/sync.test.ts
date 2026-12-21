@@ -14,6 +14,8 @@ jest.mock("../db", () => ({
   applyPlaceSync: jest.fn(async () => undefined),
   restorePage: jest.fn(async () => undefined),
   finishRestore: jest.fn(async () => undefined),
+  beginRestore: jest.fn(async () => undefined),
+  unfinishedRestore: jest.fn(async () => undefined),
   resetSyncMarks: jest.fn(async () => undefined),
   isEmpty: jest.fn(async () => false),
 }));
@@ -21,7 +23,7 @@ jest.mock("../db", () => ({
 // eslint-disable-next-line import/first
 import * as db from "../db";
 // eslint-disable-next-line import/first
-import { chunkSegments, LokateApi, pushPlaces, pushPoints, pushSegments, restore, toTripInput } from "../sync";
+import { backupWith, chunkSegments, LokateApi, pushPlaces, pushPoints, pushSegments, restore, toTripInput } from "../sync";
 
 const mocked = db as jest.Mocked<typeof db>;
 
@@ -179,6 +181,37 @@ describe("restore", () => {
     expect(await restore(api)).toBe(2);
     expect(api.changes).toHaveBeenNthCalledWith(2, "c1", 1000);
     expect(mocked.restorePage).toHaveBeenCalledTimes(2);
+    // Each page leaves where the next one starts, so a restore cut short can go on.
+    expect(mocked.restorePage.mock.calls.map((call) => call[1])).toEqual(["c1", null]);
     expect(mocked.finishRestore).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a backup run", () => {
+  beforeEach(() => {
+    mocked.unsyncedPoints.mockResolvedValue([]);
+    mocked.segmentsDirtyFrom.mockResolvedValue(null);
+    mocked.unsyncedPlaces.mockResolvedValue({ places: [], deletions: [] });
+  });
+
+  it("starts over after the plain run under way, instead of being lost in it", async () => {
+    mocked.isEmpty.mockResolvedValue(true);
+    const api = fakeApi();
+    const plain = backupWith(api);
+    const over = backupWith(api, { reset: true, restoreIfEmpty: true });
+    await plain;
+    expect(mocked.resetSyncMarks).not.toHaveBeenCalled();
+    await over;
+    expect(mocked.resetSyncMarks).toHaveBeenCalledTimes(1);
+    expect(api.changes).toHaveBeenCalledWith(null, 1000);
+    expect(mocked.finishRestore).toHaveBeenCalledTimes(1);
+  });
+
+  it("finishes a restore cut short, from where it stopped, before sending anything", async () => {
+    mocked.unfinishedRestore.mockResolvedValueOnce("c7");
+    const api = fakeApi();
+    await backupWith(api);
+    expect(api.changes).toHaveBeenCalledWith("c7", 1000);
+    expect(mocked.finishRestore.mock.invocationCallOrder[0]).toBeLessThan(mocked.unsyncedPoints.mock.invocationCallOrder[0]);
   });
 });

@@ -71,7 +71,14 @@ export const pushUnavailableReason = (): string | null => {
  * permission when it is not granted yet; without, a missing permission is
  * `"denied"` — the background never interrupts anyone.
  */
-export const getPushToken = async ({ prompt }: { prompt: boolean }): Promise<string | "denied"> => {
+export const getPushToken = async ({
+  prompt,
+  device,
+}: {
+  prompt: boolean;
+  /** The device's token when it is already known (the system just announced it). */
+  device?: Notifications.DevicePushToken;
+}): Promise<string | "denied"> => {
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("default", {
       name: "default",
@@ -85,7 +92,7 @@ export const getPushToken = async ({ prompt }: { prompt: boolean }): Promise<str
     status = (await Notifications.requestPermissionsAsync()).status;
   }
   if (status !== "granted") return "denied";
-  return (await Notifications.getExpoPushTokenAsync({ projectId: projectId() })).data;
+  return (await Notifications.getExpoPushTokenAsync({ projectId: projectId(), devicePushToken: device })).data;
 };
 
 /**

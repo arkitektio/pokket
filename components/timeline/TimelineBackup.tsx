@@ -99,8 +99,9 @@ export function TimelineBackup() {
         return;
       }
       if (!active) return;
+      // First: saving it is what brings up the client the backup runs with.
+      void startBackup();
       await saveTimelineSettings({ backupProfileId: active.id });
-      await startBackup();
     });
 
   const working = busy || status.kind === 'working';

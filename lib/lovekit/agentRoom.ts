@@ -24,6 +24,8 @@ type Entry = {
   /** Which acquisition this is: a retry of an entry released and acquired again is stale. */
   generation: number;
   refs: number;
+  /** Where LiveKit was when it was joined; it moves when a mesh's forward gets another port. */
+  url: string;
   status: AgentRoomStatus;
   error: string | null;
   room: Room | null;
@@ -130,15 +132,22 @@ const acquire = (agentId: string, connector: Connector) => {
     lingering.delete(agentId);
   }
   const current = entry(agentId);
-  if (current) {
+  if (current && current.url === connector.url) {
     update(agentId, { refs: current.refs + 1 });
     return;
   }
   const generation = ++generations;
+  if (current) {
+    // LiveKit moved: joined anew there, for everyone who watches.
+    update(agentId, { generation, refs: current.refs + 1, url: connector.url, room: null });
+    void current.room?.disconnect();
+    void join(agentId, connector, generation);
+    return;
+  }
   agentRooms.setState((state) => ({
     rooms: {
       ...state.rooms,
-      [agentId]: { generation, refs: 1, status: "connecting", error: null, room: null, wanted: {}, path: null },
+      [agentId]: { generation, refs: 1, url: connector.url, status: "connecting", error: null, room: null, wanted: {}, path: null },
     },
   }));
   void join(agentId, connector, generation);

@@ -15,6 +15,24 @@ import { normalizeToken } from "./auth";
 export type AliasMap = Record<string, Alias>;
 export type ServiceMap = Record<string, Service>;
 
+/** What each service's client was built against: where it is, and what it talks to. */
+const targets = new WeakMap<object, string>();
+
+/** Build a service, or keep `previous` when it was built against the very same target. */
+const buildOrKeep = (
+  previous: Service | undefined,
+  alias: Alias,
+  router: AliasRouter | undefined,
+  build: (routed: Alias) => Service,
+): Service => {
+  const routed = router ? router.resolve(alias) : alias;
+  const target = JSON.stringify([alias, routed]);
+  if (previous && targets.get(previous) === target) return previous;
+  const service = build(routed);
+  targets.set(service, target);
+  return service;
+};
+
 export const buildServiceMap = ({
   map,
   manifest,
@@ -22,6 +40,7 @@ export const buildServiceMap = ({
   fakts,
   getToken,
   router,
+  previous,
 }: {
   map: ServiceBuilderMap;
   manifest: EnhancedManifest;
@@ -29,6 +48,7 @@ export const buildServiceMap = ({
   fakts: ActiveFakts;
   getToken: GetToken;
   router?: AliasRouter;
+  previous?: Partial<ServiceMap>;
 }): ServiceMap => {
   const services: ServiceMap = {};
 
@@ -40,19 +60,27 @@ export const buildServiceMap = ({
       return;
     }
 
-    services[key] = definition.builder({
-      manifest,
-      // What the client talks to; the stored map keeps the fakts' own alias.
-      alias: router ? router.resolve(alias) : alias,
-      origin: alias,
-      fakts,
-      getToken,
-    });
+    services[key] = buildOrKeep(previous?.[key], alias, router, (routed) =>
+      definition.builder({
+        manifest,
+        // What the client talks to; the stored map keeps the fakts' own alias.
+        alias: routed,
+        origin: alias,
+        fakts,
+        getToken,
+      }),
+    );
   });
 
   return services;
 };
 
+/**
+ * The services of a login, as clients. `previous`: this login's connection so
+ * far, whose services are kept where nothing about their address changed.
+ * A new client means an empty cache and, for rekuest, a closed session that
+ * drops the calls in flight, so a check that finds all well must not make one.
+ */
 export const instantiateConnection = <
   T extends ServiceBuilderMap,
   S extends ServiceBuilder,
@@ -63,6 +91,7 @@ export const instantiateConnection = <
   selfServiceBuilder: S,
   getToken: GetToken,
   router?: AliasRouter,
+  previous?: { serviceMap: object; selfService: unknown },
 ): ConnectedContext<T, S> => {
   const token = normalizeToken(storedSession.token);
   const serviceMap = buildServiceMap({
@@ -72,16 +101,19 @@ export const instantiateConnection = <
     fakts: storedSession.fakts,
     getToken,
     router,
+    previous: previous?.serviceMap as Partial<ServiceMap> | undefined,
   }) as ConnectedContext<T, S>["serviceMap"];
 
   const selfAlias = storedSession.fakts.self.alias;
-  const selfService = selfServiceBuilder({
-    manifest,
-    alias: router ? router.resolve(selfAlias) : selfAlias,
-    origin: selfAlias,
-    fakts: storedSession.fakts,
-    getToken,
-  });
+  const selfService = buildOrKeep(previous?.selfService as Service | undefined, selfAlias, router, (routed) =>
+    selfServiceBuilder({
+      manifest,
+      alias: routed,
+      origin: selfAlias,
+      fakts: storedSession.fakts,
+      getToken,
+    }),
+  );
 
   return {
     endpoint: storedSession.endpoint,

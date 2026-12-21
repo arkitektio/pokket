@@ -53,10 +53,12 @@ function Registration({ profileId }: { profileId: string }) {
   }, [enabled, registered, sync]);
 
   // The system may hand out a new token at any time; then it is due everywhere.
+  // The token told is passed on: asking the system for it announces it again,
+  // which would call this listener again, without end.
   React.useEffect(() => {
     if (!enabled) return;
-    const subscription = Notifications.addPushTokenListener(() => {
-      void getPushToken({ prompt: false }).then(
+    const subscription = Notifications.addPushTokenListener((device) => {
+      void getPushToken({ prompt: false, device }).then(
         (token) => (token === "denied" ? setPushStatus({ kind: "denied" }) : sync(token)),
         () => undefined,
       );

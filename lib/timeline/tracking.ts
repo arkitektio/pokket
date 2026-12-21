@@ -1,6 +1,6 @@
 import * as Location from "expo-location";
 import { Platform } from "react-native";
-import { insertFixes, pruneFixes, resegment, updateSegments } from "./db";
+import { finishRestore, insertFixes, pruneFixes, resegment, unfinishedRestore, updateSegments } from "./db";
 import {
   AccuracyLevel,
   ActivityKind,
@@ -163,6 +163,8 @@ export const catchUp = (): Promise<void> => {
   catchingUp ??= (async () => {
     try {
       const settings = await loadTimelineSettings();
+      // Switched off before its restore was done: what came is kept, and recording goes on after it.
+      if (settings.backupProfileId === null && (await unfinishedRestore()) !== undefined) await finishRestore();
       await updateSegments(segmentOptionsOf(settings));
       // Nothing is deleted before the backup has it.
       await pruneFixes(settings.retentionDays, { keepUnsynced: settings.backupProfileId !== null });
