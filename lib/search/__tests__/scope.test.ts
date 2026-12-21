@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@jest/globals";
-import { isDetailPath, searchScope } from "../scope";
+import { isDetailPath, searchScope, searchTypeFor } from "../scope";
 
 describe("what search looks through", () => {
   it("is everything from Home's first page", () => {
@@ -40,5 +40,22 @@ describe("isDetailPath", () => {
     expect(isDetailPath("/mail")).toBe(false);
     expect(isDetailPath("/mikro/arraydatasets")).toBe(false);
     expect(isDetailPath("/settings")).toBe(false);
+  });
+});
+
+describe("searchTypeFor", () => {
+  it("searches datasets on the dataset list and on one dataset", () => {
+    expect(searchTypeFor("/mikro/arraydatasets")?.key).toBe("arraydatasets");
+    expect(searchTypeFor("/mikro/arraydatasets/42")?.key).toBe("arraydatasets");
+    expect(searchTypeFor("/mikro/arraydatasets/derived/42")?.key).toBe("arraydatasets");
+  });
+  it("searches a kind's things on that kind's pages", () => {
+    expect(searchTypeFor("/mikro/entitykinds/7")).toEqual({ key: "kindentities", label: "This kind", kindId: "7" });
+    expect(searchTypeFor("/mikro/entitykinds/schema/7")?.kindId).toBe("7");
+    expect(searchTypeFor("/mikro/entitykinds")?.key).toBe("entitykinds");
+  });
+  it("leaves other pages to their module", () => {
+    expect(searchTypeFor("/mikro")).toBeNull();
+    expect(searchTypeFor("/mail/thread/3")).toBeNull();
   });
 });

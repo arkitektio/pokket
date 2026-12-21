@@ -3,15 +3,41 @@ import { Guard } from '@/lib/app/App';
 import { useBankPaletteSearchQuery } from '@/lib/bank/api/graphql';
 import { formatDay, formatIban, formatMoney } from '@/lib/bank/format';
 import { useKuvertPaletteSearchQuery } from '@/lib/kuvert/api/graphql';
-import { useGetEntitiesQuery, useGetEntityKindsQuery, useMikroSearchQuery } from '@/lib/mikro/api/graphql';
+import {
+  useGetAnnotationsQuery,
+  useGetArrayDatasetsQuery,
+  useGetChartsQuery,
+  useGetEntitiesQuery,
+  useGetEntityKindsQuery,
+  useGetFilesQuery,
+  useGetFoldersQuery,
+  useGetLensesQuery,
+  useGetProtocolsQuery,
+  useGetScenesQuery,
+  useGetStoragesQuery,
+  useGetTableDatasetsQuery,
+  useMikroSearchQuery,
+} from '@/lib/mikro/api/graphql';
+import type { SearchType, SearchTypeKey } from '@/lib/search/scope';
 import { mikroRoute } from '@/lib/mikro/format';
 import { kindIcon } from '@/lib/mikro/knowledge';
 import { entityLine } from '@/components/mikro/knowledge/KnowledgeCards';
 import { useActionSearchQuery } from '@/lib/rekuest/api/graphql';
 import { actionRoute } from '@/lib/rekuest/assign/runOrAsk';
-import { describeArrayDataset, describeFile, describeFolder, describeLens } from '@/components/mikro/rows';
+import {
+  describeAnnotation,
+  describeArrayDataset,
+  describeChart,
+  describeEntity,
+  describeEntityKind,
+  describeFile,
+  describeFolder,
+  describeLens,
+  describeScene,
+  describeTableDataset,
+} from '@/components/mikro/rows';
 import { ActivityIndicator, View } from 'react-native';
-import { CreditCard, Mail, Play, Receipt, Store, Tag } from 'lucide-react-native';
+import { Archive, ClipboardList, CreditCard, Mail, Play, Receipt, Store, Tag } from 'lucide-react-native';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { SearchItem, SearchRow, SearchSectionHeader } from './SearchRow';
 
@@ -214,12 +240,107 @@ const HITS: { module: string; render: (props: Props) => React.ReactNode }[] = [
 /** Whether a module has a server search of its own. */
 export const searchesModule = (module: string) => HITS.some((hit) => hit.module === module);
 
+/** More rows when a page searches one kind of thing only. */
+const TYPE_LIMIT = 15;
+
+type Row = { href: string; icon: SearchItem['icon']; title: string; detail?: string };
+type TypeProps = Props & { kindId?: string };
+
+/** One kind of thing, as its list query finds it. */
+function TypeGroup({ title, identifier, rows, loading, onPick }: { title: string; identifier: string; rows: (Row & { id: string })[]; loading: boolean; onPick: Props['onPick'] }) {
+  const items = rows.map((row) => toItem({ identifier, id: row.id, label: row.title, description: row.detail, route: row.href }, row.icon, onPick));
+  return <Group title={title} items={items} loading={loading} />;
+}
+
+const listVars = (term: string, extra: object = {}) => ({
+  variables: { filters: { search: term, ...extra }, pagination: { limit: TYPE_LIMIT } },
+  fetchPolicy: 'cache-first' as const,
+});
+
+const TYPE_HITS: Record<SearchTypeKey, (props: TypeProps) => React.ReactNode> = {
+  arraydatasets: function Datasets({ term, onPick }) {
+    const { data, loading } = useGetArrayDatasetsQuery(listVars(term));
+    const rows = (data?.arrayDatasets ?? []).map((d) => ({ id: d.id, ...describeArrayDataset(d) }));
+    return <TypeGroup title="Datasets" identifier="@mikro/arraydataset" rows={rows} loading={loading} onPick={onPick} />;
+  },
+  lenses: function Lenses({ term, onPick }) {
+    const { data, loading } = useGetLensesQuery(listVars(term));
+    const rows = (data?.lenses ?? []).map((l) => ({ id: l.id, ...describeLens(l) }));
+    return <TypeGroup title="Lenses" identifier="@mikro/lens" rows={rows} loading={loading} onPick={onPick} />;
+  },
+  folders: function Folders({ term, onPick }) {
+    const { data, loading } = useGetFoldersQuery(listVars(term));
+    const rows = (data?.folders ?? []).map((f) => ({ id: f.id, ...describeFolder(f) }));
+    return <TypeGroup title="Folders" identifier="@mikro/folder" rows={rows} loading={loading} onPick={onPick} />;
+  },
+  files: function Files({ term, onPick }) {
+    const { data, loading } = useGetFilesQuery(listVars(term));
+    const rows = (data?.files ?? []).map((f) => ({ id: f.id, ...describeFile(f) }));
+    return <TypeGroup title="Files" identifier="@mikro/file" rows={rows} loading={loading} onPick={onPick} />;
+  },
+  scenes: function Scenes({ term, onPick }) {
+    const { data, loading } = useGetScenesQuery(listVars(term));
+    const rows = (data?.scenes ?? []).map((s) => ({ id: s.id, ...describeScene(s) }));
+    return <TypeGroup title="Scenes" identifier="@mikro/scene" rows={rows} loading={loading} onPick={onPick} />;
+  },
+  tabledatasets: function Tables({ term, onPick }) {
+    const { data, loading } = useGetTableDatasetsQuery(listVars(term));
+    const rows = (data?.tableDatasets ?? []).map((t) => ({ id: t.id, ...describeTableDataset(t) }));
+    return <TypeGroup title="Tables" identifier="@mikro/tabledataset" rows={rows} loading={loading} onPick={onPick} />;
+  },
+  charts: function Charts({ term, onPick }) {
+    const { data, loading } = useGetChartsQuery(listVars(term));
+    const rows = (data?.charts ?? []).map((c) => ({ id: c.id, ...describeChart(c) }));
+    return <TypeGroup title="Charts" identifier="@mikro/chart" rows={rows} loading={loading} onPick={onPick} />;
+  },
+  annotations: function Annotations({ term, onPick }) {
+    const { data, loading } = useGetAnnotationsQuery(listVars(term));
+    const rows = (data?.annotations ?? []).map((a) => ({ id: a.id, ...describeAnnotation(a) }));
+    return <TypeGroup title="Annotations" identifier="@mikro/annotation" rows={rows} loading={loading} onPick={onPick} />;
+  },
+  entities: function Things({ term, onPick }) {
+    const { data, loading } = useGetEntitiesQuery(listVars(term));
+    const rows = (data?.entities ?? []).map((e) => ({ id: e.id, ...describeEntity(e), icon: kindIcon(e.kind ?? {}) }));
+    return <TypeGroup title="Things" identifier="@mikro/entity" rows={rows} loading={loading} onPick={onPick} />;
+  },
+  kindentities: function KindThings({ term, onPick, kindId }) {
+    const { data, loading } = useGetEntitiesQuery(listVars(term, { kind: kindId }));
+    const rows = (data?.entities ?? []).map((e) => ({ id: e.id, ...describeEntity(e), icon: kindIcon(e.kind ?? {}) }));
+    return <TypeGroup title="Of this kind" identifier="@mikro/entity" rows={rows} loading={loading} onPick={onPick} />;
+  },
+  entitykinds: function Kinds({ term, onPick }) {
+    const { data, loading } = useGetEntityKindsQuery(listVars(term));
+    const rows = (data?.entityKinds ?? []).map((k) => ({ id: k.id, ...describeEntityKind(k), icon: kindIcon(k) }));
+    return <TypeGroup title="Kinds" identifier="@mikro/entitykind" rows={rows} loading={loading} onPick={onPick} />;
+  },
+  protocols: function Protocols({ term, onPick }) {
+    const { data, loading } = useGetProtocolsQuery(listVars(term));
+    const rows = (data?.protocols ?? []).map((p) => ({ id: p.id, href: mikroRoute.protocol(p.id), icon: ClipboardList, title: p.name, detail: p.description ?? undefined }));
+    return <TypeGroup title="Protocols" identifier="@mikro/protocol" rows={rows} loading={loading} onPick={onPick} />;
+  },
+  storages: function Storages({ term, onPick }) {
+    const { data, loading } = useGetStoragesQuery(listVars(term));
+    const rows = (data?.storages ?? []).map((s) => ({
+      id: s.id,
+      href: mikroRoute.storage(s.id),
+      icon: Archive,
+      title: s.name,
+      detail: s.path.map((p) => p.name).join(' / ') || s.type?.name,
+    }));
+    return <TypeGroup title="Storages" identifier="@mikro/storage" rows={rows} loading={loading} onPick={onPick} />;
+  },
+};
+
 /**
  * The server-side searches — orkestrator's `ApplicableEntitySearch`: each
  * inside its service's guard, so no query runs without its client, and the
  * lot after every synchronous group, so late answers never move the rows
  * under the thumb.
  */
-export function EntitySearch({ only, ...props }: Props & { only?: string }) {
+export function EntitySearch({ only, type, ...props }: Props & { only?: string; type?: SearchType | null }) {
+  if (type) {
+    const Hits = TYPE_HITS[type.key];
+    return <View><Guard.Mikro><Hits {...props} kindId={type.kindId} /></Guard.Mikro></View>;
+  }
   return <View>{HITS.filter((hit) => !only || hit.module === only).map((hit) => hit.render(props))}</View>;
 }

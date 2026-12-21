@@ -9,7 +9,7 @@ import { iconFor, NamedIcon } from '@/lib/modules/registry';
 import { useAvailableModules } from '@/lib/modules/useAvailableModules';
 import { DOCK_HEIGHT, goToModule, useDockStore } from '@/lib/dock';
 import { type PageAction, usePageContextOf } from '@/lib/pageContext';
-import { isDetailPath, searchScope } from '@/lib/search/scope';
+import { isDetailPath, searchScope, searchTypeFor } from '@/lib/search/scope';
 import { useMoreItems } from '@/components/navigation/MoreButton';
 import { type CallStructure, objectForRoute, structureKindName } from '@/lib/lovekit/call/structures';
 import { useActionsForQuery } from '@/lib/rekuest/api/graphql';
@@ -92,10 +92,16 @@ export default function SearchScreen() {
   // A page about one thing starts with what can be done there, whether or not it lists actions itself.
   const detail = isDetailPath(onShowPath);
   const opened = React.useMemo(() => searchScope(onShowPath, shownKey, !!page || detail), [onShowPath, shownKey, page, detail]);
-  // The chip in the field takes the scope away: everything again.
-  const [wide, setWide] = React.useState(false);
+  // The more specific the page, the more specific its search: the dataset pages look for datasets only.
+  const openedType = React.useMemo(() => searchTypeFor(onShowPath), [onShowPath]);
+  // The chip in the field widens a step at a time: the kind of thing, its module, everything.
+  const [widened, setWidened] = React.useState<0 | 1 | 2>(0);
+  const wide = widened === 2;
   const scope = React.useMemo(() => (wide ? ({ kind: 'everything' } as const) : opened), [wide, opened]);
   const scoped = scope.kind === 'everything' ? null : scope.module;
+  const searchType = widened === 0 ? openedType : null;
+  const typeLabel = searchType ? (searchType.kindId && onShowTitle ? onShowTitle : searchType.label) : null;
+  const setWide = (all: boolean) => setWidened(all || !scoped ? 2 : 1);
 
   const [query, setQuery] = React.useState('');
   const filter = useDebounced(query, LOCAL_DEBOUNCE_MS);
@@ -542,7 +548,9 @@ export default function SearchScreen() {
       }
       ListFooterComponent={
         <>
-          {searching && (!scoped || searchesModule(scoped.key)) ? <EntitySearch term={term} onPick={openEntity} only={scoped?.key} /> : null}
+          {searching && (searchType || !scoped || searchesModule(scoped.key)) ? (
+            <EntitySearch term={term} onPick={openEntity} only={scoped?.key} type={searchType} />
+          ) : null}
           {wideRow}
         </>
       }
@@ -567,15 +575,21 @@ export default function SearchScreen() {
         <View style={{ height: DOCK_HEIGHT }} className="flex-row items-center gap-1.5 border-t border-border/60 p-1.5">
           <View className="h-12 flex-1 flex-row items-center gap-2 rounded-2xl bg-background/60 px-3">
             <Search size={19} color={colors.mutedForeground} />
-            {scoped ? (
+            {typeLabel || scoped ? (
               <Pressable
-                onPress={() => setWide(true)}
+                onPress={() => setWide(!typeLabel)}
                 hitSlop={6}
                 accessibilityRole="button"
-                accessibilityLabel={`Searching in ${scoped.label}. Search everything instead`}
-                className="flex-row items-center gap-1 rounded-full border border-primary/35 bg-primary/15 py-1 pl-2.5 pr-2"
+                accessibilityLabel={
+                  typeLabel
+                    ? `Searching ${typeLabel}. Search ${scoped?.label ?? 'everything'} instead`
+                    : `Searching in ${scoped?.label}. Search everything instead`
+                }
+                className="max-w-[45%] flex-row items-center gap-1 rounded-full border border-primary/35 bg-primary/15 py-1 pl-2.5 pr-2"
               >
-                <Text className="text-xs font-semibold text-foreground">{scoped.label}</Text>
+                <Text numberOfLines={1} className="shrink text-xs font-semibold text-foreground">
+                  {typeLabel ?? scoped?.label}
+                </Text>
                 <X size={12} color={colors.mutedForeground} />
               </Pressable>
             ) : null}
@@ -583,7 +597,7 @@ export default function SearchScreen() {
               autoFocus={!placesFirst}
               value={query}
               onChangeText={setQuery}
-              placeholder={scoped ? 'Search here…' : 'Search or go to…'}
+              placeholder={typeLabel ? `Search ${searchType?.kindId ? typeLabel : typeLabel.toLowerCase()}…` : scoped ? 'Search here…' : 'Search or go to…'}
               placeholderTextColor={colors.mutedForeground}
               returnKeyType="go"
               autoCorrect={false}

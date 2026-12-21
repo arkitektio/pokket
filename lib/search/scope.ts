@@ -37,3 +37,51 @@ export const isDetailPath = (path: string) => {
   const last = clean.split("/").filter(Boolean).pop() ?? "";
   return clean.split("/").filter(Boolean).length >= 2 && /\d/.test(last);
 };
+
+/**
+ * The one kind of thing a page is about, so its search looks for that only:
+ * datasets on the dataset pages, a kind's things on that kind's page. The
+ * longest matching route wins; anything else searches its module.
+ */
+export type SearchType = { key: SearchTypeKey; label: string; kindId?: string };
+
+export type SearchTypeKey =
+  | "arraydatasets"
+  | "lenses"
+  | "folders"
+  | "files"
+  | "scenes"
+  | "tabledatasets"
+  | "charts"
+  | "annotations"
+  | "entities"
+  | "entitykinds"
+  | "kindentities"
+  | "protocols"
+  | "storages";
+
+const TYPES: { prefix: string; key: SearchTypeKey; label: string }[] = [
+  { prefix: "/mikro/arraydatasets", key: "arraydatasets", label: "Datasets" },
+  { prefix: "/mikro/lenses", key: "lenses", label: "Lenses" },
+  { prefix: "/mikro/folders", key: "folders", label: "Folders" },
+  { prefix: "/mikro/files", key: "files", label: "Files" },
+  { prefix: "/mikro/scenes", key: "scenes", label: "Scenes" },
+  { prefix: "/mikro/tabledatasets", key: "tabledatasets", label: "Tables" },
+  { prefix: "/mikro/charts", key: "charts", label: "Charts" },
+  { prefix: "/mikro/annotations", key: "annotations", label: "Annotations" },
+  { prefix: "/mikro/entities", key: "entities", label: "Things" },
+  { prefix: "/mikro/entitykinds", key: "entitykinds", label: "Kinds" },
+  { prefix: "/mikro/protocols", key: "protocols", label: "Protocols" },
+  { prefix: "/mikro/storages", key: "storages", label: "Storages" },
+];
+
+export const searchTypeFor = (path: string): SearchType | null => {
+  const clean = pathOf(path);
+  // One kind's page (its table or its schema) searches the things of that kind.
+  const kind = clean.match(/^\/mikro\/entitykinds\/(?:schema\/)?([^/]*\d[^/]*)$/);
+  if (kind) return { key: "kindentities", label: "This kind", kindId: kind[1] };
+  const found = TYPES.filter(({ prefix }) => clean === prefix || clean.startsWith(`${prefix}/`)).sort(
+    (a, b) => b.prefix.length - a.prefix.length,
+  )[0];
+  return found ? { key: found.key, label: found.label } : null;
+};
