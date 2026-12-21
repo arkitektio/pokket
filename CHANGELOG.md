@@ -1,3 +1,10 @@
+# [3.32.0](https://github.com/arkitektio/pokket/compare/v3.31.0...v3.32.0) (2026-12-21)
+
+
+### Features
+
+* **settings:** the update check first, the rest by what it is about ([14815da](https://github.com/arkitektio/pokket/commit/14815da8d400831bd9426ab9cd9b7a54bd8425e1))
+
 # [3.31.0](https://github.com/arkitektio/pokket/compare/v3.30.0...v3.31.0) (2026-12-21)
 
 
