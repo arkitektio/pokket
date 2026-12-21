@@ -6400,6 +6400,16 @@ export type EventVersion = {
   user?: Maybe<User>;
 };
 
+/** What to sign: the lineage of some roots */
+export type ExportLineageInput = {
+  /** How many hops of what was made from them to include */
+  down?: Scalars['Int']['input'];
+  /** The nodes to export, with everything they were made from */
+  roots: Array<LineageRootInput>;
+  /** Ancestors more than this many hops above a root go out as stubs: named by digest, not disclosed. Null discloses all */
+  up?: InputMaybe<Scalars['Int']['input']>;
+};
+
 /** The container this file was written from, as a discriminated union: `kind` selects which sort of container is being named, and only that member's id field is read -- any other is rejected. The member inputs annotated `@unionElementOf(union: "ExportOfInput")` say which field each kind reads. Direction is always this file -> the data it was written from */
 export type ExportOfInput = {
   /** (ANNOTATION_COLLECTION) The annotation collection this file was written from */
@@ -8234,6 +8244,47 @@ export type ImageLayerPlacementValidityArgs = {
   within?: InputMaybe<Array<RegionInput>>;
 };
 
+/** A bundle checked against the organization's trusted hubs. Nothing is imported */
+export type ImportPlan = {
+  __typename?: 'ImportPlan';
+  /** When it says it was signed */
+  createdAt: Scalars['String']['output'];
+  /** The manifest's digest */
+  digest: Scalars['String']['output'];
+  /** Every node it lists, parents first */
+  entries: Array<ImportPlanEntry>;
+  /** The trusted hub whose key signed it */
+  hub: TrustedHub;
+  /** The organization it was exported for */
+  organization?: Maybe<Scalars['String']['output']>;
+  /** The service instance that signed it */
+  service: Scalars['String']['output'];
+  /** The signing key, by thumbprint */
+  signer: Scalars['String']['output'];
+};
+
+/** One node of a bundle, against what is held here */
+export type ImportPlanEntry = {
+  __typename?: 'ImportPlanEntry';
+  /** Its digest */
+  digest: Scalars['String']['output'];
+  /** (HELD) The local node keys holding its bytes: where what was made from it would attach */
+  held: Array<Scalars['ID']['output']>;
+  /** What it is, unless a stub or a kind unknown here */
+  kind?: Maybe<LineageNodeKind>;
+  /** The name its exporter gave it */
+  name?: Maybe<Scalars['String']['output']>;
+  /** HELD: a local node has exactly its bytes. NEW: none does. STUB: the bundle names it without disclosing it */
+  state: ImportState;
+};
+
+/** What an import would do with one node of a bundle */
+export enum ImportState {
+  Held = 'HELD',
+  New = 'NEW',
+  Stub = 'STUB'
+}
+
 /** The subjects one group of a project sorted in */
 export type InGroupInput = {
   group: Scalars['String']['input'];
@@ -9851,6 +9902,30 @@ export enum LineageEdgeKind {
   ShapeDerivation = 'SHAPE_DERIVATION'
 }
 
+/** One signed export of lineage. Each names the export before it, so the organization's exports form a chain */
+export type LineageExport = {
+  __typename?: 'LineageExport';
+  /** When it was signed */
+  createdAt: Scalars['DateTime']['output'];
+  /** The signed manifest's digest */
+  digest: Scalars['String']['output'];
+  /** The DSSE envelope: the manifest as signed, and the signature */
+  envelope: Scalars['JSON']['output'];
+  id: Scalars['ID']['output'];
+  /** The instance key that signed it, by RFC 7638 thumbprint */
+  keyid: Scalars['String']['output'];
+  /** This instance's public key as a JWKS. A check against these proves the bundle is intact, not who made it: for that, compare `keyid` with the hub's published keys */
+  keys: Scalars['JSON']['output'];
+  /** How many nodes it lists, stubs included */
+  nodeCount: Scalars['Int']['output'];
+  /** The digest of the export before it */
+  previous?: Maybe<Scalars['String']['output']>;
+  /** The node keys it was asked for */
+  roots: Array<Scalars['ID']['output']>;
+  /** Its place in the organization's exports, from 1 */
+  sequence: Scalars['Int']['output'];
+};
+
 /** The provenance component around one piece of data: every container it was computed from or that was computed from it, transitively, and the derivation edges between them. The lineage counterpart of `coordinateGraph`, and the difference is which edges are *walked*: that one crosses every edge touching a space, so a registration pulls in everything else registered into the same world -- the neighbourhood, not the provenance. This crosses derivation edges only, in both directions, because asking a source what came out of it and asking a product what went into it are the same graph read from two ends */
 export type LineageGraph = {
   __typename?: 'LineageGraph';
@@ -9886,6 +9961,38 @@ export type LineageLens = {
   slices: Array<LineageSlice>;
   /** Whether it selects all of its container */
   whole: Scalars['Boolean']['output'];
+};
+
+/** Every node an export of some roots would list, parents first. Nothing is signed or stored */
+export type LineageManifest = {
+  __typename?: 'LineageManifest';
+  /** Whether every node has a digest and no problem */
+  exportable: Scalars['Boolean']['output'];
+  /** The roots, everything above them and what was asked for below */
+  nodes: Array<LineageManifestNode>;
+  /** The node keys asked for */
+  roots: Array<Scalars['ID']['output']>;
+};
+
+/** One node of a lineage manifest: what would be vouched for, and its digest */
+export type LineageManifestNode = {
+  __typename?: 'LineageManifestNode';
+  /** Hops from the nearest root: negative above it */
+  depth: Scalars['Int']['output'];
+  /** Its digest, over its statement. Null while a digest it rests on is owed, or its kind has no statement yet */
+  digest?: Maybe<Scalars['String']['output']>;
+  /** Its node key, `<kind>:<id>` */
+  key: Scalars['ID']['output'];
+  /** What it is */
+  kind: LineageNodeKind;
+  /** Its name: signed with an export, never part of the digest */
+  name: Scalars['String']['output'];
+  /** The node keys it was made from */
+  parents: Array<Scalars['ID']['output']>;
+  /** Why it cannot be exported as it stands. Empty when it can */
+  problems: Array<Scalars['String']['output']>;
+  /** What is hashed: its kind, fields, byte digests, parents by digest and task */
+  statement?: Maybe<Scalars['JSON']['output']>;
 };
 
 /** One container or file in a lineage */
@@ -11313,6 +11420,8 @@ export type Mutation = {
   ensureInstrument: Instrument;
   /** Forget who an entity is; it and its data stay, pseudonymous */
   eraseIdentity: Entity;
+  /** Sign the lineage of some roots with this instance's key and log it: a manifest of every node by digest, in a DSSE envelope. Refused while any node's bytes are not hashed or a digest is not final. A signed claim that this instance recorded this, not a backup */
+  exportLineage: LineageExport;
   /** Finalize a big file upload after the client has written the object */
   finishBigfileUpload: BigFileStore;
   /** Finalize a fabriks upload. This reads the store's `fabriks.json` and refuses a prefix that has none -- which is what an interrupted upload looks like, since the manifest is written last */
@@ -11503,6 +11612,8 @@ export type Mutation = {
   shareWorkflow: WorkflowShare;
   /** Two stored entities trade places in one transaction */
   swapPlacements: Array<Placement>;
+  /** Believe a hub: pin the keys its instances sign lineage with, replacing those pinned before. Get them from the hub itself; a bundle's own keys prove nothing */
+  trustHub: TrustedHub;
   /** Unarchive a project: writable and listed again; the archive keeps who did it */
   unarchiveProject: Project;
   /** Make a space no longer a setup's frame */
@@ -11515,6 +11626,8 @@ export type Mutation = {
   unlinkFile: Scalars['ID']['output'];
   /** Take a part out of the one it was merged into: it stands for itself again */
   unmergePart: Part;
+  /** Stop believing a hub */
+  untrustHub: Scalars['ID']['output'];
   /** Re-author a camera tour: rename it, or replace its stops */
   updateAnimation: Animation;
   /** Edit an annotation: name, kind, vectors, pins or styling. New vectors re-derive the bounding box against the current transform chain */
@@ -12341,6 +12454,11 @@ export type MutationEraseIdentityArgs = {
 };
 
 
+export type MutationExportLineageArgs = {
+  input: ExportLineageInput;
+};
+
+
 export type MutationFinishBigfileUploadArgs = {
   input: FinishBigFileUploadInput;
 };
@@ -12801,6 +12919,11 @@ export type MutationSwapPlacementsArgs = {
 };
 
 
+export type MutationTrustHubArgs = {
+  input: TrustHubInput;
+};
+
+
 export type MutationUnarchiveProjectArgs = {
   input: UnarchiveProjectInput;
 };
@@ -12828,6 +12951,11 @@ export type MutationUnlinkFileArgs = {
 
 export type MutationUnmergePartArgs = {
   input: UnmergePartInput;
+};
+
+
+export type MutationUntrustHubArgs = {
+  id: Scalars['ID']['input'];
 };
 
 
@@ -15506,8 +15634,12 @@ export type Query = {
   lensesStats: LensStats;
   /** The directed lineage around one container or file: `up` hops of what it was made from and `down` hops of what was made from it, with the tasks that made each step and the files it was ingested from or exported to. One recursive walk per direction, so the cost follows the lineage and not the organization. A node whose hops were cut off -- by depth, by `fanout` per node or by `limit` overall -- says so in `hasMoreUp`/`hasMoreDown`; walk again rooted there to continue. Unlike `lineageGraph` it never turns sideways: a node's siblings appear once its parent is walked from. `judgedShapes` adds what a person drew on the data: one JUDGED_ON edge per collection holding shapes judged on one of its lenses */
   lineage: Lineage;
+  /** The organization's signed lineage exports, newest first */
+  lineageExports: Array<LineageExport>;
   /** Walk the *derivation* edges out from one container and return its provenance component: everything this data was computed from, everything computed from it, transitively in both directions, and the edges between them. Distinct from `coordinateGraph`, which walks every edge touching a space -- a registration there drags in every other dataset registered into the same world, which is a neighbourhood rather than a lineage. Nodes are containers, not spaces: a dataset's grid, its levels and its lenses are one node in a provenance story. Kind-blind, so an UNMAPPABLE edge is included and is the point -- that is how a measurement table hangs off the mask it was measured from; filter on `kind` for the chain that actually places things. Root it at any container's coordinate system */
   lineageGraph: LineageGraph;
+  /** What an export of some roots would vouch for: every node below them for `down` hops and everything above them, each with its statement and digest, and why any of it cannot be exported yet (bytes not hashed, a digest not final). Nothing is signed or stored */
+  lineageManifest: LineageManifest;
   /** What a step of a lineage path (`derivedLineage`, `RootFilter.derived`) can ask anywhere in the organization: the apps any of its data was made with and the actions its tasks ran, most first. Where a root is at hand, its own lineage says it more narrowly */
   lineageStepOptions: LineageStepOptions;
   /** Search a public database (PubChem, UniProt, FPbase, Antibody Registry) for entries to name a kind by, with the facts they bring: structure, peaks, host and target. Nothing is stored */
@@ -15556,6 +15688,8 @@ export type Query = {
   placement: Placement;
   /** List placements: where entities are (`current`) and were */
   placements: Array<Placement>;
+  /** Check a signed lineage envelope against the organization's trusted hubs and say, node by node, what is held here already (by the digest of its bytes, never by name), what is new and what is only named. Refused unless a pinned key of the hub it speaks for signed it. Nothing is imported */
+  planImport: ImportPlan;
   /** Get a plan by ID */
   plannedEvent: PlannedEvent;
   /** The lab calendar: plans, soonest first unless ordered otherwise */
@@ -15678,6 +15812,8 @@ export type Query = {
   transformations: Array<Transformation>;
   /** What the organization trashed (things and kinds, with what went along), newest first */
   trashes: Array<Trash>;
+  /** The hubs whose signed lineage this organization believes */
+  trustedHubs: Array<TrustedHub>;
   /** Every space a lens could be shown in -- its own first, then the spaces it is registered into, nearest first -- with what it would be shown as in each (a chart, a grid, a scene) or why nothing can be, and which one `autoVisualize` takes when given the lens alone. Makes nothing */
   visualizationOptions: Array<VisualizationOption>;
 };
@@ -16227,6 +16363,12 @@ export type QueryLineageGraphArgs = {
 };
 
 
+export type QueryLineageManifestArgs = {
+  down?: Scalars['Int']['input'];
+  roots: Array<LineageRootInput>;
+};
+
+
 export type QueryLookupKindsArgs = {
   database: KindSource;
   limit?: Scalars['Int']['input'];
@@ -16367,6 +16509,11 @@ export type QueryPlacementsArgs = {
   filters?: InputMaybe<PlacementFilter>;
   ordering?: Array<PlacementOrder>;
   pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryPlanImportArgs = {
+  envelope: Scalars['JSON']['input'];
 };
 
 
@@ -20592,6 +20739,30 @@ export type Trash = {
   user?: Maybe<User>;
 };
 
+/** A hub to believe: its id and its keys, as its coord publishes them */
+export type TrustHubInput = {
+  /** The hub's id, as its exports name it */
+  hub: Scalars['String']['input'];
+  /** Its keys as a JWKS (`{keys: [...]}`), fetched from the hub itself, not from a bundle */
+  keys: Scalars['JSON']['input'];
+  /** What to call it */
+  name: Scalars['String']['input'];
+};
+
+/** A hub whose instances this organization believes, with the keys an admin pinned for it */
+export type TrustedHub = {
+  __typename?: 'TrustedHub';
+  /** When it was pinned */
+  createdAt: Scalars['DateTime']['output'];
+  /** The hub's id, as its exports name it */
+  hub: Scalars['String']['output'];
+  id: Scalars['ID']['output'];
+  /** Its keys, as a JWKS */
+  keys: Scalars['JSON']['output'];
+  /** What the organization calls it */
+  name: Scalars['String']['output'];
+};
+
 /** Unarchive a project: writable and listed again */
 export type UnarchiveProjectInput = {
   id: Scalars['ID']['input'];
@@ -21660,7 +21831,7 @@ export type ZarrUploadGrant = {
   uploadFileName: Scalars['String']['output'];
 };
 
-export type _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationLayer | AnnotationLens | AnnotationSource | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SetupBlock | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore;
+export type _Entity = AcquisitionMetadata | AcquisitionWindow | AffineTransformation | Animation | AnimationWaypoint | Annotation | AnnotationChartLayer | AnnotationCollection | AnnotationLayer | AnnotationLens | AnnotationSource | ArrayDataset | ArrayLens | Atlas | AtlasVolume | Axis | BigFileStore | ByDimensionTransformation | CellsGridLayer | ChannelLabel | Chart | ClassMention | Client | Column | ColumnSummary | CoordinateAnchor | CoordinateSystem | CtState | DataArray | DefaultDisplay | DerivationConflict | DistributionChartLayer | Entity | EntityKind | Event | FabriksStore | File | FileLink | Fixture | FixtureLayer | FixtureLens | Folder | Grid | HeatmapGridLayer | IdentityTransformation | ImageLayer | InstanceMention | Instrument | IntensityLayer | KindContainsProposal | KonnektionStore | KulisseStore | LabelLayer | LineageExport | MapAxisTransformation | MediaStore | Membership | MeshCollection | MeshLayer | MeshLens | MrState | NetworkCollection | NetworkLayer | NetworkLens | OmeMetadata | OptikitState | Organization | ParquetStore | Part | Participant | PhasorCalibration | PhasorHistogram | PhasorLayer | Placement | PlannedEvent | PlannedParticipant | PointLayer | PointsChartLayer | PositionLabel | Project | Protocol | ReadoutExport | Relation | RelationType | RgbLayer | RigState | RotationTransformation | ScalarDataset | ScaleTransformation | Scene | SceneSnapshot | ScheduleTemplate | Segmentation | SequenceTransformation | SeriesChartLayer | Setup | SetupBlock | SparseArray | SparseAxisReference | SparseDataset | SparseLens | SparseStore | SpecimenFrame | StockCheck | Storage | StorageType | TableDataset | TableLens | Task | TraceChartLayer | TrackLayer | TranslationTransformation | TrustedHub | UnmappableTransformation | User | ValueHistogram | VectorLayer | ZarrStore;
 
 export type _Service = {
   __typename?: '_Service';
@@ -21721,19 +21892,19 @@ export type ListEntityKindFragment = { __typename?: 'EntityKind', id: string, ke
 
 export type ListEntityFragment = { __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string } | null };
 
-export type EntityParameterFragment = { __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null };
+export type EntityParameterFragment = { __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null }> | null };
 
 export type ListEntityEventFragment = { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, measured: Array<{ __typename?: 'InstanceMention', id: string, entity: { __typename?: 'Entity', id: string }, anchor?: { __typename?: 'CoordinateAnchor', id: string, dataset?: { __typename?: 'ArrayDataset', id: string } | null, table?: { __typename?: 'TableDataset', id: string } | null } | null, annotation?: { __typename?: 'Annotation', id: string } | null }> };
 
-export type DetailEntityFragment = { __typename?: 'Entity', attributes: any, expiresOn?: any | null, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, behaviours: Array<{ __typename?: 'KindBehaviour', id: string, type: BehaviourType, perEntity: boolean, attribute?: string | null, expiresOn?: any | null, excitation?: any | null, emission?: any | null, absorbance?: any | null, stainVector?: Array<number> | null, pseudonymTemplate?: string | null, target?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null, relation?: { __typename?: 'RelationType', id: string, label: string } | null, storageConditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, offer?: { __typename?: 'Offer', vendor: string, catalogNumber?: string | null, packSize?: string | null, url?: string | null } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, stock?: { __typename?: 'Stock', unit: string, amount?: number | null, since: string, sinceCheck: boolean, used: number, uses: number, uncountedUses: number, leftover?: number | null, probablyEmpty: boolean } | null, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, measured: Array<{ __typename?: 'InstanceMention', id: string, entity: { __typename?: 'Entity', id: string }, anchor?: { __typename?: 'CoordinateAnchor', id: string, dataset?: { __typename?: 'ArrayDataset', id: string } | null, table?: { __typename?: 'TableDataset', id: string } | null } | null, annotation?: { __typename?: 'Annotation', id: string } | null }> } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, measured: Array<{ __typename?: 'InstanceMention', id: string, entity: { __typename?: 'Entity', id: string }, anchor?: { __typename?: 'CoordinateAnchor', id: string, dataset?: { __typename?: 'ArrayDataset', id: string } | null, table?: { __typename?: 'TableDataset', id: string } | null } | null, annotation?: { __typename?: 'Annotation', id: string } | null }> }>, relations: Array<{ __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } } }>, measured: Array<{ __typename?: 'MeasuredNode', id: string, key: string, kind: LineageNodeKind, name: string }>, placement?: { __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } } | null };
+export type DetailEntityFragment = { __typename?: 'Entity', attributes: any, withheldAttributes: Array<string>, expiresOn?: any | null, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null }> | null }>, behaviours: Array<{ __typename?: 'KindBehaviour', id: string, type: BehaviourType, perEntity: boolean, attribute?: string | null, expiresOn?: any | null, excitation?: any | null, emission?: any | null, absorbance?: any | null, stainVector?: Array<number> | null, pseudonymTemplate?: string | null, target?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null, relation?: { __typename?: 'RelationType', id: string, label: string } | null, storageConditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, offer?: { __typename?: 'Offer', vendor: string, catalogNumber?: string | null, packSize?: string | null, url?: string | null } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, stock?: { __typename?: 'Stock', unit: string, amount?: number | null, since: string, sinceCheck: boolean, used: number, uses: number, uncountedUses: number, leftover?: number | null, probablyEmpty: boolean } | null, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, measured: Array<{ __typename?: 'InstanceMention', id: string, entity: { __typename?: 'Entity', id: string }, anchor?: { __typename?: 'CoordinateAnchor', id: string, dataset?: { __typename?: 'ArrayDataset', id: string } | null, table?: { __typename?: 'TableDataset', id: string } | null } | null, annotation?: { __typename?: 'Annotation', id: string } | null }> } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, measured: Array<{ __typename?: 'InstanceMention', id: string, entity: { __typename?: 'Entity', id: string }, anchor?: { __typename?: 'CoordinateAnchor', id: string, dataset?: { __typename?: 'ArrayDataset', id: string } | null, table?: { __typename?: 'TableDataset', id: string } | null } | null, annotation?: { __typename?: 'Annotation', id: string } | null }> }>, relations: Array<{ __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } } }>, measured: Array<{ __typename?: 'MeasuredNode', id: string, key: string, kind: LineageNodeKind, name: string }>, placement?: { __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } } | null };
 
 export type EntityRelationFragment = { __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } } };
 
-export type KindEntityRowFragment = { __typename?: 'Entity', id: string, name: string, createdAt: string, attributes: any };
+export type KindEntityRowFragment = { __typename?: 'Entity', id: string, name: string, createdAt: string, attributes: any, withheldAttributes: Array<string> };
 
 export type EntityHistoryEntryFragment = { __typename?: 'Participant', id: string, role: string, direction?: RoleDirection | null, entity: { __typename?: 'Entity', id: string, name: string }, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, measured: Array<{ __typename?: 'InstanceMention', id: string, entity: { __typename?: 'Entity', id: string }, anchor?: { __typename?: 'CoordinateAnchor', id: string, dataset?: { __typename?: 'ArrayDataset', id: string } | null, table?: { __typename?: 'TableDataset', id: string } | null } | null, annotation?: { __typename?: 'Annotation', id: string } | null }> } };
 
-export type DetailEntityKindFragment = { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, symbol?: { __typename?: 'KindSymbol', hash: string } | null }>, behaviours: Array<{ __typename?: 'KindBehaviour', id: string, type: BehaviourType, perEntity: boolean, attribute?: string | null, expiresOn?: any | null, excitation?: any | null, emission?: any | null, absorbance?: any | null, stainVector?: Array<number> | null, pseudonymTemplate?: string | null, target?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null, relation?: { __typename?: 'RelationType', id: string, label: string } | null, storageConditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, offer?: { __typename?: 'Offer', vendor: string, catalogNumber?: string | null, packSize?: string | null, url?: string | null } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null };
+export type DetailEntityKindFragment = { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null }> | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, symbol?: { __typename?: 'KindSymbol', hash: string } | null }>, behaviours: Array<{ __typename?: 'KindBehaviour', id: string, type: BehaviourType, perEntity: boolean, attribute?: string | null, expiresOn?: any | null, excitation?: any | null, emission?: any | null, absorbance?: any | null, stainVector?: Array<number> | null, pseudonymTemplate?: string | null, target?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null, relation?: { __typename?: 'RelationType', id: string, label: string } | null, storageConditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, offer?: { __typename?: 'Offer', vendor: string, catalogNumber?: string | null, packSize?: string | null, url?: string | null } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null };
 
 export type BehaviourKindRefFragment = { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null };
 
@@ -22030,6 +22201,13 @@ export type CreateEntityMutationVariables = Exact<{
 
 export type CreateEntityMutation = { __typename?: 'Mutation', createEntity: { __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string } | null } };
 
+export type UpdateEntityMutationVariables = Exact<{
+  input: UpdateEntityInput;
+}>;
+
+
+export type UpdateEntityMutation = { __typename?: 'Mutation', updateEntity: { __typename?: 'Entity', id: string, name: string, attributes: any, withheldAttributes: Array<string> } };
+
 export type RequestBigfileUploadMutationVariables = Exact<{
   input: RequestBigFileUploadInput;
 }>;
@@ -22304,7 +22482,7 @@ export type GetEntityQueryVariables = Exact<{
 }>;
 
 
-export type GetEntityQuery = { __typename?: 'Query', entity: { __typename?: 'Entity', attributes: any, expiresOn?: any | null, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, behaviours: Array<{ __typename?: 'KindBehaviour', id: string, type: BehaviourType, perEntity: boolean, attribute?: string | null, expiresOn?: any | null, excitation?: any | null, emission?: any | null, absorbance?: any | null, stainVector?: Array<number> | null, pseudonymTemplate?: string | null, target?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null, relation?: { __typename?: 'RelationType', id: string, label: string } | null, storageConditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, offer?: { __typename?: 'Offer', vendor: string, catalogNumber?: string | null, packSize?: string | null, url?: string | null } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, stock?: { __typename?: 'Stock', unit: string, amount?: number | null, since: string, sinceCheck: boolean, used: number, uses: number, uncountedUses: number, leftover?: number | null, probablyEmpty: boolean } | null, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, measured: Array<{ __typename?: 'InstanceMention', id: string, entity: { __typename?: 'Entity', id: string }, anchor?: { __typename?: 'CoordinateAnchor', id: string, dataset?: { __typename?: 'ArrayDataset', id: string } | null, table?: { __typename?: 'TableDataset', id: string } | null } | null, annotation?: { __typename?: 'Annotation', id: string } | null }> } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, measured: Array<{ __typename?: 'InstanceMention', id: string, entity: { __typename?: 'Entity', id: string }, anchor?: { __typename?: 'CoordinateAnchor', id: string, dataset?: { __typename?: 'ArrayDataset', id: string } | null, table?: { __typename?: 'TableDataset', id: string } | null } | null, annotation?: { __typename?: 'Annotation', id: string } | null }> }>, relations: Array<{ __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } } }>, measured: Array<{ __typename?: 'MeasuredNode', id: string, key: string, kind: LineageNodeKind, name: string }>, placement?: { __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } } | null } };
+export type GetEntityQuery = { __typename?: 'Query', entity: { __typename?: 'Entity', attributes: any, withheldAttributes: Array<string>, expiresOn?: any | null, id: string, name: string, reference?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null }> | null }>, behaviours: Array<{ __typename?: 'KindBehaviour', id: string, type: BehaviourType, perEntity: boolean, attribute?: string | null, expiresOn?: any | null, excitation?: any | null, emission?: any | null, absorbance?: any | null, stainVector?: Array<number> | null, pseudonymTemplate?: string | null, target?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null, relation?: { __typename?: 'RelationType', id: string, label: string } | null, storageConditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, offer?: { __typename?: 'Offer', vendor: string, catalogNumber?: string | null, packSize?: string | null, url?: string | null } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, stock?: { __typename?: 'Stock', unit: string, amount?: number | null, since: string, sinceCheck: boolean, used: number, uses: number, uncountedUses: number, leftover?: number | null, probablyEmpty: boolean } | null, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string, partOf?: { __typename?: 'Entity', id: string, name: string } | null } | null } | null, parts: Array<{ __typename?: 'Entity', id: string, name: string, reference?: string | null, createdAt: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null }, partOf?: { __typename?: 'Entity', id: string, name: string } | null }>, history: Array<{ __typename?: 'Participant', id: string, role: string, event: { __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, measured: Array<{ __typename?: 'InstanceMention', id: string, entity: { __typename?: 'Entity', id: string }, anchor?: { __typename?: 'CoordinateAnchor', id: string, dataset?: { __typename?: 'ArrayDataset', id: string } | null, table?: { __typename?: 'TableDataset', id: string } | null } | null, annotation?: { __typename?: 'Annotation', id: string } | null }> } }>, measurements: Array<{ __typename?: 'Event', id: string, name?: string | null, category: EventCategory, start?: string | null, end?: string | null, createdAt: string, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, measured: Array<{ __typename?: 'InstanceMention', id: string, entity: { __typename?: 'Entity', id: string }, anchor?: { __typename?: 'CoordinateAnchor', id: string, dataset?: { __typename?: 'ArrayDataset', id: string } | null, table?: { __typename?: 'TableDataset', id: string } | null } | null, annotation?: { __typename?: 'Annotation', id: string } | null }> }>, relations: Array<{ __typename?: 'Relation', id: string, sourceFeature?: string | null, targetFeature?: string | null, type: { __typename?: 'RelationType', id: string, label: string, inverseLabel?: string | null }, source: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, target: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } } }>, measured: Array<{ __typename?: 'MeasuredNode', id: string, key: string, kind: LineageNodeKind, name: string }>, placement?: { __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } } | null } };
 
 export type GetEntityHistoryQueryVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -22319,7 +22497,7 @@ export type GetEntityKindQueryVariables = Exact<{
 }>;
 
 
-export type GetEntityKindQuery = { __typename?: 'Query', entityKind: { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, symbol?: { __typename?: 'KindSymbol', hash: string } | null }>, behaviours: Array<{ __typename?: 'KindBehaviour', id: string, type: BehaviourType, perEntity: boolean, attribute?: string | null, expiresOn?: any | null, excitation?: any | null, emission?: any | null, absorbance?: any | null, stainVector?: Array<number> | null, pseudonymTemplate?: string | null, target?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null, relation?: { __typename?: 'RelationType', id: string, label: string } | null, storageConditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, offer?: { __typename?: 'Offer', vendor: string, catalogNumber?: string | null, packSize?: string | null, url?: string | null } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null } };
+export type GetEntityKindQuery = { __typename?: 'Query', entityKind: { __typename?: 'EntityKind', createdAt: string, id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, attributes: Array<{ __typename?: 'Parameter', key: string, label?: string | null, type: ParameterType, unit?: string | null, description?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null }> | null }>, features: Array<{ __typename?: 'KindFeature', key: string, label?: string | null }>, contains: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, description?: string | null, category: KindCategory, entityCount: number, pinned: boolean, symbol?: { __typename?: 'KindSymbol', hash: string } | null }>, behaviours: Array<{ __typename?: 'KindBehaviour', id: string, type: BehaviourType, perEntity: boolean, attribute?: string | null, expiresOn?: any | null, excitation?: any | null, emission?: any | null, absorbance?: any | null, stainVector?: Array<number> | null, pseudonymTemplate?: string | null, target?: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } | null, relation?: { __typename?: 'RelationType', id: string, label: string } | null, storageConditions?: { __typename?: 'StorageConditions', temperature?: number | null, note?: string | null } | null, offer?: { __typename?: 'Offer', vendor: string, catalogNumber?: string | null, packSize?: string | null, url?: string | null } | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null } };
 
 export type KindSymbolTreeQueryVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -22367,6 +22545,11 @@ export type MikroSearchQueryVariables = Exact<{
 
 
 export type MikroSearchQuery = { __typename?: 'Query', arrayDatasets: Array<{ __typename?: 'ArrayDataset', id: string, name: string, description?: string | null, axisNames: Array<string>, shape: Array<number>, multiscale: boolean, isLineageRoot: boolean, spec: Array<ArrayDatasetSpec>, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null, fullLens?: { __typename?: 'ArrayLens', id: string } | null }>, lenses: Array<{ __typename: 'AnnotationLens', id: string, name?: string | null, kind: LensKind, createdAt: string, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, defaultScene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null, windows: Array<{ __typename?: 'Window', axis: string, min?: number | null, max?: number | null }>, annotationCollection: { __typename?: 'AnnotationCollection', id: string, name: string } } | { __typename: 'ArrayLens', id: string, name?: string | null, kind: LensKind, createdAt: string, shape: Array<number>, axisNames: Array<string>, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, defaultScene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null, slices: Array<{ __typename?: 'Slice', axis: string, start?: number | null, stop?: number | null, step?: number | null }>, dataset: { __typename?: 'ArrayDataset', id: string, name: string, axisNames: Array<string>, shape: Array<number> } } | { __typename: 'FixtureLens', id: string, name?: string | null, kind: LensKind, createdAt: string, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, defaultScene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null } | { __typename: 'MeshLens', id: string, name?: string | null, kind: LensKind, createdAt: string, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, defaultScene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null, windows: Array<{ __typename?: 'Window', axis: string, min?: number | null, max?: number | null }>, meshCollection: { __typename?: 'MeshCollection', id: string, name?: string | null } } | { __typename: 'NetworkLens', id: string, name?: string | null, kind: LensKind, createdAt: string, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, defaultScene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null, windows: Array<{ __typename?: 'Window', axis: string, min?: number | null, max?: number | null }>, networkCollection: { __typename?: 'NetworkCollection', id: string, name?: string | null } } | { __typename: 'SparseLens', id: string, name?: string | null, kind: LensKind, createdAt: string, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, defaultScene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null, windows: Array<{ __typename?: 'Window', axis: string, min?: number | null, max?: number | null }>, sparseDataset: { __typename?: 'SparseDataset', id: string, name: string } } | { __typename: 'TableLens', id: string, name?: string | null, kind: LensKind, createdAt: string, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, defaultScene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null, windows: Array<{ __typename?: 'Window', axis: string, min?: number | null, max?: number | null }>, tableDataset: { __typename?: 'TableDataset', id: string, name: string } }>, folders: Array<{ __typename?: 'Folder', id: string, name: string, description?: string | null, isDefault: boolean }>, files: Array<{ __typename?: 'File', id: string, name: string, size?: number | null, contentType?: string | null }> };
+
+export type MikroAcquiredQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type MikroAcquiredQuery = { __typename?: 'Query', arrayDatasets: Array<{ __typename?: 'ArrayDataset', acquisitionStart?: string | null, createdAt: string, id: string, name: string, description?: string | null, axisNames: Array<string>, shape: Array<number>, multiscale: boolean, isLineageRoot: boolean, spec: Array<ArrayDatasetSpec>, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null, fullLens?: { __typename?: 'ArrayLens', id: string } | null }> };
 
 export type GetArrayDatasetsQueryVariables = Exact<{
   filters?: InputMaybe<ArrayDatasetFilter>;
@@ -22465,7 +22648,7 @@ export type GetKindEntitiesQueryVariables = Exact<{
 }>;
 
 
-export type GetKindEntitiesQuery = { __typename?: 'Query', entities: Array<{ __typename?: 'Entity', id: string, name: string, createdAt: string, attributes: any }> };
+export type GetKindEntitiesQuery = { __typename?: 'Query', entities: Array<{ __typename?: 'Entity', id: string, name: string, createdAt: string, attributes: any, withheldAttributes: Array<string> }> };
 
 export type GetProtocolsQueryVariables = Exact<{
   filters?: InputMaybe<ProtocolFilter>;
@@ -23385,6 +23568,12 @@ export const EntityParameterFragmentDoc = gql`
   type
   unit
   description
+  choices {
+    value
+    label
+  }
+  min
+  max
 }
     `;
 export const BehaviourKindRefFragmentDoc = gql`
@@ -23556,6 +23745,7 @@ export const DetailEntityFragmentDoc = gql`
     fragment DetailEntity on Entity {
   ...ListEntity
   attributes
+  withheldAttributes
   creator {
     sub
     preferredUsername
@@ -23631,6 +23821,7 @@ export const KindEntityRowFragmentDoc = gql`
   name
   createdAt
   attributes
+  withheldAttributes
 }
     `;
 export const EntityHistoryEntryFragmentDoc = gql`
@@ -24559,6 +24750,42 @@ export function useCreateEntityMutation(baseOptions?: ApolloReactHooks.MutationH
 export type CreateEntityMutationHookResult = ReturnType<typeof useCreateEntityMutation>;
 export type CreateEntityMutationResult = Apollo.MutationResult<CreateEntityMutation>;
 export type CreateEntityMutationOptions = Apollo.BaseMutationOptions<CreateEntityMutation, CreateEntityMutationVariables>;
+export const UpdateEntityDocument = gql`
+    mutation UpdateEntity($input: UpdateEntityInput!) {
+  updateEntity(input: $input) {
+    id
+    name
+    attributes
+    withheldAttributes
+  }
+}
+    `;
+export type UpdateEntityMutationFn = Apollo.MutationFunction<UpdateEntityMutation, UpdateEntityMutationVariables>;
+
+/**
+ * __useUpdateEntityMutation__
+ *
+ * To run a mutation, you first call `useUpdateEntityMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateEntityMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateEntityMutation, { data, loading, error }] = useUpdateEntityMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateEntityMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<UpdateEntityMutation, UpdateEntityMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<UpdateEntityMutation, UpdateEntityMutationVariables>(UpdateEntityDocument, options);
+      }
+export type UpdateEntityMutationHookResult = ReturnType<typeof useUpdateEntityMutation>;
+export type UpdateEntityMutationResult = Apollo.MutationResult<UpdateEntityMutation>;
+export type UpdateEntityMutationOptions = Apollo.BaseMutationOptions<UpdateEntityMutation, UpdateEntityMutationVariables>;
 export const RequestBigfileUploadDocument = gql`
     mutation RequestBigfileUpload($input: RequestBigFileUploadInput!) {
   requestBigfileUpload(input: $input) {
@@ -26268,6 +26495,46 @@ export function useMikroSearchLazyQuery(baseOptions?: ApolloReactHooks.LazyQuery
 export type MikroSearchQueryHookResult = ReturnType<typeof useMikroSearchQuery>;
 export type MikroSearchLazyQueryHookResult = ReturnType<typeof useMikroSearchLazyQuery>;
 export type MikroSearchQueryResult = Apollo.QueryResult<MikroSearchQuery, MikroSearchQueryVariables>;
+export const MikroAcquiredDocument = gql`
+    query MikroAcquired {
+  arrayDatasets(
+    filters: {notDerived: true}
+    pagination: {limit: 40}
+    ordering: [{createdAt: DESC}]
+  ) {
+    ...ListArrayDataset
+    acquisitionStart
+    createdAt
+  }
+}
+    ${ListArrayDatasetFragmentDoc}`;
+
+/**
+ * __useMikroAcquiredQuery__
+ *
+ * To run a query within a React component, call `useMikroAcquiredQuery` and pass it any options that fit your needs.
+ * When your component renders, `useMikroAcquiredQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useMikroAcquiredQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useMikroAcquiredQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<MikroAcquiredQuery, MikroAcquiredQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<MikroAcquiredQuery, MikroAcquiredQueryVariables>(MikroAcquiredDocument, options);
+      }
+export function useMikroAcquiredLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<MikroAcquiredQuery, MikroAcquiredQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<MikroAcquiredQuery, MikroAcquiredQueryVariables>(MikroAcquiredDocument, options);
+        }
+export type MikroAcquiredQueryHookResult = ReturnType<typeof useMikroAcquiredQuery>;
+export type MikroAcquiredLazyQueryHookResult = ReturnType<typeof useMikroAcquiredLazyQuery>;
+export type MikroAcquiredQueryResult = Apollo.QueryResult<MikroAcquiredQuery, MikroAcquiredQueryVariables>;
 export const GetArrayDatasetsDocument = gql`
     query GetArrayDatasets($filters: ArrayDatasetFilter, $pagination: OffsetPaginationInput, $ordering: [ArrayDatasetOrder!]) {
   arrayDatasets(filters: $filters, pagination: $pagination, ordering: $ordering) {

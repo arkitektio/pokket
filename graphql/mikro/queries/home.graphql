@@ -32,3 +32,13 @@ query MikroSearch($search: String!, $limit: Int!) {
     ...ListFile
   }
 }
+
+# What the instruments acquired, newest first: the home page's feed. Roots
+# only, so derived data (projections, segmentations) stays out of it.
+query MikroAcquired {
+  arrayDatasets(filters: { notDerived: true }, pagination: { limit: 40 }, ordering: [{ createdAt: DESC }]) {
+    ...ListArrayDataset
+    acquisitionStart
+    createdAt
+  }
+}
