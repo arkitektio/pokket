@@ -1,3 +1,10 @@
+# [3.26.0](https://github.com/arkitektio/pokket/compare/v3.25.0...v3.26.0) (2026-12-21)
+
+
+### Features
+
+* **mikro:** a kind is its table; its schema is a page of its own ([4a6dfff](https://github.com/arkitektio/pokket/commit/4a6dfff363fee04754602b1c20fb5a0341720864))
+
 # [3.25.0](https://github.com/arkitektio/pokket/compare/v3.24.0...v3.25.0) (2026-12-21)
 
 
