@@ -10,12 +10,9 @@ export type Appearance = 'light' | 'dark' | 'system';
 
 const isAppearance = (value: unknown): value is Appearance => value === 'light' || value === 'dark' || value === 'system';
 
-/**
- * Settings → Appearance, kept on the phone. Dark until chosen otherwise:
- * pokket was dark-only, and nobody should wake up to a different app.
- */
+/** Settings → Appearance, kept on the phone. The phone's until chosen otherwise, as orkestrator. */
 export const useAppearance = create<{ appearance: Appearance; setAppearance: (appearance: Appearance) => void }>((set) => ({
-  appearance: 'dark',
+  appearance: 'system',
   setAppearance: (appearance) => {
     set({ appearance });
     AsyncStorage.setItem(KEY, appearance).catch(() => undefined);
