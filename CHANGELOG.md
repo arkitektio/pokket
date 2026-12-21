@@ -1,3 +1,11 @@
+# [3.35.0](https://github.com/arkitektio/pokket/compare/v3.34.0...v3.35.0) (2026-12-21)
+
+
+### Features
+
+* **mikro:** edit entities in the kind's table and from their page ([2246fe0](https://github.com/arkitektio/pokket/commit/2246fe03a82ee5fc1abf0ac32e233ae39394c32f))
+* **rekuest:** the calendar, as orkestrator ([a02cd3c](https://github.com/arkitektio/pokket/commit/a02cd3c8b376593dd22747574733604b128237e6))
+
 # [3.34.0](https://github.com/arkitektio/pokket/compare/v3.33.0...v3.34.0) (2026-12-21)
 
 
