@@ -51,6 +51,13 @@ export type StructureOption = {
 /** One of an action input's descriptor constraints (`port.requires`). */
 export type DescriptorConstraint = { key: string; operator: string; value?: unknown };
 
+/**
+ * A constraint as a query variable: only what `DescriptorConstraintInput`
+ * has. One read from a port carries `__typename`, which the server refuses.
+ */
+export const constraintInput = ({ key, operator, value }: DescriptorConstraint): DescriptorConstraint =>
+  value === undefined ? { key, operator } : { key, operator, value };
+
 export type StructureSearch = {
   /** What the user typed. */
   search?: string;

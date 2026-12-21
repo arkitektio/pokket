@@ -6,7 +6,7 @@ import { portLabel, portPlaceholder } from '@/lib/ports/presentation';
 import { declaredVariables, runSearch } from '@/lib/ports/search';
 import { useWardClient } from '@/lib/ports/wards';
 import { useStructureOptions } from '@/lib/structures/hooks';
-import { findOptionSource, type DescriptorConstraint, type StructureOption } from '@/lib/structures/options';
+import { constraintInput, findOptionSource, type DescriptorConstraint, type StructureOption } from '@/lib/structures/options';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { cn } from '@/lib/utils';
 import * as React from 'react';
@@ -17,7 +17,7 @@ import { optionValue, valueId } from './SearchField';
 
 /** The constraints a port carries, as the picker shows them. */
 const requiresOf = (port: FieldProps['port']): DescriptorConstraint[] =>
-  ((port as { requires?: readonly DescriptorConstraint[] | null }).requires ?? []).filter(Boolean);
+  ((port as { requires?: readonly DescriptorConstraint[] | null }).requires ?? []).filter(Boolean).map(constraintInput);
 
 /** What one of these is called: "lens" for `@mikro/lens`, the label for anything else. */
 const nounOf = (port: FieldProps['port']): string =>

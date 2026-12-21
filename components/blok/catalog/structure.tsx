@@ -14,7 +14,7 @@ import {StructureViewer} from '@/components/structures/StructureViewer';
 import {Text} from '@/components/ui/text';
 import {declaredVariables, requiredVariables} from '@/lib/ports/search';
 import {useOptionSourceHonoursRequires, useServiceQuery, useStructureOptions} from '@/lib/structures/hooks';
-import type {StructureOption} from '@/lib/structures/options';
+import {constraintInput, type StructureOption} from '@/lib/structures/options';
 import {cn} from '@/lib/utils';
 import {
   asStructure,
@@ -116,7 +116,7 @@ export const StructurePickerRender: BlokRender<Structure['StructurePicker']> = (
   const boundKey = JSON.stringify(
     free.map(name => asVariable(explicit && name in explicit ? explicit[name] : read.get(name))),
   );
-  const requiresKey = JSON.stringify(port?.requires ?? []);
+  const requiresKey = JSON.stringify((port?.requires ?? []).filter(Boolean).map(constraintInput));
   // A variable declared non-null is one the query cannot be asked without:
   // the picker waits for it, and it is never lifted. A nullable one narrows
   // the list while it has a value, and the user may lift that.
