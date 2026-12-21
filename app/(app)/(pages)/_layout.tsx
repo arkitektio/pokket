@@ -140,6 +140,7 @@ export default function PagesLayout() {
         <Stack.Screen name="mikro/charts/[id]" options={{ title: 'Chart' }} />
         <Stack.Screen name="mikro/annotations/[id]" options={{ title: 'Annotation' }} />
         <Stack.Screen name="mikro/entities/[id]" options={{ title: 'Entity' }} />
+        <Stack.Screen name="mikro/entitykinds/schema/[id]" options={{ title: 'Schema' }} />
         <Stack.Screen name="mikro/protocols/[id]" options={{ title: 'Protocol' }} />
         <Stack.Screen name="mikro/protocols/perform/[id]" options={{ title: 'Perform' }} />
         <Stack.Screen name="mikro/runs/[id]" options={{ title: 'Run' }} />
