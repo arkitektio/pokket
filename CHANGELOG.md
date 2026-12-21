@@ -1,3 +1,10 @@
+# [3.34.0](https://github.com/arkitektio/pokket/compare/v3.33.0...v3.34.0) (2026-12-21)
+
+
+### Features
+
+* **mikro:** home leads with what was acquired ([0e0f187](https://github.com/arkitektio/pokket/commit/0e0f18786f8b07c21a0be9df068d4b2fdefb39f6))
+
 # [3.33.0](https://github.com/arkitektio/pokket/compare/v3.32.0...v3.33.0) (2026-12-21)
 
 
