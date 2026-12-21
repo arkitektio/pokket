@@ -1,3 +1,10 @@
+# [3.28.0](https://github.com/arkitektio/pokket/compare/v3.27.1...v3.28.0) (2026-12-21)
+
+
+### Features
+
+* **search:** every module's pages search their own kind of thing ([800617d](https://github.com/arkitektio/pokket/commit/800617d0b8d7c90c62b34f6eb48034edd2c1efc6))
+
 ## [3.27.1](https://github.com/arkitektio/pokket/compare/v3.27.0...v3.27.1) (2026-12-21)
 
 
