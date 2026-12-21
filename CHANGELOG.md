@@ -1,3 +1,10 @@
+# [3.27.0](https://github.com/arkitektio/pokket/compare/v3.26.1...v3.27.0) (2026-12-21)
+
+
+### Features
+
+* **search:** the more specific the page, the more specific its search ([2f0ea02](https://github.com/arkitektio/pokket/commit/2f0ea02f7f0555a7bba4650624f9ad7f9dcb44af))
+
 ## [3.26.1](https://github.com/arkitektio/pokket/compare/v3.26.0...v3.26.1) (2026-12-21)
 
 
