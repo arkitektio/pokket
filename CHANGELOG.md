@@ -1,3 +1,10 @@
+# [3.38.0](https://github.com/arkitektio/pokket/compare/v3.37.2...v3.38.0) (2026-12-21)
+
+
+### Features
+
+* **mikro:** scan codes on things, give them codes, and print their labels ([84c0edc](https://github.com/arkitektio/pokket/commit/84c0edca35416e1987a5076175a7389e185dc1b4))
+
 ## [3.37.2](https://github.com/arkitektio/pokket/compare/v3.37.1...v3.37.2) (2026-12-21)
 
 
