@@ -1,3 +1,10 @@
+## [3.22.1](https://github.com/arkitektio/pokket/compare/v3.22.0...v3.22.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **dock:** keep it mounted, let taps be taps ([8dc478a](https://github.com/arkitektio/pokket/commit/8dc478a42b64359dc96e4ff4072b38f21f589e35))
+
 # [3.22.0](https://github.com/arkitektio/pokket/compare/v3.21.1...v3.22.0) (2026-12-21)
 
 
