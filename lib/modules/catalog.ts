@@ -148,6 +148,14 @@ export const MODULE_CATALOG: ModuleDecl[] = [
         description: "Rooms your devices stand in, in 3D, with the runs drawn over them",
         keywords: ["rekuest", "space", "room", "3d", "placement", "lab"],
       },
+      {
+        label: "Calendar",
+        route: "/calendar",
+        group: "Run",
+        icon: "calendar-days",
+        description: "What is planned, what is booked, and what people ran each day",
+        keywords: ["rekuest", "calendar", "plan", "schedule", "booking", "bookings", "agenda", "month", "week"],
+      },
     ],
   },
   {

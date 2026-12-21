@@ -9,7 +9,7 @@ export type Assigned = { id: string; reference?: string | null };
  * A run planned for later (a scheduled task): held back until `notBefore`,
  * expected to take `durationSeconds`, reminded of ahead of time by the server.
  */
-export type AssignSchedule = { notBefore: string; durationSeconds?: number };
+export type AssignSchedule = { notBefore: string; durationSeconds?: number; remindBeforeSeconds?: number };
 
 /**
  * What to run: an action (any agent), one implementation of it, or an
@@ -50,8 +50,14 @@ export const useAssign = () => {
           reference,
           capture: false,
           hooks: [],
-          // `durationSeconds` is newer than this app's schema copy; the wire takes it as `duration_seconds`.
-          ...(schedule ? ({ notBefore: schedule.notBefore, durationSeconds: schedule.durationSeconds } as { notBefore: string }) : {}),
+          // `durationSeconds` and `remindBeforeSeconds` are newer than this app's schema copy; the wire takes them as `duration_seconds` and `remind_before_seconds`.
+          ...(schedule
+            ? ({
+                notBefore: schedule.notBefore,
+                durationSeconds: schedule.durationSeconds,
+                ...(schedule.remindBeforeSeconds != null ? { remindBeforeSeconds: schedule.remindBeforeSeconds } : {}),
+              } as { notBefore: string })
+            : {}),
         });
         return { id: answer.task, reference: answer.reference };
       } finally {

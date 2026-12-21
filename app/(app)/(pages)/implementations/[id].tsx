@@ -9,6 +9,7 @@ import { Guard } from '@/lib/app/App';
 import { agentRoute } from '@/lib/rekuest/agents/routes';
 import { useDetailImplementationQuery } from '@/lib/rekuest/api/graphql';
 import { argsFor, useRememberedArgs } from '@/lib/rekuest/assign/rememberedArgs';
+import { scheduleOfParams, type PlanParams } from '@/lib/rekuest/calendar/planRoute';
 import { usePageTitle } from '@/lib/navigation';
 import { type Href, Link, useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
@@ -16,6 +17,12 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'rea
 
 function ImplementationContent({ id }: { id: string }) {
   const { data, loading, error } = useDetailImplementationQuery({ variables: { id }, fetchPolicy: 'cache-and-network' });
+  // Planned on the calendar: the time, length and reminder ride along.
+  const plan = useLocalSearchParams<PlanParams>();
+  const schedule = React.useMemo(
+    () => scheduleOfParams({ notBefore: plan.notBefore, minutes: plan.minutes, remind: plan.remind }),
+    [plan.notBefore, plan.minutes, plan.remind],
+  );
   const { all, remember } = useRememberedArgs();
   const implementation = data?.implementation;
   usePageTitle(implementation?.action.name);
@@ -73,6 +80,7 @@ function ImplementationContent({ id }: { id: string }) {
               remembered={argsFor(all, action.id)}
               onRemember={(args) => remember(action.id, args)}
               implementation={{ id: implementation.id, interface: implementation.interface, agent }}
+              schedule={schedule}
             />
           </CardContent>
         </Card>

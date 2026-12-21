@@ -599,6 +599,8 @@ export type Agent = {
   supervisor?: Maybe<Scalars['String']['output']>;
   /** Tasks executed by this agent. */
   tasks: Array<Task>;
+  /** What makes it a thing (kind THING): label, design. */
+  thing?: Maybe<Thing>;
   /** The triggers whose runs are pinned to this agent. */
   triggers: Array<Trigger>;
   /** The user this agent belongs to. */
@@ -783,6 +785,8 @@ export type AgentFilter = {
   /** Filter based on device */
   deviceId?: InputMaybe<Scalars['ID']['input']>;
   distinct?: InputMaybe<Scalars['Boolean']['input']>;
+  /** Leave out agents of these kinds (THING: things) */
+  excludeKinds?: InputMaybe<Array<AgentKind>>;
   /** Filter by implementations of the agents */
   hasImplementations?: InputMaybe<Array<Scalars['String']['input']>>;
   /** Filter by states of the agents */
@@ -844,6 +848,8 @@ export type AgentInput = {
 };
 
 export enum AgentKind {
+  Human = 'HUMAN',
+  Thing = 'THING',
   Webhook = 'WEBHOOK',
   Websocket = 'WEBSOCKET'
 }
@@ -966,6 +972,13 @@ export type AllowActionInput = {
   action: Scalars['ID']['input'];
   /** The action that may ask for it, in every version of it; none for whoever asks */
   asker?: InputMaybe<Scalars['ID']['input']>;
+};
+
+/** Answer being booked: accept or decline, with a reason. Advisory: the task runs at its time either way. */
+export type AnswerBookingInput = {
+  accept: Scalars['Boolean']['input'];
+  booking: Scalars['ID']['input'];
+  reason?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Profile information for a user. */
@@ -1636,6 +1649,39 @@ export type BlokSubscription = {
   key: Scalars['String']['output'];
   service: Scalars['String']['output'];
   variables: Array<ActionArgument>;
+};
+
+/** A thing (e.g. a setup) a task occupies for its time: scheduling, not enforcement. Its times are its task's. */
+export type Booking = {
+  __typename?: 'Booking';
+  /** A person's answer: REQUESTED, ACCEPTED or DECLINED; null for things. Advisory, never a gate. */
+  answer?: Maybe<Scalars['String']['output']>;
+  /** Why, when they declined. */
+  answerReason?: Maybe<Scalars['String']['output']>;
+  answeredAt?: Maybe<Scalars['DateTime']['output']>;
+  /** When its resource is closed during it (repairs, holidays, its person busy). */
+  blockedBy: Array<ResourceBlock>;
+  /** Other bookings of the same thing (its resource, or the same identifier and object) that overlap this one; overbooked says whether that is more than it holds. */
+  clashes: Array<Booking>;
+  /** When it ends: its task's end, else the later of now and start + duration (an hour when none). */
+  end: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  /** The thing's structure identifier, e.g. @mikro/setup */
+  identifier: Scalars['String']['output'];
+  /** The task is held at its time unless this person accepted. */
+  mustConfirm: Scalars['Boolean']['output'];
+  /** The thing's id within its structure */
+  object: Scalars['String']['output'];
+  /** Whether it falls outside its resource's opening hours. False without a resource. */
+  outsideHours: Scalars['Boolean']['output'];
+  /** Whether more bookings than its resource's capacity (one, without a resource) hold it at once, this one included. */
+  overbooked: Scalars['Boolean']['output'];
+  /** The booking profile booked, when one is it. */
+  resource?: Maybe<Resource>;
+  /** When it starts: its task's notBefore, else its dispatch, else its creation. */
+  start: Scalars['DateTime']['output'];
+  /** The task that occupies it. */
+  task: Task;
 };
 
 /** The input for bouncing an agent. */
@@ -3718,6 +3764,8 @@ export type Mutation = {
   addToCollaboration: Collaboration;
   /** Put an action on your auto list: under your runs an agent that asks for it gets it without a hold. Optionally only when one action asks. Yours alone: it changes nothing for anyone else. */
   allowAction: ActionAllowance;
+  /** Accept or decline being booked, as the person booked. Advisory: the task runs at its time either way, unless the booking must be confirmed. */
+  answerBooking: Booking;
   /** Assign a task to an agent. */
   assign: Task;
   /** Automatically resolve dependencies for an implementation. */
@@ -3880,6 +3928,12 @@ export type MutationAddToCollaborationArgs = {
 /** Root mutation type for executing write operations on the API. */
 export type MutationAllowActionArgs = {
   input: AllowActionInput;
+};
+
+
+/** Root mutation type for executing write operations on the API. */
+export type MutationAnswerBookingArgs = {
+  input: AnswerBookingInput;
 };
 
 
@@ -4326,6 +4380,17 @@ export enum OnLost {
   Resume = 'RESUME'
 }
 
+/** One opening of a resource's week, on its own clock. */
+export type Opening = {
+  __typename?: 'Opening';
+  /** HH:MM; 24:00 for midnight */
+  closes: Scalars['String']['output'];
+  /** HH:MM */
+  opens: Scalars['String']['output'];
+  /** 0 (Monday) to 6 (Sunday) */
+  weekday: Scalars['Int']['output'];
+};
+
 /**
  *  An optimistic is used to optimistically set state values when the action is assigned. This is used to provide a better user experience by optimistically setting state values when the action is assigned, instead of waiting for the action to be executed and the state to be updated. This will only ever happen on the frontend.
  *
@@ -4748,6 +4813,10 @@ export type Query = {
   bloksForModel: Array<Blok>;
   /** The html bloks registered to decorate any of these models (each names its own in `forModel`): one request for every model a scene shows. */
   bloksForModels: Array<Blok>;
+  /** When things are taken: the bookings that overlap [start, end), earliest first, of one thing (identifier and object), of one resource, or of all. A booking is scheduling, not enforcement; its times are its task's. */
+  bookings: Array<Booking>;
+  /** The lab calendar: planned work that overlaps [start, end), earliest first. Root tasks scheduled for a time (notBefore) or booking something; runs started at once, booking nothing, are left out. Narrowed to agents, to kinds of agent (people HUMAN, apps WEBSOCKET, server agents WEBHOOK), to tasks booking one thing (identifier, object), or to tasks that involve every one of `involving` (agents: a task runs on it, books it, names it in an arg, or depends on it). At most 62 days. */
+  calendar: Array<Task>;
   /** Materialize the latest state for a specific agent */
   checkout: StateValue;
   /** Materialize the latest states for a specific agent */
@@ -4816,6 +4885,8 @@ export type Query = {
   modules: Array<Module>;
   /** Your auto list in this organization: the actions that run under your runs without asking you, newest first. With `action`, the entries for that action. An allowance of a single run is not listed. */
   myAllowances: Array<ActionAllowance>;
+  /** Where the caller is needed: their bookings as a person from `after` (now) on, earliest first; openOnly: those still to answer. */
+  myBookings: Array<Booking>;
   /** Find your implementation at a specific interface. */
   myImplementationAt: Implementation;
   /** Fetch the root tasks this client created (caller-scoped). */
@@ -4994,6 +5065,26 @@ export type QueryBloksForModelArgs = {
 
 export type QueryBloksForModelsArgs = {
   refs: Array<Scalars['String']['input']>;
+};
+
+
+export type QueryBookingsArgs = {
+  end: Scalars['DateTime']['input'];
+  identifier?: InputMaybe<Scalars['String']['input']>;
+  object?: InputMaybe<Scalars['ID']['input']>;
+  resource?: InputMaybe<Scalars['ID']['input']>;
+  start: Scalars['DateTime']['input'];
+};
+
+
+export type QueryCalendarArgs = {
+  agentKinds?: InputMaybe<Array<AgentKind>>;
+  agents?: InputMaybe<Array<Scalars['ID']['input']>>;
+  end: Scalars['DateTime']['input'];
+  identifier?: InputMaybe<Scalars['String']['input']>;
+  involving?: InputMaybe<Array<Scalars['ID']['input']>>;
+  object?: InputMaybe<Scalars['ID']['input']>;
+  start: Scalars['DateTime']['input'];
 };
 
 
@@ -5191,6 +5282,12 @@ export type QueryModuleArgs = {
 
 export type QueryMyAllowancesArgs = {
   action?: InputMaybe<Scalars['ID']['input']>;
+};
+
+
+export type QueryMyBookingsArgs = {
+  after?: InputMaybe<Scalars['DateTime']['input']>;
+  openOnly?: Scalars['Boolean']['input'];
 };
 
 
@@ -5670,6 +5767,58 @@ export type ResolvedDependencyInput = {
   key: Scalars['String']['input'];
   /** The list of mapped agents to map to implementations in agents. This is used to identify the mapped agents in the system. */
   mappedAgents: Array<MappedAgentInput>;
+};
+
+/** The booking profile of an agent (a vibratome, a holder, a robot, a person): how many tasks it holds at once and when it can be booked. Booking is scheduling, not enforcement. */
+export type Resource = {
+  __typename?: 'Resource';
+  /** The agent it makes bookable; its own planned and started work occupies it too */
+  agent: Agent;
+  /** When it is closed, overlapping [start, end). */
+  blocks: Array<ResourceBlock>;
+  /** Its bookings overlapping [start, end), earliest first. */
+  bookings: Array<Booking>;
+  /** How many tasks may hold it at once */
+  capacity: Scalars['Int']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  creator?: Maybe<User>;
+  id: Scalars['ID']['output'];
+  /** What it is in its own service (@mikro/setup) */
+  linkIdentifier?: Maybe<Scalars['String']['output']>;
+  /** That object's id */
+  linkObject?: Maybe<Scalars['String']['output']>;
+  /** The wall clock its hours are on */
+  timezone: Scalars['String']['output'];
+  /** When it can be booked; null: any time. */
+  weekly?: Maybe<Array<Opening>>;
+};
+
+
+/** The booking profile of an agent (a vibratome, a holder, a robot, a person): how many tasks it holds at once and when it can be booked. Booking is scheduling, not enforcement. */
+export type ResourceBlocksArgs = {
+  end: Scalars['DateTime']['input'];
+  start: Scalars['DateTime']['input'];
+};
+
+
+/** The booking profile of an agent (a vibratome, a holder, a robot, a person): how many tasks it holds at once and when it can be booked. Booking is scheduling, not enforcement. */
+export type ResourceBookingsArgs = {
+  end: Scalars['DateTime']['input'];
+  start: Scalars['DateTime']['input'];
+};
+
+/** A span a resource cannot be booked: closed (repairs, holidays), or its person busy. */
+export type ResourceBlock = {
+  __typename?: 'ResourceBlock';
+  createdAt: Scalars['DateTime']['output'];
+  creator?: Maybe<User>;
+  end: Scalars['DateTime']['output'];
+  id: Scalars['ID']['output'];
+  reason?: Maybe<Scalars['String']['output']>;
+  resource: Resource;
+  /** Null: made here. Else the busy feed it came from. */
+  source?: Maybe<Scalars['String']['output']>;
+  start: Scalars['DateTime']['output'];
 };
 
 /** The input for resuming a task. */
@@ -6890,6 +7039,8 @@ export type Task = {
   argsHash?: Maybe<Scalars['String']['output']>;
   /** The bloks this task showed a person, oldest first: asks it holds on (or held on) and informs. */
   bloks: Array<TaskBlok>;
+  /** What the task occupies for its time (e.g. a setup). */
+  bookings: Array<Booking>;
   /** What the parent calls this child; null for roots and for keyless agents. */
   callKey?: Maybe<Scalars['String']['output']>;
   /** Caller that created this task. */
@@ -6912,6 +7063,10 @@ export type Task = {
   dependencyAgents: Array<TaskDependencyAgent>;
   /** The method of the dependency that caused this task, if applicable. */
   dependencyMethod?: Maybe<Scalars['String']['output']>;
+  /** Whether a person gave the duration (otherwise it is the estimate). */
+  durationExplicit: Scalars['Boolean']['output'];
+  /** How long the task is expected to take, in seconds: given on assign or reschedule, else the implementation's estimate. Null: not worked out. */
+  durationSeconds?: Maybe<Scalars['Int']['output']>;
   /** The events */
   events: Array<TaskEvent>;
   /** Timestamp when the task was finished. */
@@ -6938,6 +7093,12 @@ export type Task = {
   latestReturns?: Maybe<Scalars['AnyDefault']['output']>;
   /** The task is held back until then (a delayed task); null = dispatched on creation. */
   notBefore?: Maybe<Scalars['DateTime']['output']>;
+  /** When the task takes its time on a calendar: notBefore, else its dispatch, else its creation (its bookings' start). */
+  occupiesFrom: Scalars['DateTime']['output'];
+  /** Until when: its end, else the later of now and occupiesFrom + duration (an hour when none) (its bookings' end). */
+  occupiesUntil: Scalars['DateTime']['output'];
+  /** A person's planned task past its time and not started: flagged, never failed; only a person ends it. */
+  overdue: Scalars['Boolean']['output'];
   /** Parent task that triggered this one. */
   parent?: Maybe<Task>;
   /** The parent's step this child took; null for roots and for children of agents without numbering. */
@@ -6960,6 +7121,8 @@ export type Task = {
   signal?: Maybe<Signal>;
   /** The space the caller started this run in (the assign's `space`): where a client draws the action's overlay. Null when none was named, or the space is gone. */
   space?: Maybe<Space>;
+  /** Whether what it binds and books is placed in more than one room: flagged, never refused. */
+  splitAcrossRooms: Scalars['Boolean']['output'];
   /** The trigger that fired this task, if any. */
   trigger?: Maybe<Trigger>;
   /** Last update timestamp. */
@@ -7428,6 +7591,40 @@ export type TestTargetInput = {
   key?: InputMaybe<Scalars['String']['input']>;
   /** Restrict a key target to one specific version. */
   version?: InputMaybe<Scalars['String']['input']>;
+};
+
+/** What makes an agent a thing: its label and design. An action that carries only one label of thing takes no other. */
+export type Thing = {
+  __typename?: 'Thing';
+  createdAt: Scalars['DateTime']['output'];
+  creator?: Maybe<User>;
+  description?: Maybe<Scalars['String']['output']>;
+  /** Things are put down anywhere on it (a bench top): each makes a slot where it lands */
+  dynamicSlots: Scalars['Boolean']['output'];
+  /**
+   * [x, y, z] in meters: the box it takes. Null: fit unchecked
+   * @deprecated Read its agent's extent.
+   */
+  footprint?: Maybe<Array<Scalars['Float']['output']>>;
+  id: Scalars['ID']['output'];
+  /** Free text that filters lists and pickers ('holder') */
+  label?: Maybe<Scalars['String']['output']>;
+  /** The hash of the design it was made from, if any */
+  madeFrom?: Maybe<Scalars['String']['output']>;
+  /** How it looks: an asset (a GLB) */
+  model?: Maybe<Scalars['String']['output']>;
+  /** How to get one. */
+  source?: Maybe<ThingSource>;
+};
+
+/** How to get one: print it, or order it. */
+export type ThingSource = {
+  __typename?: 'ThingSource';
+  /** The vendor's part number */
+  part?: Maybe<Scalars['String']['output']>;
+  /** An asset to print it from (an STL) */
+  print?: Maybe<Scalars['String']['output']>;
+  vendor?: Maybe<Scalars['String']['output']>;
 };
 
 export type TimeBucket = {
@@ -8006,6 +8203,18 @@ export type ListMaterializedBlokFragment = { __typename?: 'MaterializedBlok', id
 
 export type BlokLogoFragment = { __typename?: 'Blok', id: string, hash: string };
 
+export type CalendarTaskFragment = { __typename?: 'Task', id: string, reference?: string | null, isDone: boolean, latestEventKind: TaskEventKind, notBefore?: any | null, durationSeconds?: number | null, durationExplicit: boolean, occupiesFrom: any, occupiesUntil: any, overdue: boolean, splitAcrossRooms: boolean, args: any, action: { __typename?: 'Action', id: string, name: string }, agent?: { __typename?: 'Agent', id: string, name: string, kind: AgentKind, user: { __typename?: 'User', sub: string } } | null, bookings: Array<{ __typename?: 'Booking', id: string, identifier: string, object: string, answer?: string | null, mustConfirm: boolean, clashes: Array<{ __typename?: 'Booking', id: string, task: { __typename?: 'Task', id: string } }> }> };
+
+export type PlannableAgentFragment = { __typename?: 'Agent', id: string, name: string, kind: AgentKind, active: boolean, blocked: boolean, user: { __typename?: 'User', sub: string }, implementations: Array<{ __typename?: 'Implementation', id: string, interface: string, action: { __typename?: 'Action', id: string, name: string, description?: string | null, args: Array<{ __typename?: 'ArgPort', key: string }> } }> };
+
+export type ResourceBookingFragment = { __typename?: 'Booking', id: string, identifier: string, object: string, start: any, end: any, answer?: string | null, mustConfirm: boolean, clashes: Array<{ __typename?: 'Booking', id: string }>, task: { __typename?: 'Task', id: string, isDone: boolean, latestEventKind: TaskEventKind, action: { __typename?: 'Action', id: string, name: string }, agent?: { __typename?: 'Agent', id: string, name: string, kind: AgentKind, user: { __typename?: 'User', sub: string } } | null } };
+
+export type CalendarRunFragment = { __typename?: 'Task', id: string, createdAt: any, finishedAt?: any | null, isDone: boolean, latestEventKind: TaskEventKind, notBefore?: any | null, action: { __typename?: 'Action', id: string, name: string }, caller?: { __typename?: 'Caller', id: string, user: { __typename?: 'User', sub: string } } | null };
+
+export type MyBookingFragment = { __typename?: 'Booking', id: string, start: any, end: any, answer?: string | null, answerReason?: string | null, mustConfirm: boolean, task: { __typename?: 'Task', id: string, action: { __typename?: 'Action', id: string, name: string }, caller?: { __typename?: 'Caller', id: string, user: { __typename?: 'User', sub: string } } | null } };
+
+export type CalendarThingFragment = { __typename?: 'Agent', id: string, name: string, thing?: { __typename?: 'Thing', id: string, label?: string | null } | null };
+
 export type StringAssignWidgetFragment = { __typename: 'StringAssignWidget', kind: AssignWidgetKind, followValue?: string | null, placeholder?: string | null, asParagraph?: boolean | null };
 
 export type SliderAssignWidgetFragment = { __typename: 'SliderAssignWidget', kind: AssignWidgetKind, followValue?: string | null, min?: number | null, max?: number | null, step?: number | null };
@@ -8169,6 +8378,13 @@ export type BounceAgentMutationVariables = Exact<{
 
 
 export type BounceAgentMutation = { __typename?: 'Mutation', bounce: { __typename?: 'Agent', installedAt: any, supervisor?: string | null, hash: string, id: string, name: string, kind: AgentKind, active: boolean, connected: boolean, blocked: boolean, pinned: boolean, lastSeen?: any | null, device?: { __typename?: 'Device', deviceId: string } | null, implementations: Array<{ __typename?: 'Implementation', id: string, interface: string, action: { __typename?: 'Action', id: string, name: string, description?: string | null, logo?: { __typename?: 'Blok', id: string, hash: string } | null } }>, hardware?: { __typename?: 'AgentHardware', cpuCount?: number | null, memoryMib?: number | null, gpus: Array<{ __typename?: 'AgentGpu', name: string, memoryMib?: number | null }> } | null, states: Array<{ __typename?: 'State', id: string, interface: string }>, memoryShelve?: { __typename?: 'MemoryShelve', id: string, name: string } | null, placements: Array<{ __typename?: 'Placement', id: string, space: { __typename?: 'Space', id: string, name: string } }>, scene?: { __typename?: 'MaterializedBlok', id: string } | null, app: { __typename?: 'App', identifier: string }, release: { __typename?: 'Release', version: string }, logo?: { __typename?: 'MaterializedBlok', id: string, blok: { __typename?: 'Blok', id: string, hash: string } } | null } };
+
+export type AnswerBookingMutationVariables = Exact<{
+  input: AnswerBookingInput;
+}>;
+
+
+export type AnswerBookingMutation = { __typename?: 'Mutation', answerBooking: { __typename?: 'Booking', id: string, start: any, end: any, answer?: string | null, answerReason?: string | null, mustConfirm: boolean, task: { __typename?: 'Task', id: string, action: { __typename?: 'Action', id: string, name: string }, caller?: { __typename?: 'Caller', id: string, user: { __typename?: 'User', sub: string } } | null } } };
 
 export type CancelTaskMutationVariables = Exact<{
   task: Scalars['ID']['input'];
@@ -8339,6 +8555,58 @@ export type LogoBlokQueryVariables = Exact<{
 
 
 export type LogoBlokQuery = { __typename?: 'Query', blok: { __typename?: 'Blok', id: string, hash: string, componentTree: any, vocab: number, catalogs: Array<string>, module: { __typename?: 'Module', id: string, name: string }, resolvedLocals: Array<{ __typename?: 'ResolvedBlokLocal', node: string, key: string, label?: string | null, kind: LocalKind, description?: string | null, identifier?: any | null, nullable: boolean, default?: any | null, persist: boolean, choices?: Array<{ __typename?: 'Choice', value: any, label: string, description?: string | null }> | null, children?: Array<{ __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, description?: string | null, identifier?: any | null, nullable: boolean, default?: any | null, children?: Array<{ __typename?: 'ArgPort', key: string, label?: string | null, kind: PortKind, description?: string | null, identifier?: any | null, nullable: boolean, default?: any | null, choices?: Array<{ __typename?: 'Choice', value: any, label: string, description?: string | null }> | null }> | null, choices?: Array<{ __typename?: 'Choice', value: any, label: string, description?: string | null }> | null }> | null }>, demo?: { __typename?: 'BlokDemo', deps?: any | null, args?: any | null, task?: any | null, queries?: any | null, subscriptions?: any | null } | null, queries: Array<{ __typename?: 'BlokQuery', key: string, service: string, document: string, poll?: number | null, more?: string | null, variables: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null, utilCall?: { __typename?: 'UtilCall', operation: string, arguments?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null, utilCall?: { __typename?: 'UtilCall', operation: string, arguments?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null } | null, valueList?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null, valueDict?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null }> | null } | null, valueList?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null, utilCall?: { __typename?: 'UtilCall', operation: string, arguments?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null } | null, valueList?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null, valueDict?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null }> | null, valueDict?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null, utilCall?: { __typename?: 'UtilCall', operation: string, arguments?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null } | null, valueList?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null, valueDict?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null }> | null }> }>, subscriptions: Array<{ __typename?: 'BlokSubscription', key: string, service: string, document: string, keep?: number | null, history?: string | null, variables: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null, utilCall?: { __typename?: 'UtilCall', operation: string, arguments?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null, utilCall?: { __typename?: 'UtilCall', operation: string, arguments?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null } | null, valueList?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null, valueDict?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null }> | null } | null, valueList?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null, utilCall?: { __typename?: 'UtilCall', operation: string, arguments?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null } | null, valueList?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null, valueDict?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null }> | null, valueDict?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null, utilCall?: { __typename?: 'UtilCall', operation: string, arguments?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null } | null, valueList?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null, valueDict?: Array<{ __typename?: 'ActionArgument', key?: string | null, valueLiteral?: any | null, valuePath?: string | null }> | null }> | null }> }> } };
+
+export type LabCalendarQueryVariables = Exact<{
+  start: Scalars['DateTime']['input'];
+  end: Scalars['DateTime']['input'];
+  agents?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
+  agentKinds?: InputMaybe<Array<AgentKind> | AgentKind>;
+  identifier?: InputMaybe<Scalars['String']['input']>;
+  object?: InputMaybe<Scalars['ID']['input']>;
+  involving?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
+}>;
+
+
+export type LabCalendarQuery = { __typename?: 'Query', calendar: Array<{ __typename?: 'Task', id: string, reference?: string | null, isDone: boolean, latestEventKind: TaskEventKind, notBefore?: any | null, durationSeconds?: number | null, durationExplicit: boolean, occupiesFrom: any, occupiesUntil: any, overdue: boolean, splitAcrossRooms: boolean, args: any, action: { __typename?: 'Action', id: string, name: string }, agent?: { __typename?: 'Agent', id: string, name: string, kind: AgentKind, user: { __typename?: 'User', sub: string } } | null, bookings: Array<{ __typename?: 'Booking', id: string, identifier: string, object: string, answer?: string | null, mustConfirm: boolean, clashes: Array<{ __typename?: 'Booking', id: string, task: { __typename?: 'Task', id: string } }> }> }> };
+
+export type PlannableAgentsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type PlannableAgentsQuery = { __typename?: 'Query', people: Array<{ __typename?: 'Agent', id: string, name: string, kind: AgentKind, active: boolean, blocked: boolean, user: { __typename?: 'User', sub: string }, implementations: Array<{ __typename?: 'Implementation', id: string, interface: string, action: { __typename?: 'Action', id: string, name: string, description?: string | null, args: Array<{ __typename?: 'ArgPort', key: string }> } }> }>, apps: Array<{ __typename?: 'Agent', id: string, name: string, kind: AgentKind, active: boolean, blocked: boolean, user: { __typename?: 'User', sub: string }, implementations: Array<{ __typename?: 'Implementation', id: string, interface: string, action: { __typename?: 'Action', id: string, name: string, description?: string | null, args: Array<{ __typename?: 'ArgPort', key: string }> } }> }> };
+
+export type ResourceBookingsQueryVariables = Exact<{
+  start: Scalars['DateTime']['input'];
+  end: Scalars['DateTime']['input'];
+  identifier?: InputMaybe<Scalars['String']['input']>;
+  object?: InputMaybe<Scalars['ID']['input']>;
+}>;
+
+
+export type ResourceBookingsQuery = { __typename?: 'Query', bookings: Array<{ __typename?: 'Booking', id: string, identifier: string, object: string, start: any, end: any, answer?: string | null, mustConfirm: boolean, clashes: Array<{ __typename?: 'Booking', id: string }>, task: { __typename?: 'Task', id: string, isDone: boolean, latestEventKind: TaskEventKind, action: { __typename?: 'Action', id: string, name: string }, agent?: { __typename?: 'Agent', id: string, name: string, kind: AgentKind, user: { __typename?: 'User', sub: string } } | null } }> };
+
+export type CalendarRunsQueryVariables = Exact<{
+  start: Scalars['DateTime']['input'];
+  end: Scalars['DateTime']['input'];
+  user?: InputMaybe<Scalars['ID']['input']>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type CalendarRunsQuery = { __typename?: 'Query', tasks: Array<{ __typename?: 'Task', id: string, createdAt: any, finishedAt?: any | null, isDone: boolean, latestEventKind: TaskEventKind, notBefore?: any | null, action: { __typename?: 'Action', id: string, name: string }, caller?: { __typename?: 'Caller', id: string, user: { __typename?: 'User', sub: string } } | null }> };
+
+export type MyBookingsQueryVariables = Exact<{
+  openOnly?: Scalars['Boolean']['input'];
+}>;
+
+
+export type MyBookingsQuery = { __typename?: 'Query', myBookings: Array<{ __typename?: 'Booking', id: string, start: any, end: any, answer?: string | null, answerReason?: string | null, mustConfirm: boolean, task: { __typename?: 'Task', id: string, action: { __typename?: 'Action', id: string, name: string }, caller?: { __typename?: 'Caller', id: string, user: { __typename?: 'User', sub: string } } | null } }> };
+
+export type CalendarThingsQueryVariables = Exact<{
+  search?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type CalendarThingsQuery = { __typename?: 'Query', agents: Array<{ __typename?: 'Agent', id: string, name: string, thing?: { __typename?: 'Thing', id: string, label?: string | null } | null }> };
 
 export type SearchMemoryDrawerQueryVariables = Exact<{
   search?: InputMaybe<Scalars['String']['input']>;
@@ -9332,6 +9600,155 @@ export const ModelBlokFragmentDoc = gql`
   }
 }
     ${ListMaterializedBlokFragmentDoc}`;
+export const CalendarTaskFragmentDoc = gql`
+    fragment CalendarTask on Task {
+  id
+  reference
+  isDone
+  latestEventKind
+  notBefore
+  durationSeconds
+  durationExplicit
+  occupiesFrom
+  occupiesUntil
+  overdue
+  splitAcrossRooms
+  args
+  action {
+    id
+    name
+  }
+  agent {
+    id
+    name
+    kind
+    user {
+      sub
+    }
+  }
+  bookings {
+    id
+    identifier
+    object
+    answer
+    mustConfirm
+    clashes {
+      id
+      task {
+        id
+      }
+    }
+  }
+}
+    `;
+export const PlannableAgentFragmentDoc = gql`
+    fragment PlannableAgent on Agent {
+  id
+  name
+  kind
+  active
+  blocked
+  user {
+    sub
+  }
+  implementations {
+    id
+    interface
+    action {
+      id
+      name
+      description
+      args {
+        key
+      }
+    }
+  }
+}
+    `;
+export const ResourceBookingFragmentDoc = gql`
+    fragment ResourceBooking on Booking {
+  id
+  identifier
+  object
+  start
+  end
+  answer
+  mustConfirm
+  clashes {
+    id
+  }
+  task {
+    id
+    isDone
+    latestEventKind
+    action {
+      id
+      name
+    }
+    agent {
+      id
+      name
+      kind
+      user {
+        sub
+      }
+    }
+  }
+}
+    `;
+export const CalendarRunFragmentDoc = gql`
+    fragment CalendarRun on Task {
+  id
+  createdAt
+  finishedAt
+  isDone
+  latestEventKind
+  notBefore
+  action {
+    id
+    name
+  }
+  caller {
+    id
+    user {
+      sub
+    }
+  }
+}
+    `;
+export const MyBookingFragmentDoc = gql`
+    fragment MyBooking on Booking {
+  id
+  start
+  end
+  answer
+  answerReason
+  mustConfirm
+  task {
+    id
+    action {
+      id
+      name
+    }
+    caller {
+      id
+      user {
+        sub
+      }
+    }
+  }
+}
+    `;
+export const CalendarThingFragmentDoc = gql`
+    fragment CalendarThing on Agent {
+  id
+  name
+  thing {
+    id
+    label
+  }
+}
+    `;
 export const RunTaskEventFragmentDoc = gql`
     fragment RunTaskEvent on TaskEvent {
   id
@@ -9983,6 +10400,39 @@ export function useBounceAgentMutation(baseOptions?: ApolloReactHooks.MutationHo
 export type BounceAgentMutationHookResult = ReturnType<typeof useBounceAgentMutation>;
 export type BounceAgentMutationResult = Apollo.MutationResult<BounceAgentMutation>;
 export type BounceAgentMutationOptions = Apollo.BaseMutationOptions<BounceAgentMutation, BounceAgentMutationVariables>;
+export const AnswerBookingDocument = gql`
+    mutation AnswerBooking($input: AnswerBookingInput!) {
+  answerBooking(input: $input) {
+    ...MyBooking
+  }
+}
+    ${MyBookingFragmentDoc}`;
+export type AnswerBookingMutationFn = Apollo.MutationFunction<AnswerBookingMutation, AnswerBookingMutationVariables>;
+
+/**
+ * __useAnswerBookingMutation__
+ *
+ * To run a mutation, you first call `useAnswerBookingMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useAnswerBookingMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [answerBookingMutation, { data, loading, error }] = useAnswerBookingMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useAnswerBookingMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<AnswerBookingMutation, AnswerBookingMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<AnswerBookingMutation, AnswerBookingMutationVariables>(AnswerBookingDocument, options);
+      }
+export type AnswerBookingMutationHookResult = ReturnType<typeof useAnswerBookingMutation>;
+export type AnswerBookingMutationResult = Apollo.MutationResult<AnswerBookingMutation>;
+export type AnswerBookingMutationOptions = Apollo.BaseMutationOptions<AnswerBookingMutation, AnswerBookingMutationVariables>;
 export const CancelTaskDocument = gql`
     mutation CancelTask($task: ID!) {
   cancel(input: {task: $task}) {
@@ -10848,6 +11298,246 @@ export function useLogoBlokLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHoo
 export type LogoBlokQueryHookResult = ReturnType<typeof useLogoBlokQuery>;
 export type LogoBlokLazyQueryHookResult = ReturnType<typeof useLogoBlokLazyQuery>;
 export type LogoBlokQueryResult = Apollo.QueryResult<LogoBlokQuery, LogoBlokQueryVariables>;
+export const LabCalendarDocument = gql`
+    query LabCalendar($start: DateTime!, $end: DateTime!, $agents: [ID!], $agentKinds: [AgentKind!], $identifier: String, $object: ID, $involving: [ID!]) {
+  calendar(
+    start: $start
+    end: $end
+    agents: $agents
+    agentKinds: $agentKinds
+    identifier: $identifier
+    object: $object
+    involving: $involving
+  ) {
+    ...CalendarTask
+  }
+}
+    ${CalendarTaskFragmentDoc}`;
+
+/**
+ * __useLabCalendarQuery__
+ *
+ * To run a query within a React component, call `useLabCalendarQuery` and pass it any options that fit your needs.
+ * When your component renders, `useLabCalendarQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useLabCalendarQuery({
+ *   variables: {
+ *      start: // value for 'start'
+ *      end: // value for 'end'
+ *      agents: // value for 'agents'
+ *      agentKinds: // value for 'agentKinds'
+ *      identifier: // value for 'identifier'
+ *      object: // value for 'object'
+ *      involving: // value for 'involving'
+ *   },
+ * });
+ */
+export function useLabCalendarQuery(baseOptions: ApolloReactHooks.QueryHookOptions<LabCalendarQuery, LabCalendarQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<LabCalendarQuery, LabCalendarQueryVariables>(LabCalendarDocument, options);
+      }
+export function useLabCalendarLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<LabCalendarQuery, LabCalendarQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<LabCalendarQuery, LabCalendarQueryVariables>(LabCalendarDocument, options);
+        }
+export type LabCalendarQueryHookResult = ReturnType<typeof useLabCalendarQuery>;
+export type LabCalendarLazyQueryHookResult = ReturnType<typeof useLabCalendarLazyQuery>;
+export type LabCalendarQueryResult = Apollo.QueryResult<LabCalendarQuery, LabCalendarQueryVariables>;
+export const PlannableAgentsDocument = gql`
+    query PlannableAgents {
+  people: agents(filters: {kind: HUMAN}, pagination: {limit: 100}) {
+    ...PlannableAgent
+  }
+  apps: agents(
+    filters: {excludeKinds: [HUMAN, THING]}
+    ordering: [{lastSeen: DESC}]
+    pagination: {limit: 100}
+  ) {
+    ...PlannableAgent
+  }
+}
+    ${PlannableAgentFragmentDoc}`;
+
+/**
+ * __usePlannableAgentsQuery__
+ *
+ * To run a query within a React component, call `usePlannableAgentsQuery` and pass it any options that fit your needs.
+ * When your component renders, `usePlannableAgentsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = usePlannableAgentsQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function usePlannableAgentsQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<PlannableAgentsQuery, PlannableAgentsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<PlannableAgentsQuery, PlannableAgentsQueryVariables>(PlannableAgentsDocument, options);
+      }
+export function usePlannableAgentsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<PlannableAgentsQuery, PlannableAgentsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<PlannableAgentsQuery, PlannableAgentsQueryVariables>(PlannableAgentsDocument, options);
+        }
+export type PlannableAgentsQueryHookResult = ReturnType<typeof usePlannableAgentsQuery>;
+export type PlannableAgentsLazyQueryHookResult = ReturnType<typeof usePlannableAgentsLazyQuery>;
+export type PlannableAgentsQueryResult = Apollo.QueryResult<PlannableAgentsQuery, PlannableAgentsQueryVariables>;
+export const ResourceBookingsDocument = gql`
+    query ResourceBookings($start: DateTime!, $end: DateTime!, $identifier: String, $object: ID) {
+  bookings(start: $start, end: $end, identifier: $identifier, object: $object) {
+    ...ResourceBooking
+  }
+}
+    ${ResourceBookingFragmentDoc}`;
+
+/**
+ * __useResourceBookingsQuery__
+ *
+ * To run a query within a React component, call `useResourceBookingsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useResourceBookingsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useResourceBookingsQuery({
+ *   variables: {
+ *      start: // value for 'start'
+ *      end: // value for 'end'
+ *      identifier: // value for 'identifier'
+ *      object: // value for 'object'
+ *   },
+ * });
+ */
+export function useResourceBookingsQuery(baseOptions: ApolloReactHooks.QueryHookOptions<ResourceBookingsQuery, ResourceBookingsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<ResourceBookingsQuery, ResourceBookingsQueryVariables>(ResourceBookingsDocument, options);
+      }
+export function useResourceBookingsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<ResourceBookingsQuery, ResourceBookingsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<ResourceBookingsQuery, ResourceBookingsQueryVariables>(ResourceBookingsDocument, options);
+        }
+export type ResourceBookingsQueryHookResult = ReturnType<typeof useResourceBookingsQuery>;
+export type ResourceBookingsLazyQueryHookResult = ReturnType<typeof useResourceBookingsLazyQuery>;
+export type ResourceBookingsQueryResult = Apollo.QueryResult<ResourceBookingsQuery, ResourceBookingsQueryVariables>;
+export const CalendarRunsDocument = gql`
+    query CalendarRuns($start: DateTime!, $end: DateTime!, $user: ID, $limit: Int = 1000) {
+  tasks(
+    filters: {rootIsnull: true, humanInduced: true, createdAfter: $start, createdBefore: $end, user: $user}
+    ordering: [{createdAt: ASC}]
+    pagination: {limit: $limit}
+  ) {
+    ...CalendarRun
+  }
+}
+    ${CalendarRunFragmentDoc}`;
+
+/**
+ * __useCalendarRunsQuery__
+ *
+ * To run a query within a React component, call `useCalendarRunsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useCalendarRunsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useCalendarRunsQuery({
+ *   variables: {
+ *      start: // value for 'start'
+ *      end: // value for 'end'
+ *      user: // value for 'user'
+ *      limit: // value for 'limit'
+ *   },
+ * });
+ */
+export function useCalendarRunsQuery(baseOptions: ApolloReactHooks.QueryHookOptions<CalendarRunsQuery, CalendarRunsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<CalendarRunsQuery, CalendarRunsQueryVariables>(CalendarRunsDocument, options);
+      }
+export function useCalendarRunsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<CalendarRunsQuery, CalendarRunsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<CalendarRunsQuery, CalendarRunsQueryVariables>(CalendarRunsDocument, options);
+        }
+export type CalendarRunsQueryHookResult = ReturnType<typeof useCalendarRunsQuery>;
+export type CalendarRunsLazyQueryHookResult = ReturnType<typeof useCalendarRunsLazyQuery>;
+export type CalendarRunsQueryResult = Apollo.QueryResult<CalendarRunsQuery, CalendarRunsQueryVariables>;
+export const MyBookingsDocument = gql`
+    query MyBookings($openOnly: Boolean! = true) {
+  myBookings(openOnly: $openOnly) {
+    ...MyBooking
+  }
+}
+    ${MyBookingFragmentDoc}`;
+
+/**
+ * __useMyBookingsQuery__
+ *
+ * To run a query within a React component, call `useMyBookingsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useMyBookingsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useMyBookingsQuery({
+ *   variables: {
+ *      openOnly: // value for 'openOnly'
+ *   },
+ * });
+ */
+export function useMyBookingsQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<MyBookingsQuery, MyBookingsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<MyBookingsQuery, MyBookingsQueryVariables>(MyBookingsDocument, options);
+      }
+export function useMyBookingsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<MyBookingsQuery, MyBookingsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<MyBookingsQuery, MyBookingsQueryVariables>(MyBookingsDocument, options);
+        }
+export type MyBookingsQueryHookResult = ReturnType<typeof useMyBookingsQuery>;
+export type MyBookingsLazyQueryHookResult = ReturnType<typeof useMyBookingsLazyQuery>;
+export type MyBookingsQueryResult = Apollo.QueryResult<MyBookingsQuery, MyBookingsQueryVariables>;
+export const CalendarThingsDocument = gql`
+    query CalendarThings($search: String) {
+  agents(filters: {kind: THING, search: $search}, pagination: {limit: 200}) {
+    ...CalendarThing
+  }
+}
+    ${CalendarThingFragmentDoc}`;
+
+/**
+ * __useCalendarThingsQuery__
+ *
+ * To run a query within a React component, call `useCalendarThingsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useCalendarThingsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useCalendarThingsQuery({
+ *   variables: {
+ *      search: // value for 'search'
+ *   },
+ * });
+ */
+export function useCalendarThingsQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<CalendarThingsQuery, CalendarThingsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<CalendarThingsQuery, CalendarThingsQueryVariables>(CalendarThingsDocument, options);
+      }
+export function useCalendarThingsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<CalendarThingsQuery, CalendarThingsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<CalendarThingsQuery, CalendarThingsQueryVariables>(CalendarThingsDocument, options);
+        }
+export type CalendarThingsQueryHookResult = ReturnType<typeof useCalendarThingsQuery>;
+export type CalendarThingsLazyQueryHookResult = ReturnType<typeof useCalendarThingsLazyQuery>;
+export type CalendarThingsQueryResult = Apollo.QueryResult<CalendarThingsQuery, CalendarThingsQueryVariables>;
 export const SearchMemoryDrawerDocument = gql`
     query SearchMemoryDrawer($search: String, $implementation: ID, $values: [ID!], $identifier: String, $pagination: OffsetPaginationInput) {
   options: memoryDrawers(

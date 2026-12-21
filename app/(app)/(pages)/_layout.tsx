@@ -34,6 +34,7 @@ const PAGES: Record<string, string> = {
   'agents/index': 'Agents',
   'bloks/index': 'Bloks',
   'spaces/index': 'Spaces',
+  'calendar/index': 'Calendar',
   streams: 'Streams',
   'calls/index': 'Calls',
   'alpaka/index': 'Chat',

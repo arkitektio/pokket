@@ -12,7 +12,7 @@ import { argsPlaced, blokStarts } from '@/lib/rekuest/run/assignBloks';
 import { portLabel } from '@/lib/ports/presentation';
 import { Text } from '@/components/ui/text';
 import { objectArgs, type parseOn } from '@/lib/rekuest/assign/runOrAsk';
-import { useAssign } from '@/lib/rekuest/assign/useAssignAction';
+import { type AssignSchedule, useAssign } from '@/lib/rekuest/assign/useAssignAction';
 import { isAhead, whenLabel, type RunWhen } from '@/lib/rekuest/assign/when';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { CalendarClock, Play } from 'lucide-react-native';
@@ -36,6 +36,7 @@ export function AssignForm({
   onRemember,
   implementation,
   docked = false,
+  schedule,
 }: {
   action: AssignActionFragment;
   on: ReturnType<typeof parseOn>;
@@ -45,6 +46,8 @@ export function AssignForm({
   implementation?: ChosenImplementation;
   /** The form is the page: its Assign goes in the dock. */
   docked?: boolean;
+  /** Planned on the calendar: it starts held back until then, for as long and reminding as picked there. */
+  schedule?: AssignSchedule | null;
 }) {
   const colors = useThemeColors();
   const ports = React.useMemo(() => action.args.filter(notEmpty) as FormPort[], [action.args]);
@@ -58,7 +61,8 @@ export function AssignForm({
   const [chosen, setChosen] = React.useState<ChosenImplementation | null>(null);
   const target = implementation ?? chosen;
   const [error, setError] = React.useState<string | null>(null);
-  const [when, setWhen] = React.useState<RunWhen>({ kind: 'now' });
+  // A plan stays a plan: should its time pass while the form is filled, submitting says so instead of running it now.
+  const [when, setWhen] = React.useState<RunWhen>(() => (schedule ? { kind: 'later', at: new Date(schedule.notBefore) } : { kind: 'now' }));
   // Which agents can take what is picked, when the run is left to the server to place.
   const { data: providing } = useActionImplementationsQuery({ variables: { hash: action.hash }, skip: !!target, fetchPolicy: 'cache-first' });
   const [fit, setFit] = React.useState<FitDecision>({});
@@ -101,7 +105,13 @@ export function AssignForm({
         { action: action.id, implementation: target?.id ?? pinned?.id },
         args,
         undefined,
-        when.kind === 'later' ? { notBefore: when.at.toISOString() } : undefined,
+        when.kind === 'later'
+          ? {
+              notBefore: when.at.toISOString(),
+              durationSeconds: schedule?.durationSeconds,
+              remindBeforeSeconds: schedule?.remindBeforeSeconds,
+            }
+          : undefined,
       );
       onRemember(args);
       // The task's page is live from its first event; that is where a run is followed.

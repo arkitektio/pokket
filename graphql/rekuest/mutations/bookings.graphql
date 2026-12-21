@@ -1,0 +1,5 @@
+mutation AnswerBooking($input: AnswerBookingInput!) {
+  answerBooking(input: $input) {
+    ...MyBooking
+  }
+}
