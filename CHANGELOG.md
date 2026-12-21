@@ -1,3 +1,10 @@
+# [3.20.0](https://github.com/arkitektio/pokket/compare/v3.19.0...v3.20.0) (2026-12-21)
+
+
+### Features
+
+* **mikro:** read a table dataset's rows in a sheet ([1d2fc8b](https://github.com/arkitektio/pokket/commit/1d2fc8becbc3d771e852643bde1766690eae4f79))
+
 # [3.19.0](https://github.com/arkitektio/pokket/compare/v3.18.0...v3.19.0) (2026-12-21)
 
 
