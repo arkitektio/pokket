@@ -4,7 +4,8 @@ import { useQuery } from '@/lib/mikro/funcs';
 import type { DocumentNode } from 'graphql';
 import { useLocalSearchParams } from 'expo-router';
 import * as React from 'react';
-import { RefreshControl, ScrollView } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
+import Animated, { Extrapolation, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { MikroMissing, MikroScreen } from './states';
 
 /**
@@ -76,16 +77,65 @@ function Body<TData, TItem>({
   };
 
   if (!item) return <MikroMissing loading={loading} error={error} what={what} />;
-  return (
-    <>
-      {hero?.(item)}
-      <ScrollView
-        className="flex-1 bg-background"
-        contentContainerStyle={{ paddingBottom: 40 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />}
-      >
+  const refreshControl = <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />;
+  if (hero) {
+    return (
+      <HeroScroll hero={hero(item)} refreshControl={refreshControl}>
         {children(item)}
-      </ScrollView>
-    </>
+      </HeroScroll>
+    );
+  }
+  return (
+    <ScrollView className="flex-1 bg-background" contentContainerStyle={{ paddingBottom: 40 }} refreshControl={refreshControl}>
+      {children(item)}
+    </ScrollView>
+  );
+}
+
+/**
+ * A hero over the top of the page that goes as the page scrolls up and is
+ * back at the top. It floats over the scroll view instead of scrolling in
+ * it, so a scene keeps its own gestures.
+ */
+function HeroScroll({
+  hero,
+  refreshControl,
+  children,
+}: {
+  hero: React.ReactNode;
+  refreshControl: React.ReactElement<React.ComponentProps<typeof RefreshControl>>;
+  children: React.ReactNode;
+}) {
+  const [height, setHeight] = React.useState(0);
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler((event) => {
+    scrollY.set(event.contentOffset.y);
+  });
+  const shift = useAnimatedStyle(() => {
+    const y = scrollY.get();
+    return {
+      transform: [{ translateY: -Math.max(0, y) }],
+      opacity: height ? interpolate(y, [0, height * 0.8], [1, 0], Extrapolation.CLAMP) : 1,
+    };
+  });
+  return (
+    <View className="flex-1 overflow-hidden bg-background">
+      <Animated.ScrollView
+        className="flex-1"
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingTop: height, paddingBottom: 40 }}
+        refreshControl={React.cloneElement(refreshControl, { progressViewOffset: height })}
+      >
+        {children}
+      </Animated.ScrollView>
+      <Animated.View
+        style={shift}
+        onLayout={(event) => setHeight(Math.round(event.nativeEvent.layout.height))}
+        className="absolute left-0 right-0 top-0"
+      >
+        {hero}
+      </Animated.View>
+    </View>
   );
 }
