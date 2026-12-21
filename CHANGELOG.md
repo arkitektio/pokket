@@ -1,3 +1,10 @@
+# [3.30.0](https://github.com/arkitektio/pokket/compare/v3.29.0...v3.30.0) (2026-12-21)
+
+
+### Features
+
+* **mikro:** Info shows what was recorded about what the viewer shows ([1cbdb66](https://github.com/arkitektio/pokket/commit/1cbdb66447adf3435989931ccaa108cadc9acaa9))
+
 # [3.29.0](https://github.com/arkitektio/pokket/compare/v3.28.1...v3.29.0) (2026-12-21)
 
 
