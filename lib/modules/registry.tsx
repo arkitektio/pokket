@@ -1,6 +1,7 @@
 import type { LucideIcon, LucideProps } from "lucide-react-native";
 import {
   Bell,
+  ClipboardList,
   LayoutTemplate,
   Refrigerator,
   ChartLine,
@@ -86,6 +87,7 @@ const ICONS: Record<string, LucideIcon> = {
   "scan-search": ScanSearch,
   shapes: Shapes,
   tag: Tag,
+  "clipboard-list": ClipboardList,
   "table-2": Table2,
   flag: Flag,
   home: Home,

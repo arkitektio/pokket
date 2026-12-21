@@ -1,0 +1,6 @@
+# Perform a protocol: what filled each role, the values noted.
+mutation RecordProtocolRun($input: RecordEventInput!) {
+  recordEvent(input: $input) {
+    ...DetailProtocolRun
+  }
+}

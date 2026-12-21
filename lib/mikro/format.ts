@@ -14,6 +14,9 @@ export const mikroRoute = {
   entity: (id: string) => `/mikro/entities/${id}`,
   entityKind: (id: string) => `/mikro/entitykinds/${id}`,
   storage: (id: string) => `/mikro/storages/${id}`,
+  protocol: (id: string) => `/mikro/protocols/${id}`,
+  perform: (id: string) => `/mikro/protocols/perform/${id}`,
+  run: (id: string) => `/mikro/runs/${id}`,
 };
 
 /** `COORDINATE_FIELD` → `Coordinate field`. */

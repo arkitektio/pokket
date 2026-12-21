@@ -48,6 +48,7 @@ const PAGES: Record<string, string> = {
   'mikro/annotations/index': 'Annotations',
   'mikro/entities/index': 'Entities',
   'mikro/entitykinds/index': 'Kinds',
+  'mikro/protocols/index': 'Protocols',
   'team/index': 'Team',
   'team/collaborations/index': 'Collaborations',
   'team/mandates/index': 'Mandates',
@@ -139,6 +140,9 @@ export default function PagesLayout() {
         <Stack.Screen name="mikro/charts/[id]" options={{ title: 'Chart' }} />
         <Stack.Screen name="mikro/annotations/[id]" options={{ title: 'Annotation' }} />
         <Stack.Screen name="mikro/entities/[id]" options={{ title: 'Entity' }} />
+        <Stack.Screen name="mikro/protocols/[id]" options={{ title: 'Protocol' }} />
+        <Stack.Screen name="mikro/protocols/perform/[id]" options={{ title: 'Perform' }} />
+        <Stack.Screen name="mikro/runs/[id]" options={{ title: 'Run' }} />
         <Stack.Screen name="mikro/entitykinds/[id]" options={{ title: 'Kind' }} />
         {/* The graph pans under the finger: no swipe back over it. */}
         <Stack.Screen name="mikro/entitygraph/[kind]/[id]" options={{ title: 'Graph', gestureEnabled: false }} />

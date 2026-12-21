@@ -1,0 +1,37 @@
+query GetProtocols($filters: ProtocolFilter, $ordering: [ProtocolOrder!], $pagination: OffsetPaginationInput) {
+  protocols(filters: $filters, ordering: $ordering, pagination: $pagination) {
+    ...ListProtocol
+  }
+}
+
+query GetProtocol($id: ID!) {
+  protocol(id: $id) {
+    ...DetailProtocol
+  }
+}
+
+query GetProtocolRuns($filters: EventFilter, $ordering: [EventOrder!], $pagination: OffsetPaginationInput) {
+  events(filters: $filters, ordering: $ordering, pagination: $pagination) {
+    ...ListProtocolRun
+  }
+}
+
+query GetProtocolRun($id: ID!) {
+  event(id: $id) {
+    ...DetailProtocolRun
+  }
+}
+
+# What may fill a role: the entities its kinds, categories or tags admit.
+query RoleEntityOptions($search: String, $kind: ID, $category: [KindCategory!], $admittedBy: AdmittedByInput, $limit: Int) {
+  entities(
+    filters: { search: $search, kind: $kind, category: $category, admittedBy: $admittedBy }
+    pagination: { limit: $limit }
+  ) {
+    id
+    name
+    kind {
+      ...ProtocolKindRef
+    }
+  }
+}

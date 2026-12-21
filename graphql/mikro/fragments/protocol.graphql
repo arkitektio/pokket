@@ -1,0 +1,156 @@
+# Protocols: steps written as text whose @role and #parameter badges name
+# what a run takes and notes (orkestrator's mikro protocols).
+
+fragment ProtocolKindRef on EntityKind {
+  id
+  key
+  label
+  category
+}
+
+fragment ProtocolParameter on Parameter {
+  key
+  type
+  label
+  description
+  unit
+  choices {
+    value
+    label
+    description
+  }
+  min
+  max
+}
+
+fragment ProtocolRole on ProtocolRole {
+  key
+  direction
+  kinds {
+    ...ProtocolKindRef
+  }
+  categories
+  tags
+  min
+  max
+  implicit
+  parameters {
+    ...ProtocolParameter
+  }
+}
+
+fragment ListProtocol on Protocol {
+  id
+  name
+  description
+  createdAt
+  symbol {
+    ...KindSymbolRef
+  }
+  roles {
+    ...ProtocolRole
+  }
+  parameters {
+    ...ProtocolParameter
+  }
+  version {
+    id
+    number
+  }
+}
+
+# A protocol as one save left it: what a run that pinned it followed.
+fragment ProtocolVersionSpec on ProtocolVersion {
+  id
+  number
+  date
+  change
+  name
+  document
+  media {
+    ...MediaStore
+  }
+  roles {
+    ...ProtocolRole
+  }
+  parameters {
+    ...ProtocolParameter
+  }
+}
+
+fragment DetailProtocol on Protocol {
+  ...ListProtocol
+  creator {
+    sub
+    preferredUsername
+  }
+  document
+  media {
+    ...MediaStore
+  }
+  durationMinutes
+  version {
+    ...ProtocolVersionSpec
+  }
+  versions {
+    id
+    number
+    date
+    change
+  }
+}
+
+fragment ProtocolParticipant on Participant {
+  id
+  role
+  direction
+  parameters
+  entity {
+    id
+    name
+    kind {
+      ...ProtocolKindRef
+    }
+  }
+}
+
+# A run of a protocol (an event of category PROCEDURE).
+fragment ListProtocolRun on Event {
+  id
+  name
+  start
+  end
+  createdAt
+  note
+  creator {
+    sub
+    preferredUsername
+  }
+  protocol {
+    id
+    name
+  }
+  protocolVersion {
+    id
+    number
+  }
+  participants {
+    ...ProtocolParticipant
+  }
+}
+
+fragment DetailProtocolRun on Event {
+  ...ListProtocolRun
+  parameters
+  revision
+  protocol {
+    id
+    name
+    version {
+      ...ProtocolVersionSpec
+    }
+  }
+  protocolVersion {
+    ...ProtocolVersionSpec
+  }
+}

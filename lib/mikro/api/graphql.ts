@@ -2016,10 +2016,12 @@ export type BigFileStore = {
   accessGrant: BigFileAccessGrant;
   bucket: Scalars['String']['output'];
   contentType?: Maybe<Scalars['String']['output']>;
-  /** What the bytes are: the hex SHA-256 composite over parts cut at a size that follows from the file's size (`digestAlgorithm`). Two files with the same digest and size hold the same bytes. Null while it is owed */
+  /** What the bytes are (`digestAlgorithm`): an object's SHA-256 composite over parts cut at a size that follows from its size, or a prefix store's SHA-256 over its objects' digests. Two stores with the same digest hold the same bytes. Null while it is owed */
   digest?: Maybe<Scalars['String']['output']>;
-  /** How `digest` was computed: `sha256-composite` */
+  /** How `digest` was computed: `sha256-composite` or `sha256-manifest` */
   digestAlgorithm?: Maybe<Scalars['String']['output']>;
+  /** When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change */
+  digestFinalAt?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['ID']['output'];
   key: Scalars['String']['output'];
   /** The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this */
@@ -6453,6 +6455,12 @@ export type FabriksStore = {
   axes?: Maybe<Array<Scalars['String']['output']>>;
   bucket: Scalars['String']['output'];
   counts?: Maybe<Scalars['JSON']['output']>;
+  /** What the bytes are (`digestAlgorithm`): an object's SHA-256 composite over parts cut at a size that follows from its size, or a prefix store's SHA-256 over its objects' digests. Two stores with the same digest hold the same bytes. Null while it is owed */
+  digest?: Maybe<Scalars['String']['output']>;
+  /** How `digest` was computed: `sha256-composite` or `sha256-manifest` */
+  digestAlgorithm?: Maybe<Scalars['String']['output']>;
+  /** When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change */
+  digestFinalAt?: Maybe<Scalars['DateTime']['output']>;
   encoding?: Maybe<Scalars['JSON']['output']>;
   files?: Maybe<Scalars['JSON']['output']>;
   grid?: Maybe<Scalars['JSON']['output']>;
@@ -8753,6 +8761,12 @@ export type KonnektionStore = {
   axes?: Maybe<Array<Scalars['String']['output']>>;
   bucket: Scalars['String']['output'];
   counts?: Maybe<Scalars['JSON']['output']>;
+  /** What the bytes are (`digestAlgorithm`): an object's SHA-256 composite over parts cut at a size that follows from its size, or a prefix store's SHA-256 over its objects' digests. Two stores with the same digest hold the same bytes. Null while it is owed */
+  digest?: Maybe<Scalars['String']['output']>;
+  /** How `digest` was computed: `sha256-composite` or `sha256-manifest` */
+  digestAlgorithm?: Maybe<Scalars['String']['output']>;
+  /** When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change */
+  digestFinalAt?: Maybe<Scalars['DateTime']['output']>;
   encoding?: Maybe<Scalars['JSON']['output']>;
   files?: Maybe<Scalars['JSON']['output']>;
   grid?: Maybe<Scalars['JSON']['output']>;
@@ -8823,6 +8837,12 @@ export type KulisseStore = {
   /** The box the default scene occupies, `{min: [x, y, z], max: [x, y, z]}` in the model's own coordinates. Null when nothing declares a box */
   bounds?: Maybe<Scalars['JSON']['output']>;
   bucket: Scalars['String']['output'];
+  /** What the bytes are (`digestAlgorithm`): the SHA-256 composite over parts cut at a size that follows from its size. Not `ref`, which is the plain SHA-256. Null while it is owed */
+  digest?: Maybe<Scalars['String']['output']>;
+  /** How `digest` was computed: `sha256-composite` */
+  digestAlgorithm?: Maybe<Scalars['String']['output']>;
+  /** When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change */
+  digestFinalAt?: Maybe<Scalars['DateTime']['output']>;
   /** The glTF extensions the model uses */
   extensionsUsed?: Maybe<Array<Scalars['String']['output']>>;
   /** The tool that wrote the model, as it says */
@@ -10310,6 +10330,12 @@ export type MediaStore = {
   accessGrant: MediaAccessGrant;
   bucket: Scalars['String']['output'];
   contentType?: Maybe<Scalars['String']['output']>;
+  /** What the bytes are (`digestAlgorithm`): an object's SHA-256 composite over parts cut at a size that follows from its size, or a prefix store's SHA-256 over its objects' digests. Two stores with the same digest hold the same bytes. Null while it is owed */
+  digest?: Maybe<Scalars['String']['output']>;
+  /** How `digest` was computed: `sha256-composite` or `sha256-manifest` */
+  digestAlgorithm?: Maybe<Scalars['String']['output']>;
+  /** When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change */
+  digestFinalAt?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['ID']['output'];
   key: Scalars['String']['output'];
   /** The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this */
@@ -13857,6 +13883,12 @@ export type ParquetStore = {
   accessGrant: ParquetAccessGrant;
   bucket: Scalars['String']['output'];
   contentType?: Maybe<Scalars['String']['output']>;
+  /** What the bytes are (`digestAlgorithm`): an object's SHA-256 composite over parts cut at a size that follows from its size, or a prefix store's SHA-256 over its objects' digests. Two stores with the same digest hold the same bytes. Null while it is owed */
+  digest?: Maybe<Scalars['String']['output']>;
+  /** How `digest` was computed: `sha256-composite` or `sha256-manifest` */
+  digestAlgorithm?: Maybe<Scalars['String']['output']>;
+  /** When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change */
+  digestFinalAt?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['ID']['output'];
   key: Scalars['String']['output'];
   /** The byte budget the upload grant advertised for this store. Advertised, not enforced: a session policy bounds what a credential may write, never how much, so a store may exceed this */
@@ -15414,7 +15446,7 @@ export type Query = {
   file: File;
   /** The files of this organization that may already hold a file a client is about to upload: the same size and the same `sample` (the SHA-256 of the size and the first, middle and last 4 MiB -- `BigFileStore.sample`). A candidate, not a proof: a candidate whose `store.digest` is known can be compared with the client's own digest of the whole file. Oldest first */
   fileCandidates: Array<File>;
-  /** The sets of files of this organization holding the same bytes (the same `store.digest` and size), most redundant bytes first. Files whose digest is still owed are in none: `digest_bigfiles` records it */
+  /** The sets of files of this organization holding the same bytes (the same `store.digest` and size), most redundant bytes first. Files whose digest is still owed are in none: `digest_stores` records it */
   fileDuplicateGroups: Array<DuplicateFileGroup>;
   /** List files (raw microscopy files such as .czi or .ome.tiff) */
   files: Array<File>;
@@ -19194,6 +19226,12 @@ export type SparseStore = {
   /** Get temporary S3 read credentials for the sparse store. */
   accessGrant: SparseAccessGrant;
   bucket: Scalars['String']['output'];
+  /** What the bytes are (`digestAlgorithm`): an object's SHA-256 composite over parts cut at a size that follows from its size, or a prefix store's SHA-256 over its objects' digests. Two stores with the same digest hold the same bytes. Null while it is owed */
+  digest?: Maybe<Scalars['String']['output']>;
+  /** How `digest` was computed: `sha256-composite` or `sha256-manifest` */
+  digestAlgorithm?: Maybe<Scalars['String']['output']>;
+  /** When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change */
+  digestFinalAt?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['ID']['output'];
   key: Scalars['String']['output'];
   /** The stored layouts, one per `layouts/<encoding>` child. Which axis a layout's `indptr` indexes decides which question it answers in one contiguous read, so a store holding one layout offers one capability and a store holding both offers both. Empty while the store is unpopulated, which is the only state in which what it holds is unknown */
@@ -21573,6 +21611,12 @@ export type ZarrStore = {
   /** Effective inner chunk shape — the brick/residency unit a reader can decode. For sharded arrays this is the sharding codec's inner chunk_shape, not the chunk-grid (shard) shape. */
   chunks: Array<Scalars['Int']['output']>;
   codecs?: Maybe<Scalars['JSON']['output']>;
+  /** What the bytes are (`digestAlgorithm`): an object's SHA-256 composite over parts cut at a size that follows from its size, or a prefix store's SHA-256 over its objects' digests. Two stores with the same digest hold the same bytes. Null while it is owed */
+  digest?: Maybe<Scalars['String']['output']>;
+  /** How `digest` was computed: `sha256-composite` or `sha256-manifest` */
+  digestAlgorithm?: Maybe<Scalars['String']['output']>;
+  /** When the digest became final: nothing can write to the store any more, and nothing changed since. Null while it could still change */
+  digestFinalAt?: Maybe<Scalars['DateTime']['output']>;
   dimensionNames?: Maybe<Array<Maybe<Scalars['String']['output']>>>;
   dtype?: Maybe<Scalars['String']['output']>;
   fillValue: Scalars['JSON']['output'];
@@ -21787,6 +21831,24 @@ export type ListAnnotationFragment = { __typename?: 'Annotation', id: string, na
 
 export type DetailAnnotationFragment = { __typename?: 'Annotation', description?: string | null, strokeColor?: Array<number> | null, fillColor?: Array<number> | null, filled: boolean, id: string, name: string, kind: AnnotationKind, intrinsicBbox?: { __typename?: 'BoundingBox', min: Array<number>, max: Array<number> } | null, collection: { __typename?: 'AnnotationCollection', description?: string | null, id: string, name: string, scene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null }, coordinates: Array<{ __typename?: 'Coordinate', name: string, value: number }> };
 
+export type ProtocolKindRefFragment = { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory };
+
+export type ProtocolParameterFragment = { __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null };
+
+export type ProtocolRoleFragment = { __typename?: 'ProtocolRole', key: string, direction: RoleDirection, categories: Array<KindCategory>, tags: Array<string>, min: number, max?: number | null, implicit: boolean, kinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> };
+
+export type ListProtocolFragment = { __typename?: 'Protocol', id: string, name: string, description?: string | null, createdAt: string, symbol?: { __typename?: 'KindSymbol', hash: string } | null, roles: Array<{ __typename?: 'ProtocolRole', key: string, direction: RoleDirection, categories: Array<KindCategory>, tags: Array<string>, min: number, max?: number | null, implicit: boolean, kinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }>, version: { __typename?: 'ProtocolVersion', id: string, number: number } };
+
+export type ProtocolVersionSpecFragment = { __typename?: 'ProtocolVersion', id: string, number: number, date: string, change?: string | null, name: string, document?: any | null, media: Array<{ __typename?: 'MediaStore', id: string, key: string, bucket: string }>, roles: Array<{ __typename?: 'ProtocolRole', key: string, direction: RoleDirection, categories: Array<KindCategory>, tags: Array<string>, min: number, max?: number | null, implicit: boolean, kinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> };
+
+export type DetailProtocolFragment = { __typename?: 'Protocol', document?: any | null, durationMinutes?: number | null, id: string, name: string, description?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, media: Array<{ __typename?: 'MediaStore', id: string, key: string, bucket: string }>, version: { __typename?: 'ProtocolVersion', id: string, number: number, date: string, change?: string | null, name: string, document?: any | null, media: Array<{ __typename?: 'MediaStore', id: string, key: string, bucket: string }>, roles: Array<{ __typename?: 'ProtocolRole', key: string, direction: RoleDirection, categories: Array<KindCategory>, tags: Array<string>, min: number, max?: number | null, implicit: boolean, kinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> }, versions: Array<{ __typename?: 'ProtocolVersion', id: string, number: number, date: string, change?: string | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null, roles: Array<{ __typename?: 'ProtocolRole', key: string, direction: RoleDirection, categories: Array<KindCategory>, tags: Array<string>, min: number, max?: number | null, implicit: boolean, kinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> };
+
+export type ProtocolParticipantFragment = { __typename?: 'Participant', id: string, role: string, direction?: RoleDirection | null, parameters: any, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory } } };
+
+export type ListProtocolRunFragment = { __typename?: 'Event', id: string, name?: string | null, start?: string | null, end?: string | null, createdAt: string, note?: string | null, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, protocolVersion?: { __typename?: 'ProtocolVersion', id: string, number: number } | null, participants: Array<{ __typename?: 'Participant', id: string, role: string, direction?: RoleDirection | null, parameters: any, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory } } }> };
+
+export type DetailProtocolRunFragment = { __typename?: 'Event', parameters: any, revision: number, id: string, name?: string | null, start?: string | null, end?: string | null, createdAt: string, note?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string, version: { __typename?: 'ProtocolVersion', id: string, number: number, date: string, change?: string | null, name: string, document?: any | null, media: Array<{ __typename?: 'MediaStore', id: string, key: string, bucket: string }>, roles: Array<{ __typename?: 'ProtocolRole', key: string, direction: RoleDirection, categories: Array<KindCategory>, tags: Array<string>, min: number, max?: number | null, implicit: boolean, kinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> } } | null, protocolVersion?: { __typename?: 'ProtocolVersion', id: string, number: number, date: string, change?: string | null, name: string, document?: any | null, media: Array<{ __typename?: 'MediaStore', id: string, key: string, bucket: string }>, roles: Array<{ __typename?: 'ProtocolRole', key: string, direction: RoleDirection, categories: Array<KindCategory>, tags: Array<string>, min: number, max?: number | null, implicit: boolean, kinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> } | null, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, participants: Array<{ __typename?: 'Participant', id: string, role: string, direction?: RoleDirection | null, parameters: any, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory } } }> };
+
 export type ListSceneFragment = { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null };
 
 export type DetailSceneFragment = { __typename?: 'Scene', preferredView: PreferredView, backgroundColor?: Array<number> | null, id: string, name: string, worldCoordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, layers: Array<{ __typename?: 'AnnotationLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'FixtureLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'ImageLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'IntensityLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'LabelLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'MeshLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'NetworkLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'PhasorLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'PointLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'RgbLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'TrackLayer', id: string, name?: string | null, kind: LayerKind } | { __typename?: 'VectorLayer', id: string, name?: string | null, kind: LayerKind }>, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null };
@@ -21933,6 +21995,13 @@ export type RequestGeneralMediaAccessMutationVariables = Exact<{
 
 
 export type RequestGeneralMediaAccessMutation = { __typename?: 'Mutation', requestGeneralMediaAccess: { __typename?: 'GeneralMediaAccessGrant', accessKey: string, secretKey: string, sessionToken: string, expiresIn: number, region: string, bucket: string } };
+
+export type RecordProtocolRunMutationVariables = Exact<{
+  input: RecordEventInput;
+}>;
+
+
+export type RecordProtocolRunMutation = { __typename?: 'Mutation', recordEvent: { __typename?: 'Event', parameters: any, revision: number, id: string, name?: string | null, start?: string | null, end?: string | null, createdAt: string, note?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string, version: { __typename?: 'ProtocolVersion', id: string, number: number, date: string, change?: string | null, name: string, document?: any | null, media: Array<{ __typename?: 'MediaStore', id: string, key: string, bucket: string }>, roles: Array<{ __typename?: 'ProtocolRole', key: string, direction: RoleDirection, categories: Array<KindCategory>, tags: Array<string>, min: number, max?: number | null, implicit: boolean, kinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> } } | null, protocolVersion?: { __typename?: 'ProtocolVersion', id: string, number: number, date: string, change?: string | null, name: string, document?: any | null, media: Array<{ __typename?: 'MediaStore', id: string, key: string, bucket: string }>, roles: Array<{ __typename?: 'ProtocolRole', key: string, direction: RoleDirection, categories: Array<KindCategory>, tags: Array<string>, min: number, max?: number | null, implicit: boolean, kinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> } | null, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, participants: Array<{ __typename?: 'Participant', id: string, role: string, direction?: RoleDirection | null, parameters: any, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory } } }> } };
 
 export type PlaceEntityMutationVariables = Exact<{
   input: PlaceEntityInput;
@@ -22298,6 +22367,49 @@ export type GetKindEntitiesQueryVariables = Exact<{
 
 
 export type GetKindEntitiesQuery = { __typename?: 'Query', entities: Array<{ __typename?: 'Entity', id: string, name: string, createdAt: string, attributes: any }> };
+
+export type GetProtocolsQueryVariables = Exact<{
+  filters?: InputMaybe<ProtocolFilter>;
+  ordering?: InputMaybe<Array<ProtocolOrder> | ProtocolOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+}>;
+
+
+export type GetProtocolsQuery = { __typename?: 'Query', protocols: Array<{ __typename?: 'Protocol', id: string, name: string, description?: string | null, createdAt: string, symbol?: { __typename?: 'KindSymbol', hash: string } | null, roles: Array<{ __typename?: 'ProtocolRole', key: string, direction: RoleDirection, categories: Array<KindCategory>, tags: Array<string>, min: number, max?: number | null, implicit: boolean, kinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }>, version: { __typename?: 'ProtocolVersion', id: string, number: number } }> };
+
+export type GetProtocolQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type GetProtocolQuery = { __typename?: 'Query', protocol: { __typename?: 'Protocol', document?: any | null, durationMinutes?: number | null, id: string, name: string, description?: string | null, createdAt: string, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, media: Array<{ __typename?: 'MediaStore', id: string, key: string, bucket: string }>, version: { __typename?: 'ProtocolVersion', id: string, number: number, date: string, change?: string | null, name: string, document?: any | null, media: Array<{ __typename?: 'MediaStore', id: string, key: string, bucket: string }>, roles: Array<{ __typename?: 'ProtocolRole', key: string, direction: RoleDirection, categories: Array<KindCategory>, tags: Array<string>, min: number, max?: number | null, implicit: boolean, kinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> }, versions: Array<{ __typename?: 'ProtocolVersion', id: string, number: number, date: string, change?: string | null }>, symbol?: { __typename?: 'KindSymbol', hash: string } | null, roles: Array<{ __typename?: 'ProtocolRole', key: string, direction: RoleDirection, categories: Array<KindCategory>, tags: Array<string>, min: number, max?: number | null, implicit: boolean, kinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> } };
+
+export type GetProtocolRunsQueryVariables = Exact<{
+  filters?: InputMaybe<EventFilter>;
+  ordering?: InputMaybe<Array<EventOrder> | EventOrder>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+}>;
+
+
+export type GetProtocolRunsQuery = { __typename?: 'Query', events: Array<{ __typename?: 'Event', id: string, name?: string | null, start?: string | null, end?: string | null, createdAt: string, note?: string | null, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, protocol?: { __typename?: 'Protocol', id: string, name: string } | null, protocolVersion?: { __typename?: 'ProtocolVersion', id: string, number: number } | null, participants: Array<{ __typename?: 'Participant', id: string, role: string, direction?: RoleDirection | null, parameters: any, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory } } }> }> };
+
+export type GetProtocolRunQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type GetProtocolRunQuery = { __typename?: 'Query', event: { __typename?: 'Event', parameters: any, revision: number, id: string, name?: string | null, start?: string | null, end?: string | null, createdAt: string, note?: string | null, protocol?: { __typename?: 'Protocol', id: string, name: string, version: { __typename?: 'ProtocolVersion', id: string, number: number, date: string, change?: string | null, name: string, document?: any | null, media: Array<{ __typename?: 'MediaStore', id: string, key: string, bucket: string }>, roles: Array<{ __typename?: 'ProtocolRole', key: string, direction: RoleDirection, categories: Array<KindCategory>, tags: Array<string>, min: number, max?: number | null, implicit: boolean, kinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> } } | null, protocolVersion?: { __typename?: 'ProtocolVersion', id: string, number: number, date: string, change?: string | null, name: string, document?: any | null, media: Array<{ __typename?: 'MediaStore', id: string, key: string, bucket: string }>, roles: Array<{ __typename?: 'ProtocolRole', key: string, direction: RoleDirection, categories: Array<KindCategory>, tags: Array<string>, min: number, max?: number | null, implicit: boolean, kinds: Array<{ __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> }>, parameters: Array<{ __typename?: 'Parameter', key: string, type: ParameterType, label?: string | null, description?: string | null, unit?: string | null, min?: number | null, max?: number | null, choices?: Array<{ __typename?: 'Choice', value: string, label?: string | null, description?: string | null }> | null }> } | null, creator?: { __typename?: 'User', sub: string, preferredUsername: string } | null, participants: Array<{ __typename?: 'Participant', id: string, role: string, direction?: RoleDirection | null, parameters: any, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory } } }> } };
+
+export type RoleEntityOptionsQueryVariables = Exact<{
+  search?: InputMaybe<Scalars['String']['input']>;
+  kind?: InputMaybe<Scalars['ID']['input']>;
+  category?: InputMaybe<Array<KindCategory> | KindCategory>;
+  admittedBy?: InputMaybe<AdmittedByInput>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type RoleEntityOptionsQuery = { __typename?: 'Query', entities: Array<{ __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory } }> };
 
 export type GetStoragesQueryVariables = Exact<{
   filters?: InputMaybe<StorageFilter>;
@@ -23168,6 +23280,175 @@ export const DetailAnnotationFragmentDoc = gql`
 }
     ${ListAnnotationFragmentDoc}
 ${ListSceneFragmentDoc}`;
+export const ProtocolKindRefFragmentDoc = gql`
+    fragment ProtocolKindRef on EntityKind {
+  id
+  key
+  label
+  category
+}
+    `;
+export const ProtocolParameterFragmentDoc = gql`
+    fragment ProtocolParameter on Parameter {
+  key
+  type
+  label
+  description
+  unit
+  choices {
+    value
+    label
+    description
+  }
+  min
+  max
+}
+    `;
+export const ProtocolRoleFragmentDoc = gql`
+    fragment ProtocolRole on ProtocolRole {
+  key
+  direction
+  kinds {
+    ...ProtocolKindRef
+  }
+  categories
+  tags
+  min
+  max
+  implicit
+  parameters {
+    ...ProtocolParameter
+  }
+}
+    ${ProtocolKindRefFragmentDoc}
+${ProtocolParameterFragmentDoc}`;
+export const ListProtocolFragmentDoc = gql`
+    fragment ListProtocol on Protocol {
+  id
+  name
+  description
+  createdAt
+  symbol {
+    ...KindSymbolRef
+  }
+  roles {
+    ...ProtocolRole
+  }
+  parameters {
+    ...ProtocolParameter
+  }
+  version {
+    id
+    number
+  }
+}
+    ${KindSymbolRefFragmentDoc}
+${ProtocolRoleFragmentDoc}
+${ProtocolParameterFragmentDoc}`;
+export const ProtocolVersionSpecFragmentDoc = gql`
+    fragment ProtocolVersionSpec on ProtocolVersion {
+  id
+  number
+  date
+  change
+  name
+  document
+  media {
+    ...MediaStore
+  }
+  roles {
+    ...ProtocolRole
+  }
+  parameters {
+    ...ProtocolParameter
+  }
+}
+    ${MediaStoreFragmentDoc}
+${ProtocolRoleFragmentDoc}
+${ProtocolParameterFragmentDoc}`;
+export const DetailProtocolFragmentDoc = gql`
+    fragment DetailProtocol on Protocol {
+  ...ListProtocol
+  creator {
+    sub
+    preferredUsername
+  }
+  document
+  media {
+    ...MediaStore
+  }
+  durationMinutes
+  version {
+    ...ProtocolVersionSpec
+  }
+  versions {
+    id
+    number
+    date
+    change
+  }
+}
+    ${ListProtocolFragmentDoc}
+${MediaStoreFragmentDoc}
+${ProtocolVersionSpecFragmentDoc}`;
+export const ProtocolParticipantFragmentDoc = gql`
+    fragment ProtocolParticipant on Participant {
+  id
+  role
+  direction
+  parameters
+  entity {
+    id
+    name
+    kind {
+      ...ProtocolKindRef
+    }
+  }
+}
+    ${ProtocolKindRefFragmentDoc}`;
+export const ListProtocolRunFragmentDoc = gql`
+    fragment ListProtocolRun on Event {
+  id
+  name
+  start
+  end
+  createdAt
+  note
+  creator {
+    sub
+    preferredUsername
+  }
+  protocol {
+    id
+    name
+  }
+  protocolVersion {
+    id
+    number
+  }
+  participants {
+    ...ProtocolParticipant
+  }
+}
+    ${ProtocolParticipantFragmentDoc}`;
+export const DetailProtocolRunFragmentDoc = gql`
+    fragment DetailProtocolRun on Event {
+  ...ListProtocolRun
+  parameters
+  revision
+  protocol {
+    id
+    name
+    version {
+      ...ProtocolVersionSpec
+    }
+  }
+  protocolVersion {
+    ...ProtocolVersionSpec
+  }
+}
+    ${ListProtocolRunFragmentDoc}
+${ProtocolVersionSpecFragmentDoc}`;
 export const DetailSceneFragmentDoc = gql`
     fragment DetailScene on Scene {
   ...ListScene
@@ -23919,6 +24200,39 @@ export function useRequestGeneralMediaAccessMutation(baseOptions?: ApolloReactHo
 export type RequestGeneralMediaAccessMutationHookResult = ReturnType<typeof useRequestGeneralMediaAccessMutation>;
 export type RequestGeneralMediaAccessMutationResult = Apollo.MutationResult<RequestGeneralMediaAccessMutation>;
 export type RequestGeneralMediaAccessMutationOptions = Apollo.BaseMutationOptions<RequestGeneralMediaAccessMutation, RequestGeneralMediaAccessMutationVariables>;
+export const RecordProtocolRunDocument = gql`
+    mutation RecordProtocolRun($input: RecordEventInput!) {
+  recordEvent(input: $input) {
+    ...DetailProtocolRun
+  }
+}
+    ${DetailProtocolRunFragmentDoc}`;
+export type RecordProtocolRunMutationFn = Apollo.MutationFunction<RecordProtocolRunMutation, RecordProtocolRunMutationVariables>;
+
+/**
+ * __useRecordProtocolRunMutation__
+ *
+ * To run a mutation, you first call `useRecordProtocolRunMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useRecordProtocolRunMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [recordProtocolRunMutation, { data, loading, error }] = useRecordProtocolRunMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useRecordProtocolRunMutation(baseOptions?: ApolloReactHooks.MutationHookOptions<RecordProtocolRunMutation, RecordProtocolRunMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useMutation<RecordProtocolRunMutation, RecordProtocolRunMutationVariables>(RecordProtocolRunDocument, options);
+      }
+export type RecordProtocolRunMutationHookResult = ReturnType<typeof useRecordProtocolRunMutation>;
+export type RecordProtocolRunMutationResult = Apollo.MutationResult<RecordProtocolRunMutation>;
+export type RecordProtocolRunMutationOptions = Apollo.BaseMutationOptions<RecordProtocolRunMutation, RecordProtocolRunMutationVariables>;
 export const PlaceEntityDocument = gql`
     mutation PlaceEntity($input: PlaceEntityInput!) {
   placeEntity(input: $input) {
@@ -25698,6 +26012,196 @@ export function useGetKindEntitiesLazyQuery(baseOptions?: ApolloReactHooks.LazyQ
 export type GetKindEntitiesQueryHookResult = ReturnType<typeof useGetKindEntitiesQuery>;
 export type GetKindEntitiesLazyQueryHookResult = ReturnType<typeof useGetKindEntitiesLazyQuery>;
 export type GetKindEntitiesQueryResult = Apollo.QueryResult<GetKindEntitiesQuery, GetKindEntitiesQueryVariables>;
+export const GetProtocolsDocument = gql`
+    query GetProtocols($filters: ProtocolFilter, $ordering: [ProtocolOrder!], $pagination: OffsetPaginationInput) {
+  protocols(filters: $filters, ordering: $ordering, pagination: $pagination) {
+    ...ListProtocol
+  }
+}
+    ${ListProtocolFragmentDoc}`;
+
+/**
+ * __useGetProtocolsQuery__
+ *
+ * To run a query within a React component, call `useGetProtocolsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetProtocolsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetProtocolsQuery({
+ *   variables: {
+ *      filters: // value for 'filters'
+ *      ordering: // value for 'ordering'
+ *      pagination: // value for 'pagination'
+ *   },
+ * });
+ */
+export function useGetProtocolsQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<GetProtocolsQuery, GetProtocolsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetProtocolsQuery, GetProtocolsQueryVariables>(GetProtocolsDocument, options);
+      }
+export function useGetProtocolsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetProtocolsQuery, GetProtocolsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetProtocolsQuery, GetProtocolsQueryVariables>(GetProtocolsDocument, options);
+        }
+export type GetProtocolsQueryHookResult = ReturnType<typeof useGetProtocolsQuery>;
+export type GetProtocolsLazyQueryHookResult = ReturnType<typeof useGetProtocolsLazyQuery>;
+export type GetProtocolsQueryResult = Apollo.QueryResult<GetProtocolsQuery, GetProtocolsQueryVariables>;
+export const GetProtocolDocument = gql`
+    query GetProtocol($id: ID!) {
+  protocol(id: $id) {
+    ...DetailProtocol
+  }
+}
+    ${DetailProtocolFragmentDoc}`;
+
+/**
+ * __useGetProtocolQuery__
+ *
+ * To run a query within a React component, call `useGetProtocolQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetProtocolQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetProtocolQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useGetProtocolQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetProtocolQuery, GetProtocolQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetProtocolQuery, GetProtocolQueryVariables>(GetProtocolDocument, options);
+      }
+export function useGetProtocolLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetProtocolQuery, GetProtocolQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetProtocolQuery, GetProtocolQueryVariables>(GetProtocolDocument, options);
+        }
+export type GetProtocolQueryHookResult = ReturnType<typeof useGetProtocolQuery>;
+export type GetProtocolLazyQueryHookResult = ReturnType<typeof useGetProtocolLazyQuery>;
+export type GetProtocolQueryResult = Apollo.QueryResult<GetProtocolQuery, GetProtocolQueryVariables>;
+export const GetProtocolRunsDocument = gql`
+    query GetProtocolRuns($filters: EventFilter, $ordering: [EventOrder!], $pagination: OffsetPaginationInput) {
+  events(filters: $filters, ordering: $ordering, pagination: $pagination) {
+    ...ListProtocolRun
+  }
+}
+    ${ListProtocolRunFragmentDoc}`;
+
+/**
+ * __useGetProtocolRunsQuery__
+ *
+ * To run a query within a React component, call `useGetProtocolRunsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetProtocolRunsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetProtocolRunsQuery({
+ *   variables: {
+ *      filters: // value for 'filters'
+ *      ordering: // value for 'ordering'
+ *      pagination: // value for 'pagination'
+ *   },
+ * });
+ */
+export function useGetProtocolRunsQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<GetProtocolRunsQuery, GetProtocolRunsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetProtocolRunsQuery, GetProtocolRunsQueryVariables>(GetProtocolRunsDocument, options);
+      }
+export function useGetProtocolRunsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetProtocolRunsQuery, GetProtocolRunsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetProtocolRunsQuery, GetProtocolRunsQueryVariables>(GetProtocolRunsDocument, options);
+        }
+export type GetProtocolRunsQueryHookResult = ReturnType<typeof useGetProtocolRunsQuery>;
+export type GetProtocolRunsLazyQueryHookResult = ReturnType<typeof useGetProtocolRunsLazyQuery>;
+export type GetProtocolRunsQueryResult = Apollo.QueryResult<GetProtocolRunsQuery, GetProtocolRunsQueryVariables>;
+export const GetProtocolRunDocument = gql`
+    query GetProtocolRun($id: ID!) {
+  event(id: $id) {
+    ...DetailProtocolRun
+  }
+}
+    ${DetailProtocolRunFragmentDoc}`;
+
+/**
+ * __useGetProtocolRunQuery__
+ *
+ * To run a query within a React component, call `useGetProtocolRunQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetProtocolRunQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetProtocolRunQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useGetProtocolRunQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetProtocolRunQuery, GetProtocolRunQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetProtocolRunQuery, GetProtocolRunQueryVariables>(GetProtocolRunDocument, options);
+      }
+export function useGetProtocolRunLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetProtocolRunQuery, GetProtocolRunQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetProtocolRunQuery, GetProtocolRunQueryVariables>(GetProtocolRunDocument, options);
+        }
+export type GetProtocolRunQueryHookResult = ReturnType<typeof useGetProtocolRunQuery>;
+export type GetProtocolRunLazyQueryHookResult = ReturnType<typeof useGetProtocolRunLazyQuery>;
+export type GetProtocolRunQueryResult = Apollo.QueryResult<GetProtocolRunQuery, GetProtocolRunQueryVariables>;
+export const RoleEntityOptionsDocument = gql`
+    query RoleEntityOptions($search: String, $kind: ID, $category: [KindCategory!], $admittedBy: AdmittedByInput, $limit: Int) {
+  entities(
+    filters: {search: $search, kind: $kind, category: $category, admittedBy: $admittedBy}
+    pagination: {limit: $limit}
+  ) {
+    id
+    name
+    kind {
+      ...ProtocolKindRef
+    }
+  }
+}
+    ${ProtocolKindRefFragmentDoc}`;
+
+/**
+ * __useRoleEntityOptionsQuery__
+ *
+ * To run a query within a React component, call `useRoleEntityOptionsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useRoleEntityOptionsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useRoleEntityOptionsQuery({
+ *   variables: {
+ *      search: // value for 'search'
+ *      kind: // value for 'kind'
+ *      category: // value for 'category'
+ *      admittedBy: // value for 'admittedBy'
+ *      limit: // value for 'limit'
+ *   },
+ * });
+ */
+export function useRoleEntityOptionsQuery(baseOptions?: ApolloReactHooks.QueryHookOptions<RoleEntityOptionsQuery, RoleEntityOptionsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<RoleEntityOptionsQuery, RoleEntityOptionsQueryVariables>(RoleEntityOptionsDocument, options);
+      }
+export function useRoleEntityOptionsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<RoleEntityOptionsQuery, RoleEntityOptionsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<RoleEntityOptionsQuery, RoleEntityOptionsQueryVariables>(RoleEntityOptionsDocument, options);
+        }
+export type RoleEntityOptionsQueryHookResult = ReturnType<typeof useRoleEntityOptionsQuery>;
+export type RoleEntityOptionsLazyQueryHookResult = ReturnType<typeof useRoleEntityOptionsLazyQuery>;
+export type RoleEntityOptionsQueryResult = Apollo.QueryResult<RoleEntityOptionsQuery, RoleEntityOptionsQueryVariables>;
 export const GetStoragesDocument = gql`
     query GetStorages($filters: StorageFilter, $ordering: [StorageOrder!], $pagination: OffsetPaginationInput) {
   storages(filters: $filters, ordering: $ordering, pagination: $pagination) {

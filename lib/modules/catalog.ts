@@ -351,6 +351,14 @@ export const MODULE_CATALOG: ModuleDecl[] = [
         keywords: ["knowledge", "entity kinds", "types", "categories"],
       },
       {
+        label: "Protocols",
+        route: "/mikro/protocols",
+        group: "Knowledge",
+        icon: "clipboard-list",
+        description: "Written steps: read them, and perform one with the things at hand",
+        keywords: ["procedures", "recipes", "perform", "run", "record", "steps", "methods"],
+      },
+      {
         label: "Storage",
         route: "/mikro/storages",
         group: "Knowledge",
