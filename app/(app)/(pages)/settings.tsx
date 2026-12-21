@@ -262,15 +262,16 @@ function LokateLink() {
   );
 }
 
-/** Home's modules in the order you want them: in the pager, its chips and search's places. */
+/** Home's modules, which are on and in what order: in the pager, its chips and search's places. */
 function SortModulesRow() {
-  const available = useAvailableModules();
+  // Those turned off too, to turn them back on.
+  const available = useAvailableModules({ includeOff: true });
   const modules = React.useMemo(() => available.filter((m) => m.key !== 'home'), [available]);
   const [sorting, setSorting] = React.useState(false);
   return (
     <>
       <Card className="overflow-hidden border-border bg-card">
-        <Row icon={ArrowUpDown} label="Sort modules" onPress={() => setSorting(true)} />
+        <Row icon={ArrowUpDown} label="Show and sort modules" onPress={() => setSorting(true)} />
       </Card>
       <ReorderModules visible={sorting} modules={modules} onClose={() => setSorting(false)} />
     </>

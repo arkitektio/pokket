@@ -1,4 +1,4 @@
-import { CirclePlay, Database, Inbox, Landmark, MapPinned, MessageCircle, Network, Phone, Play, Settings } from 'lucide-react-native';
+import { CalendarPlus, CirclePlay, Database, Inbox, Landmark, MapPinned, MessageCircle, Network, Phone, Play, Settings } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 
 /**
@@ -10,6 +10,7 @@ export const MODULE_ACTIONS: Record<string, { label: string; icon: LucideIcon; r
   mail: { label: 'Inbox', icon: Inbox, route: '/mail' },
   bank: { label: 'Overview', icon: Landmark, route: '/bank' },
   tasks: { label: 'Run', icon: Play, route: '/actions' },
+  calendar: { label: 'Plan', icon: CalendarPlus, route: '/calendar?plan=1' },
   streams: { label: 'Go live', icon: CirclePlay, route: '/stream/start' },
   calls: { label: 'Calls', icon: Phone, route: '/calls' },
   chat: { label: 'Rooms', icon: MessageCircle, route: '/alpaka' },

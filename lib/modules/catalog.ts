@@ -148,12 +148,22 @@ export const MODULE_CATALOG: ModuleDecl[] = [
         description: "Rooms your devices stand in, in 3D, with the runs drawn over them",
         keywords: ["rekuest", "space", "room", "3d", "placement", "lab"],
       },
+    ],
+  },
+  /* A module of rekuest's, as Knowledge is of mikro's: what is planned and
+     booked gets its own place, and its own page on Home. */
+  {
+    key: "calendar",
+    label: "Calendar",
+    icon: "calendar-days",
+    description: "What is planned, what is booked, and what people ran each day.",
+    serviceKey: "rekuest",
+    route: "/calendar",
+    navLinks: [
       {
         label: "Calendar",
         route: "/calendar",
-        group: "Run",
-        icon: "calendar-days",
-        description: "What is planned, what is booked, and what people ran each day",
+        home: true,
         keywords: ["rekuest", "calendar", "plan", "schedule", "booking", "bookings", "agenda", "month", "week"],
       },
     ],
@@ -406,14 +416,14 @@ export const MODULE_CATALOG: ModuleDecl[] = [
     key: "settings",
     label: "Settings",
     icon: "settings",
-    description: "This phone and the app: notifications, timeline, Wi-Fi, device setup and Home's order.",
+    description: "This phone and the app: notifications, timeline, Wi-Fi, device setup and Home's modules.",
     route: "/settings",
     navLinks: [
       {
         label: "Settings",
         route: "/settings",
         home: true,
-        keywords: ["preferences", "push", "notifications", "permissions", "location", "device", "this phone", "sort", "order", "modules"],
+        keywords: ["preferences", "push", "notifications", "permissions", "location", "device", "this phone", "sort", "order", "modules", "hide", "turn off"],
       },
       {
         label: "Timeline",

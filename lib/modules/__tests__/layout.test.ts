@@ -33,7 +33,7 @@ describe("module links", () => {
     });
     expect(links.map((g) => [g.title, g.links.map((l) => l.label)])).toEqual([["Pages", ["Other"]]]);
     expect(homePageLinks(moduleByKey("mail")!)).toEqual([]);
-    expect(homePageLinks(moduleByKey("tasks")!).flatMap((g) => g.links.map((l) => l.label))).toEqual(["Actions", "Agents", "Bloks", "Spaces", "Calendar"]);
+    expect(homePageLinks(moduleByKey("tasks")!).flatMap((g) => g.links.map((l) => l.label))).toEqual(["Actions", "Agents", "Bloks", "Spaces"]);
   });
 
   it("finds a page's module by the longest route prefix", () => {
@@ -44,6 +44,9 @@ describe("module links", () => {
     expect(moduleForPath("/timeline/place/3").key).toBe("settings");
     expect(moduleForPath("/settings").key).toBe("settings");
     expect(moduleForPath("/lokate").key).toBe("lokate");
+    expect(moduleForPath("/calendar").key).toBe("calendar");
+    expect(moduleByKey("calendar")?.serviceKey).toBe("rekuest");
+    expect(moduleByKey("tasks")!.navLinks.some((link) => link.route.startsWith("/calendar"))).toBe(false);
     expect(moduleForPath("/").key).toBe("home");
     expect(moduleForPath("/somewhere").key).toBe("home");
   });

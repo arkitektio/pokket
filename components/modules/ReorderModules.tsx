@@ -1,12 +1,12 @@
 import { Text } from "@/components/ui/text";
 import { type AvailableModule } from "@/lib/modules/useAvailableModules";
-import { useModuleOrder } from "@/lib/modules/order";
+import { canTurnOff, useModuleOrder } from "@/lib/modules/order";
 import { NamedIcon } from "@/lib/modules/registry";
 import { selectHaptic, SPRING_SLIDE, tapHaptic } from "@/lib/motion";
 import { useThemeColors } from "@/lib/theme/BrandProvider";
 import { GripVertical } from "lucide-react-native";
 import * as React from "react";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { Modal, Pressable, ScrollView, Switch, View } from "react-native";
 import {
   Gesture,
   GestureDetector,
@@ -32,7 +32,8 @@ const positionsOf = (keys: string[]): Positions =>
 
 /**
  * One module in the list: hold it, then drag it to its place. The others
- * make way as it passes them.
+ * make way as it passes them. Its switch turns it on or off (Home and
+ * Settings stay on); one turned off is drawn faint.
  */
 function Row({
   module,
@@ -49,6 +50,7 @@ function Row({
 }) {
   const colors = useThemeColors();
   const key = module.key;
+  const setOn = useModuleOrder((state) => state.setOn);
   const top = useSharedValue((positions.value[key] ?? 0) * ROW);
   const start = useSharedValue(0);
 
@@ -124,12 +126,28 @@ function Row({
         ]}
       >
         <View className="flex-1 flex-row items-center gap-3 rounded-2xl border border-border bg-card px-3">
-          <View className="h-9 w-9 items-center justify-center rounded-xl bg-primary/10">
+          <View
+            className={`h-9 w-9 items-center justify-center rounded-xl bg-primary/10 ${module.on ? "" : "opacity-40"}`}
+          >
             <NamedIcon name={module.icon} size={18} color={colors.primary} />
           </View>
-          <Text numberOfLines={1} className="flex-1 text-base text-foreground">
+          <Text
+            numberOfLines={1}
+            className={`flex-1 text-base ${module.on ? "text-foreground" : "text-muted-foreground"}`}
+          >
             {module.label}
           </Text>
+          {canTurnOff(key) ? (
+            <Switch
+              value={module.on}
+              onValueChange={(on) => {
+                selectHaptic();
+                setOn(key, on);
+              }}
+              accessibilityLabel={`Show ${module.label} on Home`}
+              trackColor={{ true: colors.primary, false: colors.muted }}
+            />
+          ) : null}
           <GripVertical size={20} color={colors.mutedForeground} />
         </View>
       </Animated.View>
@@ -138,9 +156,9 @@ function Row({
 }
 
 /**
- * From Settings: put the modules in the order you want them, on Home, in its
- * chips and among search's places. Hold one and drag it; the order is kept
- * on the phone as soon as it is dropped.
+ * From Settings: which modules there are, and in what order — on Home, in
+ * its chips and among search's places. Switch one off to leave it out; hold
+ * one and drag it to sort. Both are kept on the phone at once.
  */
 export function ReorderModules({
   visible,
@@ -153,6 +171,7 @@ export function ReorderModules({
 }) {
   const insets = useSafeAreaInsets();
   const setOrder = useModuleOrder((state) => state.setOrder);
+  const reset = useModuleOrder((state) => state.reset);
   const keys = React.useMemo(() => modules.map((m) => m.key), [modules]);
   const positions = useSharedValue<Positions>(positionsOf(keys));
   const active = useSharedValue<string | null>(null);
@@ -201,14 +220,14 @@ export function ReorderModules({
           <View className="flex-row items-center px-5 pb-2 pt-2">
             <View className="flex-1">
               <Text className="text-lg font-semibold text-foreground">
-                Sort modules
+                Modules
               </Text>
               <Text className="text-sm text-muted-foreground">
-                Hold one, then drag it to its place.
+                Switch one off to hide it. Hold one to drag it.
               </Text>
             </View>
             <Pressable
-              onPress={() => setOrder(null)}
+              onPress={reset}
               hitSlop={8}
               accessibilityRole="button"
               className="mr-4 active:opacity-60"

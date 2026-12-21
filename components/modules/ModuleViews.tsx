@@ -2,13 +2,16 @@ import { AgentStrip } from '@/components/agents/AgentStrip';
 import { RoomRow } from '@/components/alpaka/RoomRow';
 import { AccountStrip } from '@/components/bank/AccountStrip';
 import { TransactionRow } from '@/components/bank/TransactionRow';
+import { TaskCard } from '@/components/calendar/CalendarItems';
 import { CallRow } from '@/components/calls/CallRow';
 import { InviteRow } from '@/components/calls/InviteRow';
 import { ThreadRow } from '@/components/mail/ThreadRow';
 import { CategoryTabs } from '@/components/mikro/knowledge/CategoryTabs';
 import { CardPairs, EntityRow, KindCard } from '@/components/mikro/knowledge/KnowledgeCards';
-import { MikroRow, MikroTile } from '@/components/mikro/MikroRow';
-import { describeArrayDataset, describeFile } from '@/components/mikro/rows';
+import { AcquiredFeed } from '@/components/mikro/AcquiredFeed';
+import { MikroRow } from '@/components/mikro/MikroRow';
+import { describeFolder } from '@/components/mikro/rows';
+import { useDockStore } from '@/lib/dock';
 import { describeElektroDataset, describeExperiment, describeNeuronModel } from '@/components/elektro/rows';
 import { HomeEmpty, HomeError, HomeLoading } from '@/components/navigation/ModuleHome';
 import { TaskRow } from '@/components/tasks/TaskRow';
@@ -26,17 +29,20 @@ import { markThreadRead, trashThread, useKuvertClient } from '@/lib/kuvert/mailO
 import { StreamKind, useListCallsQuery, useListStreamsQuery } from '@/lib/lovekit/api/graphql';
 import { useCallInvites } from '@/lib/lovekit/call/invites';
 import { useElektroHomeQuery } from '@/lib/elektro/api/graphql';
-import { KindCategory, Ordering as MikroOrdering, useGetEntitiesQuery, useGetEntityKindsQuery, useMikroHomeQuery } from '@/lib/mikro/api/graphql';
+import { KindCategory, Ordering as MikroOrdering, useGetEntitiesQuery, useGetEntityKindsQuery, useMikroAcquiredQuery, useMikroHomeQuery } from '@/lib/mikro/api/graphql';
 import { dayLabel } from '@/lib/mikro/format';
 import { CATEGORY_HINT, CATEGORY_PLURAL } from '@/lib/mikro/knowledge';
 import { enterRise, layoutSpring } from '@/lib/motion';
 import { switchPlace, showDetail } from '@/lib/navigation';
-import { Ordering, useListTasksQuery } from '@/lib/rekuest/api/graphql';
+import { Ordering, useLabCalendarQuery, useListTasksQuery } from '@/lib/rekuest/api/graphql';
+import { dateKey, dateOfKey } from '@/lib/rekuest/calendar/calendarView';
+import { calendarItems, itemsOnDay } from '@/lib/rekuest/calendar/items';
+import { addDays, startOfDay } from '@/lib/rekuest/calendar/scheduleTime';
 import { useTaskStream } from '@/lib/rekuest/useTaskStream';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Activity, Bug, ChevronRight, Mic, Radio, UserPlus } from 'lucide-react-native';
 import * as React from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { toast } from 'sonner-native';
 
@@ -114,6 +120,66 @@ function TasksView() {
           <Rows items={finished} keyOf={(t) => t.id} render={(t) => <TaskRow task={t} />} />
         </ModuleSection>
       ) : null}
+    </>
+  );
+}
+
+// --- calendar ----------------------------------------------------------------
+
+/** How many days Home's calendar page looks ahead, today included. */
+const CALENDAR_DAYS = 7;
+
+const dayTitle = (day: Date, index: number) =>
+  index === 0 ? 'Today' : index === 1 ? 'Tomorrow' : day.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
+
+/**
+ * What is planned today and in the days after: today always (saying so when
+ * it is free), then each coming day that holds something, its heading
+ * opening that day on the calendar.
+ */
+function CalendarView() {
+  // A key, not a Date, so the query's range stays the same until the day turns.
+  const todayKey = dateKey(new Date());
+  const days = React.useMemo(() => {
+    const today = dateOfKey(todayKey) ?? startOfDay(new Date());
+    return Array.from({ length: CALENDAR_DAYS }, (_, index) => addDays(today, index));
+  }, [todayKey]);
+  const range = React.useMemo(
+    () => ({ start: days[0]!.toISOString(), end: addDays(days[days.length - 1]!, 1).toISOString() }),
+    [days],
+  );
+  const { data, previousData, loading, error, refetch } = useLabCalendarQuery({ variables: range, fetchPolicy: 'cache-and-network' });
+  const tasks = (data ?? previousData)?.calendar;
+  const byDay = React.useMemo(() => {
+    const items = calendarItems(tasks ?? []);
+    return days.map((day) => ({ day, entries: itemsOnDay(items, day) }));
+  }, [tasks, days]);
+  if (!tasks) return loading ? <HomeLoading /> : failed('the calendar', error, refetch);
+  const [today, ...coming] = byDay;
+  return (
+    <>
+      <ModuleSection title="Today" more="/calendar">
+        {today!.entries.length ? (
+          <View>
+            {today!.entries.map(({ item, part }) => (
+              <TaskCard key={item.key} item={item} part={part} />
+            ))}
+          </View>
+        ) : (
+          <HomeEmpty title="Nothing planned today">Plan an action from the calendar, or from an action’s page.</HomeEmpty>
+        )}
+      </ModuleSection>
+      {coming.map(({ day, entries }, index) =>
+        entries.length ? (
+          <ModuleSection key={day.toDateString()} title={dayTitle(day, index + 1)} more={`/calendar?date=${dateKey(day)}`}>
+            <View>
+              {entries.map(({ item, part }) => (
+                <TaskCard key={item.key} item={item} part={part} />
+              ))}
+            </View>
+          </ModuleSection>
+        ) : null,
+      )}
     </>
   );
 }
@@ -223,30 +289,24 @@ function BankView() {
 
 // --- mikro -------------------------------------------------------------------
 
+/**
+ * Mikro on Home: what the instruments acquired (the newest big, the rest by
+ * day, the range in the dock's tray while this page is shown), then the
+ * pinned folders.
+ */
 function MikroView() {
-  const { data, loading, error, refetch } = useMikroHomeQuery({ fetchPolicy: 'cache-and-network' });
-  if (!data) return loading ? <HomeLoading /> : failed('mikro', error, refetch);
-  // Roots only: what was derived is reached from what it came from.
-  const datasets = data.arrayDatasets.filter((dataset) => dataset.isLineageRoot);
-  if (!datasets.length && !data.files.length) {
-    return <HomeEmpty title="No data yet">Upload or acquire data from the desktop and it shows up here.</HomeEmpty>;
-  }
+  const acquired = useMikroAcquiredQuery({ fetchPolicy: 'cache-and-network' });
+  const home = useMikroHomeQuery({ fetchPolicy: 'cache-and-network' });
+  const shown = useDockStore((state) => state.shownKey === 'mikro');
+  // "Today" as of when Home showed it.
+  const [now] = React.useState(() => new Date());
+  const pinned = home.data?.pinned ?? [];
   return (
     <>
-      {datasets.length ? (
-        <ModuleSection title="Recent data" more="/mikro/arraydatasets">
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-3 px-4">
-            {datasets.map((dataset, index) => (
-              <Animated.View key={dataset.id} entering={enterRise(index)}>
-                <MikroTile {...describeArrayDataset(dataset)} />
-              </Animated.View>
-            ))}
-          </ScrollView>
-        </ModuleSection>
-      ) : null}
-      {data.files.length ? (
-        <ModuleSection title="Recent files" more="/mikro/files">
-          <Rows items={data.files} keyOf={(f) => f.id} render={(f) => <MikroRow {...describeFile(f)} />} />
+      <AcquiredFeed query={acquired} now={now} filters={shown} />
+      {pinned.length ? (
+        <ModuleSection title="Pinned folders" more="/mikro/folders">
+          <Rows items={pinned} keyOf={(f) => f.id} render={(f) => <MikroRow {...describeFolder(f)} />} />
         </ModuleSection>
       ) : null}
     </>
@@ -427,6 +487,7 @@ type Guarded = { view: React.ComponentType; guards: ((props: { fallback?: React.
 
 const VIEWS: Record<string, Guarded> = {
   tasks: { view: TasksView, guards: [Guard.Rekuest] },
+  calendar: { view: CalendarView, guards: [Guard.Rekuest] },
   chat: { view: ChatView, guards: [Guard.Alpaka] },
   calls: { view: CallsView, guards: [Guard.Lovekit, Guard.Livekit] },
   mail: { view: MailView, guards: [Guard.Kuvert] },
