@@ -1,3 +1,10 @@
+# [3.33.0](https://github.com/arkitektio/pokket/compare/v3.32.0...v3.33.0) (2026-12-21)
+
+
+### Features
+
+* **mikro:** the light path, rig, MR and CT drawn in Info, as orkestrator ([7db4c30](https://github.com/arkitektio/pokket/commit/7db4c30eea7291a2da1a25b92aa1cbdc4ff65c25))
+
 # [3.32.0](https://github.com/arkitektio/pokket/compare/v3.31.0...v3.32.0) (2026-12-21)
 
 
