@@ -55,6 +55,8 @@ export type ViewerLayer = {
   /** What `opacity` is besides the scene layer's own: a channel's or a mask's dimmer. */
   dim: number;
   blending: Blending;
+  /** The lens it reads (its anchors say what was recorded where). */
+  lensId: string;
   /** The dataset's axis names; the indices below point into them. */
   axisNames: string[];
   x: number;
@@ -258,7 +260,7 @@ const frameOf = (layer: Placed, scene: ViewerSceneFragment, pinned: readonly Sli
     zWorld = {scale: at(1) - at(0), offset: at(0)};
   }
 
-  return {axisNames: names, x, y, z, t: stepped(tName), pins, window, levels, toWorld: [a, b, c, d, e, f], zWorld};
+  return {lensId: lens.id, axisNames: names, x, y, z, t: stepped(tName), pins, window, levels, toWorld: [a, b, c, d, e, f], zWorld};
 };
 
 const baseOf = (layer: ViewerLayerFragment, name: string, suffix = ''): Base => ({

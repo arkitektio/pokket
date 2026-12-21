@@ -1,0 +1,132 @@
+# What one coordinate anchor pins to a dataset's coordinates, as orkestrator's
+# FullCoordinateAnchor (graphql/mikro-next/fragments/anchor.graphql): which
+# channel this is, how its values spread, and what the hardware was doing.
+# Without the light path drawing: the phone names the instrument instead.
+
+fragment AnchorDevice on DeviceState {
+  kind
+  label
+  settings {
+    name
+    text
+    number
+    flag
+    quantity
+  }
+}
+
+fragment PanelAnchor on CoordinateAnchor {
+  id
+  coordinates
+  channelLabel {
+    id
+    label
+  }
+  valueHistogram {
+    id
+    bins
+    histogram
+    min
+    max
+    p1
+    p99
+  }
+  microscope {
+    id
+    instrument {
+      id
+      name
+      ref
+    }
+    state {
+      stage {
+        x
+        y
+        z
+      }
+      focus
+      temperature
+      humidity
+      co2
+      devices {
+        ...AnchorDevice
+      }
+    }
+  }
+  rig {
+    id
+    instrument {
+      id
+      name
+      ref
+    }
+    state {
+      mode
+      holdingPotential
+      holdingCurrent
+      seriesResistance
+      membraneCapacitance
+      temperature
+      devices {
+        ...AnchorDevice
+      }
+    }
+  }
+  mr {
+    id
+    instrument {
+      id
+      name
+      ref
+    }
+    state {
+      fieldStrength
+      sequenceName
+      repetitionTime
+      echoTime
+      inversionTime
+      flipAngle
+      devices {
+        ...AnchorDevice
+      }
+    }
+  }
+  ct {
+    id
+    instrument {
+      id
+      name
+      ref
+    }
+    state {
+      tubeVoltage
+      tubeCurrent
+      exposureTime
+      sliceThickness
+      convolutionKernel
+      devices {
+        ...AnchorDevice
+      }
+    }
+  }
+  omeMetadata {
+    id
+    metadata
+  }
+  phasorCalibrations {
+    id
+    axis
+    harmonic
+    phaseOffset
+    modulationFactor
+    reference
+  }
+  phasorHistograms {
+    id
+    axis
+    harmonic
+    bins
+    calibrated
+    total
+  }
+}

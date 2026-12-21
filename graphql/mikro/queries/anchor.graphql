@@ -1,0 +1,9 @@
+# A lens' anchors in full, for the viewer's Info sheet; the scene carries only the histogram range.
+query GetLensAnchors($id: ID!) {
+  lens(id: $id) {
+    id
+    activeAnchors {
+      ...PanelAnchor
+    }
+  }
+}

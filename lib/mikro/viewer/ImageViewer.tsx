@@ -1,6 +1,6 @@
 import {useThree} from '@react-three/fiber';
 import * as React from 'react';
-import {Layers} from 'lucide-react-native';
+import {Info, Layers} from 'lucide-react-native';
 import {Pressable, View} from 'react-native';
 import * as THREE from 'three';
 import {Slider} from '@/components/ports/fields/SliderField';
@@ -12,6 +12,7 @@ import {useMikroClient} from '@/lib/mikro/media/useMediaUrl';
 import {useThemeColors} from '@/lib/theme/BrandProvider';
 import {AnnotationStage, showing} from './annotations';
 import {MeshStage} from './meshes';
+import {AnchorSheet} from './AnchorSheet';
 import {LayerSheet} from './LayerSheet';
 import {lookedLayers, storedLooks, type Look, type Looks} from './looks';
 import {sceneModel, worldToThree, type ChannelLenses, type SceneModel, type ViewerLayer} from './model';
@@ -43,6 +44,7 @@ export function ImageViewer({
   // The sheet's changes, over what the scene stores (which a refetch may change).
   const [edits, setEdits] = React.useState<ReadonlyMap<string, Partial<Look>>>(new Map());
   const [sheet, setSheet] = React.useState(false);
+  const [info, setInfo] = React.useState(false);
   const looks = React.useMemo<Looks>(() => {
     const stored = storedLooks(scene);
     return new Map([...stored].map(([id, look]) => [id, {...look, ...edits.get(id)}]));
@@ -105,20 +107,45 @@ export function ImageViewer({
             {note}
           </Text>
         ))}
-        {compact ? null : (
-          <Pressable
-            onPress={() => setSheet(true)}
-            accessibilityRole="button"
-            className="flex-row items-center justify-center gap-2 rounded-full border border-border bg-card py-2.5 active:opacity-70"
-          >
-            <Layers size={16} color={colors.foreground} />
-            <Text className="text-sm font-medium text-foreground">Layers</Text>
-          </Pressable>
+        {compact ? (
+          layers.length ? (
+            <Pressable
+              onPress={() => setInfo(true)}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="What was recorded about what is showing"
+              className="flex-row items-center gap-1.5 self-end rounded-full border border-border bg-card px-3 py-1.5 active:opacity-70"
+            >
+              <Info size={14} color={colors.foreground} />
+              <Text className="text-xs font-medium text-foreground">Info</Text>
+            </Pressable>
+          ) : null
+        ) : (
+          <View className="flex-row gap-2">
+            <Pressable
+              onPress={() => setSheet(true)}
+              accessibilityRole="button"
+              className="flex-1 flex-row items-center justify-center gap-2 rounded-full border border-border bg-card py-2.5 active:opacity-70"
+            >
+              <Layers size={16} color={colors.foreground} />
+              <Text className="text-sm font-medium text-foreground">Layers</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setInfo(true)}
+              accessibilityRole="button"
+              accessibilityLabel="What was recorded about what is showing"
+              className="flex-1 flex-row items-center justify-center gap-2 rounded-full border border-border bg-card py-2.5 active:opacity-70"
+            >
+              <Info size={16} color={colors.foreground} />
+              <Text className="text-sm font-medium text-foreground">Info</Text>
+            </Pressable>
+          </View>
         )}
       </View>
       {compact ? null : (
         <LayerSheet open={sheet} onClose={() => setSheet(false)} scene={scene} model={model} looks={looks} onLook={onLook} />
       )}
+      <AnchorSheet open={info} onClose={() => setInfo(false)} layers={layers} position={position} />
     </View>
   );
 }

@@ -21667,6 +21667,10 @@ export type _Service = {
   sdl: Scalars['String']['output'];
 };
 
+export type AnchorDeviceFragment = { __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> };
+
+export type PanelAnchorFragment = { __typename?: 'CoordinateAnchor', id: string, coordinates: any, channelLabel?: { __typename?: 'ChannelLabel', id: string, label: string } | null, valueHistogram?: { __typename?: 'ValueHistogram', id: string, bins: Array<number>, histogram: Array<number>, min?: number | null, max?: number | null, p1?: number | null, p99?: number | null } | null, microscope?: { __typename?: 'OptikitState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'OptikitStateGraph', focus?: any | null, temperature?: any | null, humidity?: number | null, co2?: number | null, stage?: { __typename?: 'StageState', x?: any | null, y?: any | null, z?: any | null } | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, rig?: { __typename?: 'RigState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'RigStateGraph', mode?: ClampMode | null, holdingPotential?: any | null, holdingCurrent?: any | null, seriesResistance?: any | null, membraneCapacitance?: any | null, temperature?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, mr?: { __typename?: 'MrState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'MrStateGraph', fieldStrength?: any | null, sequenceName?: string | null, repetitionTime?: any | null, echoTime?: any | null, inversionTime?: any | null, flipAngle?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, ct?: { __typename?: 'CtState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'CtStateGraph', tubeVoltage?: any | null, tubeCurrent?: any | null, exposureTime?: any | null, sliceThickness?: any | null, convolutionKernel?: string | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, omeMetadata?: { __typename?: 'OmeMetadata', id: string, metadata: any } | null, phasorCalibrations: Array<{ __typename?: 'PhasorCalibration', id: string, axis: string, harmonic: number, phaseOffset?: number | null, modulationFactor?: number | null, reference?: string | null }>, phasorHistograms: Array<{ __typename?: 'PhasorHistogram', id: string, axis: string, harmonic: number, bins: number, calibrated: boolean, total?: number | null }> };
+
 export type ListArrayDatasetFragment = { __typename?: 'ArrayDataset', id: string, name: string, description?: string | null, axisNames: Array<string>, shape: Array<number>, multiscale: boolean, isLineageRoot: boolean, spec: Array<ArrayDatasetSpec>, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null, fullLens?: { __typename?: 'ArrayLens', id: string } | null };
 
 export type DetailArrayDatasetFragment = { __typename?: 'ArrayDataset', id: string, name: string, description?: string | null, axisNames: Array<string>, shape: Array<number>, multiscale: boolean, isLineageRoot: boolean, spec: Array<ArrayDatasetSpec>, defaultScene?: { __typename?: 'Scene', id: string } | null, folder?: { __typename?: 'Folder', id: string, name: string } | null, scenes: Array<{ __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null }>, lenses: Array<{ __typename: 'ArrayLens', id: string, name?: string | null, kind: LensKind, createdAt: string, shape: Array<number>, axisNames: Array<string>, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null, coordinateSystem: { __typename?: 'CoordinateSystem', id: string, name: string }, defaultScene?: { __typename?: 'Scene', id: string, name: string, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null } | null, slices: Array<{ __typename?: 'Slice', axis: string, start?: number | null, stop?: number | null, step?: number | null }>, dataset: { __typename?: 'ArrayDataset', id: string, name: string, axisNames: Array<string>, shape: Array<number> } }>, derivedFrom: Array<{ __typename?: 'AffineTransformation', id: string, kind: TransformKind } | { __typename?: 'ByDimensionTransformation', id: string, kind: TransformKind } | { __typename?: 'IdentityTransformation', id: string, kind: TransformKind } | { __typename?: 'MapAxisTransformation', id: string, kind: TransformKind } | { __typename?: 'RotationTransformation', id: string, kind: TransformKind } | { __typename?: 'ScaleTransformation', id: string, kind: TransformKind } | { __typename?: 'SequenceTransformation', id: string, kind: TransformKind } | { __typename?: 'TranslationTransformation', id: string, kind: TransformKind } | { __typename?: 'UnmappableTransformation', id: string, kind: TransformKind }>, derivedDatasets: Array<{ __typename?: 'ArrayDataset', id: string }>, latestSnapshot?: { __typename?: 'SceneSnapshot', id: string, name: string, createdAt: string, store: { __typename?: 'MediaStore', id: string, key: string, bucket: string } } | null, fullLens?: { __typename?: 'ArrayLens', id: string } | null };
@@ -22037,6 +22041,13 @@ export type RequestGeneralFabriksAccessMutationVariables = Exact<{
 
 
 export type RequestGeneralFabriksAccessMutation = { __typename?: 'Mutation', requestGeneralFabriksAccess: { __typename?: 'GeneralFabriksAccessGrant', accessKey: string, secretKey: string, sessionToken: string, expiresIn: number, region: string, bucket: string } };
+
+export type GetLensAnchorsQueryVariables = Exact<{
+  id: Scalars['ID']['input'];
+}>;
+
+
+export type GetLensAnchorsQuery = { __typename?: 'Query', lens: { __typename?: 'AnnotationLens', id: string, activeAnchors: Array<{ __typename?: 'CoordinateAnchor', id: string, coordinates: any, channelLabel?: { __typename?: 'ChannelLabel', id: string, label: string } | null, valueHistogram?: { __typename?: 'ValueHistogram', id: string, bins: Array<number>, histogram: Array<number>, min?: number | null, max?: number | null, p1?: number | null, p99?: number | null } | null, microscope?: { __typename?: 'OptikitState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'OptikitStateGraph', focus?: any | null, temperature?: any | null, humidity?: number | null, co2?: number | null, stage?: { __typename?: 'StageState', x?: any | null, y?: any | null, z?: any | null } | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, rig?: { __typename?: 'RigState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'RigStateGraph', mode?: ClampMode | null, holdingPotential?: any | null, holdingCurrent?: any | null, seriesResistance?: any | null, membraneCapacitance?: any | null, temperature?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, mr?: { __typename?: 'MrState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'MrStateGraph', fieldStrength?: any | null, sequenceName?: string | null, repetitionTime?: any | null, echoTime?: any | null, inversionTime?: any | null, flipAngle?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, ct?: { __typename?: 'CtState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'CtStateGraph', tubeVoltage?: any | null, tubeCurrent?: any | null, exposureTime?: any | null, sliceThickness?: any | null, convolutionKernel?: string | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, omeMetadata?: { __typename?: 'OmeMetadata', id: string, metadata: any } | null, phasorCalibrations: Array<{ __typename?: 'PhasorCalibration', id: string, axis: string, harmonic: number, phaseOffset?: number | null, modulationFactor?: number | null, reference?: string | null }>, phasorHistograms: Array<{ __typename?: 'PhasorHistogram', id: string, axis: string, harmonic: number, bins: number, calibrated: boolean, total?: number | null }> }> } | { __typename?: 'ArrayLens', id: string, activeAnchors: Array<{ __typename?: 'CoordinateAnchor', id: string, coordinates: any, channelLabel?: { __typename?: 'ChannelLabel', id: string, label: string } | null, valueHistogram?: { __typename?: 'ValueHistogram', id: string, bins: Array<number>, histogram: Array<number>, min?: number | null, max?: number | null, p1?: number | null, p99?: number | null } | null, microscope?: { __typename?: 'OptikitState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'OptikitStateGraph', focus?: any | null, temperature?: any | null, humidity?: number | null, co2?: number | null, stage?: { __typename?: 'StageState', x?: any | null, y?: any | null, z?: any | null } | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, rig?: { __typename?: 'RigState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'RigStateGraph', mode?: ClampMode | null, holdingPotential?: any | null, holdingCurrent?: any | null, seriesResistance?: any | null, membraneCapacitance?: any | null, temperature?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, mr?: { __typename?: 'MrState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'MrStateGraph', fieldStrength?: any | null, sequenceName?: string | null, repetitionTime?: any | null, echoTime?: any | null, inversionTime?: any | null, flipAngle?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, ct?: { __typename?: 'CtState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'CtStateGraph', tubeVoltage?: any | null, tubeCurrent?: any | null, exposureTime?: any | null, sliceThickness?: any | null, convolutionKernel?: string | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, omeMetadata?: { __typename?: 'OmeMetadata', id: string, metadata: any } | null, phasorCalibrations: Array<{ __typename?: 'PhasorCalibration', id: string, axis: string, harmonic: number, phaseOffset?: number | null, modulationFactor?: number | null, reference?: string | null }>, phasorHistograms: Array<{ __typename?: 'PhasorHistogram', id: string, axis: string, harmonic: number, bins: number, calibrated: boolean, total?: number | null }> }> } | { __typename?: 'FixtureLens', id: string, activeAnchors: Array<{ __typename?: 'CoordinateAnchor', id: string, coordinates: any, channelLabel?: { __typename?: 'ChannelLabel', id: string, label: string } | null, valueHistogram?: { __typename?: 'ValueHistogram', id: string, bins: Array<number>, histogram: Array<number>, min?: number | null, max?: number | null, p1?: number | null, p99?: number | null } | null, microscope?: { __typename?: 'OptikitState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'OptikitStateGraph', focus?: any | null, temperature?: any | null, humidity?: number | null, co2?: number | null, stage?: { __typename?: 'StageState', x?: any | null, y?: any | null, z?: any | null } | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, rig?: { __typename?: 'RigState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'RigStateGraph', mode?: ClampMode | null, holdingPotential?: any | null, holdingCurrent?: any | null, seriesResistance?: any | null, membraneCapacitance?: any | null, temperature?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, mr?: { __typename?: 'MrState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'MrStateGraph', fieldStrength?: any | null, sequenceName?: string | null, repetitionTime?: any | null, echoTime?: any | null, inversionTime?: any | null, flipAngle?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, ct?: { __typename?: 'CtState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'CtStateGraph', tubeVoltage?: any | null, tubeCurrent?: any | null, exposureTime?: any | null, sliceThickness?: any | null, convolutionKernel?: string | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, omeMetadata?: { __typename?: 'OmeMetadata', id: string, metadata: any } | null, phasorCalibrations: Array<{ __typename?: 'PhasorCalibration', id: string, axis: string, harmonic: number, phaseOffset?: number | null, modulationFactor?: number | null, reference?: string | null }>, phasorHistograms: Array<{ __typename?: 'PhasorHistogram', id: string, axis: string, harmonic: number, bins: number, calibrated: boolean, total?: number | null }> }> } | { __typename?: 'MeshLens', id: string, activeAnchors: Array<{ __typename?: 'CoordinateAnchor', id: string, coordinates: any, channelLabel?: { __typename?: 'ChannelLabel', id: string, label: string } | null, valueHistogram?: { __typename?: 'ValueHistogram', id: string, bins: Array<number>, histogram: Array<number>, min?: number | null, max?: number | null, p1?: number | null, p99?: number | null } | null, microscope?: { __typename?: 'OptikitState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'OptikitStateGraph', focus?: any | null, temperature?: any | null, humidity?: number | null, co2?: number | null, stage?: { __typename?: 'StageState', x?: any | null, y?: any | null, z?: any | null } | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, rig?: { __typename?: 'RigState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'RigStateGraph', mode?: ClampMode | null, holdingPotential?: any | null, holdingCurrent?: any | null, seriesResistance?: any | null, membraneCapacitance?: any | null, temperature?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, mr?: { __typename?: 'MrState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'MrStateGraph', fieldStrength?: any | null, sequenceName?: string | null, repetitionTime?: any | null, echoTime?: any | null, inversionTime?: any | null, flipAngle?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, ct?: { __typename?: 'CtState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'CtStateGraph', tubeVoltage?: any | null, tubeCurrent?: any | null, exposureTime?: any | null, sliceThickness?: any | null, convolutionKernel?: string | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, omeMetadata?: { __typename?: 'OmeMetadata', id: string, metadata: any } | null, phasorCalibrations: Array<{ __typename?: 'PhasorCalibration', id: string, axis: string, harmonic: number, phaseOffset?: number | null, modulationFactor?: number | null, reference?: string | null }>, phasorHistograms: Array<{ __typename?: 'PhasorHistogram', id: string, axis: string, harmonic: number, bins: number, calibrated: boolean, total?: number | null }> }> } | { __typename?: 'NetworkLens', id: string, activeAnchors: Array<{ __typename?: 'CoordinateAnchor', id: string, coordinates: any, channelLabel?: { __typename?: 'ChannelLabel', id: string, label: string } | null, valueHistogram?: { __typename?: 'ValueHistogram', id: string, bins: Array<number>, histogram: Array<number>, min?: number | null, max?: number | null, p1?: number | null, p99?: number | null } | null, microscope?: { __typename?: 'OptikitState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'OptikitStateGraph', focus?: any | null, temperature?: any | null, humidity?: number | null, co2?: number | null, stage?: { __typename?: 'StageState', x?: any | null, y?: any | null, z?: any | null } | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, rig?: { __typename?: 'RigState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'RigStateGraph', mode?: ClampMode | null, holdingPotential?: any | null, holdingCurrent?: any | null, seriesResistance?: any | null, membraneCapacitance?: any | null, temperature?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, mr?: { __typename?: 'MrState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'MrStateGraph', fieldStrength?: any | null, sequenceName?: string | null, repetitionTime?: any | null, echoTime?: any | null, inversionTime?: any | null, flipAngle?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, ct?: { __typename?: 'CtState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'CtStateGraph', tubeVoltage?: any | null, tubeCurrent?: any | null, exposureTime?: any | null, sliceThickness?: any | null, convolutionKernel?: string | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, omeMetadata?: { __typename?: 'OmeMetadata', id: string, metadata: any } | null, phasorCalibrations: Array<{ __typename?: 'PhasorCalibration', id: string, axis: string, harmonic: number, phaseOffset?: number | null, modulationFactor?: number | null, reference?: string | null }>, phasorHistograms: Array<{ __typename?: 'PhasorHistogram', id: string, axis: string, harmonic: number, bins: number, calibrated: boolean, total?: number | null }> }> } | { __typename?: 'SparseLens', id: string, activeAnchors: Array<{ __typename?: 'CoordinateAnchor', id: string, coordinates: any, channelLabel?: { __typename?: 'ChannelLabel', id: string, label: string } | null, valueHistogram?: { __typename?: 'ValueHistogram', id: string, bins: Array<number>, histogram: Array<number>, min?: number | null, max?: number | null, p1?: number | null, p99?: number | null } | null, microscope?: { __typename?: 'OptikitState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'OptikitStateGraph', focus?: any | null, temperature?: any | null, humidity?: number | null, co2?: number | null, stage?: { __typename?: 'StageState', x?: any | null, y?: any | null, z?: any | null } | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, rig?: { __typename?: 'RigState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'RigStateGraph', mode?: ClampMode | null, holdingPotential?: any | null, holdingCurrent?: any | null, seriesResistance?: any | null, membraneCapacitance?: any | null, temperature?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, mr?: { __typename?: 'MrState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'MrStateGraph', fieldStrength?: any | null, sequenceName?: string | null, repetitionTime?: any | null, echoTime?: any | null, inversionTime?: any | null, flipAngle?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, ct?: { __typename?: 'CtState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'CtStateGraph', tubeVoltage?: any | null, tubeCurrent?: any | null, exposureTime?: any | null, sliceThickness?: any | null, convolutionKernel?: string | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, omeMetadata?: { __typename?: 'OmeMetadata', id: string, metadata: any } | null, phasorCalibrations: Array<{ __typename?: 'PhasorCalibration', id: string, axis: string, harmonic: number, phaseOffset?: number | null, modulationFactor?: number | null, reference?: string | null }>, phasorHistograms: Array<{ __typename?: 'PhasorHistogram', id: string, axis: string, harmonic: number, bins: number, calibrated: boolean, total?: number | null }> }> } | { __typename?: 'TableLens', id: string, activeAnchors: Array<{ __typename?: 'CoordinateAnchor', id: string, coordinates: any, channelLabel?: { __typename?: 'ChannelLabel', id: string, label: string } | null, valueHistogram?: { __typename?: 'ValueHistogram', id: string, bins: Array<number>, histogram: Array<number>, min?: number | null, max?: number | null, p1?: number | null, p99?: number | null } | null, microscope?: { __typename?: 'OptikitState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'OptikitStateGraph', focus?: any | null, temperature?: any | null, humidity?: number | null, co2?: number | null, stage?: { __typename?: 'StageState', x?: any | null, y?: any | null, z?: any | null } | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, rig?: { __typename?: 'RigState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'RigStateGraph', mode?: ClampMode | null, holdingPotential?: any | null, holdingCurrent?: any | null, seriesResistance?: any | null, membraneCapacitance?: any | null, temperature?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, mr?: { __typename?: 'MrState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'MrStateGraph', fieldStrength?: any | null, sequenceName?: string | null, repetitionTime?: any | null, echoTime?: any | null, inversionTime?: any | null, flipAngle?: any | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, ct?: { __typename?: 'CtState', id: string, instrument?: { __typename?: 'Instrument', id: string, name?: string | null, ref: string } | null, state: { __typename?: 'CtStateGraph', tubeVoltage?: any | null, tubeCurrent?: any | null, exposureTime?: any | null, sliceThickness?: any | null, convolutionKernel?: string | null, devices: Array<{ __typename?: 'DeviceState', kind?: string | null, label: string, settings: Array<{ __typename?: 'Setting', name: string, text?: string | null, number?: number | null, flag?: boolean | null, quantity?: any | null }> }> } } | null, omeMetadata?: { __typename?: 'OmeMetadata', id: string, metadata: any } | null, phasorCalibrations: Array<{ __typename?: 'PhasorCalibration', id: string, axis: string, harmonic: number, phaseOffset?: number | null, modulationFactor?: number | null, reference?: string | null }>, phasorHistograms: Array<{ __typename?: 'PhasorHistogram', id: string, axis: string, harmonic: number, bins: number, calibrated: boolean, total?: number | null }> }> } };
 
 export type GetBlokSceneQueryVariables = Exact<{
   id: Scalars['ID']['input'];
@@ -22452,6 +22463,136 @@ export type GetEntityStorageQueryVariables = Exact<{
 
 export type GetEntityStorageQuery = { __typename?: 'Query', entity: { __typename?: 'Entity', id: string, name: string, placement?: { __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } } | null, placements: Array<{ __typename?: 'Placement', id: string, current: boolean, placedAt: string, removedAt?: string | null, note?: string | null, removalNote?: string | null, placedBy?: { __typename?: 'User', sub: string } | null, removedBy?: { __typename?: 'User', sub: string } | null, slot?: { __typename?: 'Slot', row: number, column: number, level?: number | null, label: string } | null, entity: { __typename?: 'Entity', id: string, name: string, kind: { __typename?: 'EntityKind', id: string, key: string, label: string, category: KindCategory, symbol?: { __typename?: 'KindSymbol', hash: string } | null } }, storage: { __typename?: 'Storage', id: string, name: string, path: Array<{ __typename?: 'Storage', id: string, name: string }> } }> } };
 
+export const AnchorDeviceFragmentDoc = gql`
+    fragment AnchorDevice on DeviceState {
+  kind
+  label
+  settings {
+    name
+    text
+    number
+    flag
+    quantity
+  }
+}
+    `;
+export const PanelAnchorFragmentDoc = gql`
+    fragment PanelAnchor on CoordinateAnchor {
+  id
+  coordinates
+  channelLabel {
+    id
+    label
+  }
+  valueHistogram {
+    id
+    bins
+    histogram
+    min
+    max
+    p1
+    p99
+  }
+  microscope {
+    id
+    instrument {
+      id
+      name
+      ref
+    }
+    state {
+      stage {
+        x
+        y
+        z
+      }
+      focus
+      temperature
+      humidity
+      co2
+      devices {
+        ...AnchorDevice
+      }
+    }
+  }
+  rig {
+    id
+    instrument {
+      id
+      name
+      ref
+    }
+    state {
+      mode
+      holdingPotential
+      holdingCurrent
+      seriesResistance
+      membraneCapacitance
+      temperature
+      devices {
+        ...AnchorDevice
+      }
+    }
+  }
+  mr {
+    id
+    instrument {
+      id
+      name
+      ref
+    }
+    state {
+      fieldStrength
+      sequenceName
+      repetitionTime
+      echoTime
+      inversionTime
+      flipAngle
+      devices {
+        ...AnchorDevice
+      }
+    }
+  }
+  ct {
+    id
+    instrument {
+      id
+      name
+      ref
+    }
+    state {
+      tubeVoltage
+      tubeCurrent
+      exposureTime
+      sliceThickness
+      convolutionKernel
+      devices {
+        ...AnchorDevice
+      }
+    }
+  }
+  omeMetadata {
+    id
+    metadata
+  }
+  phasorCalibrations {
+    id
+    axis
+    harmonic
+    phaseOffset
+    modulationFactor
+    reference
+  }
+  phasorHistograms {
+    id
+    axis
+    harmonic
+    bins
+    calibrated
+    total
+  }
+}
+    ${AnchorDeviceFragmentDoc}`;
 export const MediaStoreFragmentDoc = gql`
     fragment MediaStore on MediaStore {
   id
@@ -24419,6 +24560,44 @@ export function useRequestGeneralFabriksAccessMutation(baseOptions?: ApolloReact
 export type RequestGeneralFabriksAccessMutationHookResult = ReturnType<typeof useRequestGeneralFabriksAccessMutation>;
 export type RequestGeneralFabriksAccessMutationResult = Apollo.MutationResult<RequestGeneralFabriksAccessMutation>;
 export type RequestGeneralFabriksAccessMutationOptions = Apollo.BaseMutationOptions<RequestGeneralFabriksAccessMutation, RequestGeneralFabriksAccessMutationVariables>;
+export const GetLensAnchorsDocument = gql`
+    query GetLensAnchors($id: ID!) {
+  lens(id: $id) {
+    id
+    activeAnchors {
+      ...PanelAnchor
+    }
+  }
+}
+    ${PanelAnchorFragmentDoc}`;
+
+/**
+ * __useGetLensAnchorsQuery__
+ *
+ * To run a query within a React component, call `useGetLensAnchorsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useGetLensAnchorsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useGetLensAnchorsQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useGetLensAnchorsQuery(baseOptions: ApolloReactHooks.QueryHookOptions<GetLensAnchorsQuery, GetLensAnchorsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<GetLensAnchorsQuery, GetLensAnchorsQueryVariables>(GetLensAnchorsDocument, options);
+      }
+export function useGetLensAnchorsLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<GetLensAnchorsQuery, GetLensAnchorsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<GetLensAnchorsQuery, GetLensAnchorsQueryVariables>(GetLensAnchorsDocument, options);
+        }
+export type GetLensAnchorsQueryHookResult = ReturnType<typeof useGetLensAnchorsQuery>;
+export type GetLensAnchorsLazyQueryHookResult = ReturnType<typeof useGetLensAnchorsLazyQuery>;
+export type GetLensAnchorsQueryResult = Apollo.QueryResult<GetLensAnchorsQuery, GetLensAnchorsQueryVariables>;
 export const GetBlokSceneDocument = gql`
     query GetBlokScene($id: ID!) {
   scene(id: $id) {
