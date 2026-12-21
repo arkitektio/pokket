@@ -1,3 +1,10 @@
+# [3.29.0](https://github.com/arkitektio/pokket/compare/v3.28.1...v3.29.0) (2026-12-21)
+
+
+### Features
+
+* **settings:** light, dark or the phone's, as orkestrator ([61a0297](https://github.com/arkitektio/pokket/commit/61a0297121bd2c639118e26c10f459507f11cde3))
+
 ## [3.28.1](https://github.com/arkitektio/pokket/compare/v3.28.0...v3.28.1) (2026-12-21)
 
 
