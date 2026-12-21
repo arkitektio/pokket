@@ -1,3 +1,11 @@
+# [3.37.0](https://github.com/arkitektio/pokket/compare/v3.36.0...v3.37.0) (2026-12-21)
+
+
+### Features
+
+* **dock:** a page's filters live in the swipe-up tray ([02be309](https://github.com/arkitektio/pokket/commit/02be3093f83764b52fc7a1cc384563112e232cce))
+* **home:** Mikro leads with what was acquired; Calendar is a module; modules can be turned off ([b4cf67c](https://github.com/arkitektio/pokket/commit/b4cf67c99959b1c3b4e76947541bc91afb48af28))
+
 # [3.36.0](https://github.com/arkitektio/pokket/compare/v3.35.0...v3.36.0) (2026-12-21)
 
 
