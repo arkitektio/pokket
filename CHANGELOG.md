@@ -1,3 +1,10 @@
+## [3.21.1](https://github.com/arkitektio/pokket/compare/v3.21.0...v3.21.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **team:** show avatars, logos and pictures from lok ([49a2ad5](https://github.com/arkitektio/pokket/commit/49a2ad56b1175753bf504c4743f8013b61b3c4b3))
+
 # [3.21.0](https://github.com/arkitektio/pokket/compare/v3.20.0...v3.21.0) (2026-12-21)
 
 
