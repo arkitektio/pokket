@@ -171,6 +171,8 @@ const FiberCanvasInner = ({
         // TEMP(perf): what a frame costs on the JS thread, logged every 60 frames drawn.
         const perf = {frames: 0, total: 0, worst: 0, first: 0};
         renderer.render = (scene: THREE.Object3D, frameCamera: THREE.Camera) => {
+          // Taking the scene down asks for one more frame; the view it would go to is gone.
+          if (disposed) return;
           const start = performance.now();
           draw(scene, frameCamera);
           context.present();
@@ -202,11 +204,13 @@ const FiberCanvasInner = ({
     return () => {
       disposed = true;
       if (live.current?.renderer === renderer) {
-        unmountComponentAtNode(canvas);
         live.current = null;
+        // R3F takes the scene down in its own time, and still uses the renderer for it: the renderer goes last.
+        unmountComponentAtNode(canvas, () => disposeWebGPURenderer(renderer));
+      } else {
+        // Still starting up: torn down once it has.
+        void initializing.finally(() => disposeWebGPURenderer(renderer));
       }
-      // A renderer still starting up is torn down once it has.
-      initializing.finally(() => disposeWebGPURenderer(renderer));
     };
   }, [device, hasSize]);
 

@@ -13,6 +13,7 @@ import { type AvailableModule, useAvailableModules } from '@/lib/modules/useAvai
 import { enterRise, selectHaptic } from '@/lib/motion';
 import { showPage } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
+import { useIsFocused } from 'expo-router';
 import * as React from 'react';
 import { type LayoutChangeEvent, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -201,6 +202,16 @@ export function ModulePager() {
     stay();
   }, [layout, stay]);
 
+  // Back on Home from a page over it: Android may have let go of where it was scrolled to.
+  const focused = useIsFocused();
+  const stayNow = React.useRef(stay);
+  React.useEffect(() => {
+    stayNow.current = stay;
+  });
+  React.useEffect(() => {
+    if (focused) stayNow.current();
+  }, [focused]);
+
   // A module asked for while Home is up (search, a crumb): turn to it.
   const turnTo = React.useRef((key: string | null) => void key);
   React.useEffect(() => {
@@ -317,9 +328,7 @@ export function ModulePager() {
         contentOffset={{ x: start * width, y: 0 }}
         // A page more or less is only there to scroll to once it is laid out.
         onContentSizeChange={stay}
-        onLayout={() => {
-          if (start > 0) pager.current?.scrollTo({ x: start * width, animated: false });
-        }}
+        onLayout={stay}
         onMomentumScrollEnd={(event) => settle(Math.round(event.nativeEvent.contentOffset.x / width))}
         className="flex-1"
       >
