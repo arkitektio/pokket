@@ -167,6 +167,8 @@ function Says({ behaviour }: { behaviour: Behaviour }) {
           {b.pseudonymTemplate ? <Text className="font-mono text-[13px] text-muted-foreground"> {b.pseudonymTemplate}</Text> : null}
         </Text>
       );
+    case BehaviourType.Barcoded:
+      return <Text className="text-sm text-foreground">Each one carries a code of its own</Text>;
     default:
       return null;
   }

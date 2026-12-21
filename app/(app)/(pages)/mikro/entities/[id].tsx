@@ -4,7 +4,8 @@ import { EditEntitySheet } from '@/components/mikro/knowledge/EditEntitySheet';
 import { EntityStorage } from '@/components/mikro/storage/EntityStorage';
 import { PutAwaySheet, STORAGE_REFETCH } from '@/components/mikro/storage/PutAwaySheet';
 import { useDockAction } from '@/lib/dock';
-import { amountText } from '@/lib/mikro/behaviours';
+import { PrintLabelsSheet } from '@/components/mikro/labels/PrintLabelsSheet';
+import { amountText, hasBehaviour } from '@/lib/mikro/behaviours';
 import { KindTile } from '@/components/mikro/knowledge/KindTile';
 import { CardList, FactRow, Heading, KnowledgeHeader, LinkPill } from '@/components/mikro/knowledge/Pieces';
 import { Text } from '@/components/ui/text';
@@ -21,6 +22,7 @@ import {
   useRemoveFromStorageMutation,
 } from '@/lib/mikro/api/graphql';
 import { dayLabel, humanize, mikroRoute } from '@/lib/mikro/format';
+import { codeText, scanRoute } from '@/lib/mikro/codes';
 import { valueText } from '@/lib/mikro/entityValues';
 import { CATEGORY_LABEL, entityGraphRoute } from '@/lib/mikro/knowledge';
 import { showDetail, showPage } from '@/lib/navigation';
@@ -36,6 +38,7 @@ import {
   type LucideIcon,
   Network,
   Pencil,
+  Printer,
   ScanLine,
   Sparkles,
   Tag,
@@ -208,10 +211,13 @@ function RelationRow({ relation, self }: { relation: EntityRelationFragment; sel
 function EntityContext({
   entity,
   onEdit,
+  onPrint,
   onPutAway,
   takeOut,
 }: {
   entity: Entity;
+  /** Its label, once it has a code or its kind gives it one. */
+  onPrint?: () => void;
   /** Its name and attributes, in a sheet: the dock's action. */
   onEdit: () => void;
   onPutAway?: () => void;
@@ -225,6 +231,11 @@ function EntityContext({
     title: entity.name,
     actions: [
       { key: 'edit', label: 'Edit', description: 'Its name and attributes', icon: Pencil, run: onEdit },
+      ...(onPrint ? [{ key: 'print', label: 'Print label', short: 'Print', description: 'Its code and its name', icon: Printer, run: onPrint }] : []),
+      // Once only: a code names one thing for good.
+      ...(entity.reference
+        ? []
+        : [{ key: 'code', label: 'Give it a code', short: 'Code', description: 'Scan the label on it', icon: ScanLine, run: () => showPage(scanRoute(entity.id)) }]),
       { key: 'relations', label: 'Relations', description: 'What it is part of, and related to', icon: Network, route: entityGraphRoute(entity.id, 'relations') },
       { key: 'lineage', label: 'Lineage', description: 'What happened to it, what it was made from', icon: History, route: entityGraphRoute(entity.id, 'lineage') },
       ...(entity.partOf
@@ -267,6 +278,8 @@ function Stock({ stock }: { stock: NonNullable<Entity['stock']> }) {
 function Storing({ entity }: { entity: Entity }) {
   const [open, setOpen] = React.useState(false);
   const [editing, setEditing] = React.useState(false);
+  const [printing, setPrinting] = React.useState(false);
+  const barcoded = hasBehaviour(entity.kind, BehaviourType.Barcoded);
   const storing = entity.kind.behaviours.find((b) => b.type === BehaviourType.Storable);
   const storable = storing ? (storing.storageConditions ?? null) : false;
   const offer = storable !== false || !!entity.placement;
@@ -279,9 +292,10 @@ function Storing({ entity }: { entity: Entity }) {
     : undefined;
   return (
     <>
-      <EntityContext entity={entity} onEdit={() => setEditing(true)} onPutAway={offer ? () => setOpen(true) : undefined} takeOut={takeOut} />
+      <EntityContext entity={entity} onEdit={() => setEditing(true)} onPrint={barcoded || entity.reference ? () => setPrinting(true) : undefined} onPutAway={offer ? () => setOpen(true) : undefined} takeOut={takeOut} />
       <EntityStorage entity={entity.id} storable={storable} />
       <PutAwaySheet entity={entity.id} name={entity.name} visible={open} onClose={() => setOpen(false)} />
+      <PrintLabelsSheet kind={entity.kind.id} entities={[entity]} visible={printing} onClose={() => setPrinting(false)} />
       <EditEntitySheet entity={entity} visible={editing} onClose={() => setEditing(false)} />
     </>
   );
@@ -418,7 +432,7 @@ export default function EntityScreen() {
             <Heading title="About" />
             <CardList>
               {[
-                entity.reference ? <FactRow key="ref" label="Reference" value={entity.reference} /> : null,
+                entity.reference ? <FactRow key="ref" label="Code" value={codeText(entity.reference)} /> : null,
                 <FactRow
                   key="rec"
                   label="Recorded"

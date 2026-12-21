@@ -62,7 +62,14 @@
       [
         "@config-plugins/react-native-webrtc",
         {
-          "cameraPermission": "Allow Orkestrator to use the camera in calls and broadcasts.",
+          "cameraPermission": "Allow Orkestrator to use the camera in calls and broadcasts, and to scan codes.",
+          "microphonePermission": "Allow Orkestrator to use the microphone in calls and broadcasts."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow Orkestrator to use the camera in calls and broadcasts, and to scan codes.",
           "microphonePermission": "Allow Orkestrator to use the microphone in calls and broadcasts."
         }
       ],

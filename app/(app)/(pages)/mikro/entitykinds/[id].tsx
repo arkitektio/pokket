@@ -1,6 +1,8 @@
 import { MikroMissing, MikroScreen } from '@/components/mikro/states';
 import { KindSheet } from '@/components/mikro/knowledge/KindSheet';
 import { KindTile } from '@/components/mikro/knowledge/KindTile';
+import { PickLabelsSheet } from '@/components/mikro/labels/PrintLabelsSheet';
+import { useAddBarcode, useKindBarcode } from '@/components/mikro/labels/useKindBarcode';
 import { NewEntitySheet } from '@/components/mikro/knowledge/NewEntitySheet';
 import { Text } from '@/components/ui/text';
 import { useDockAction } from '@/lib/dock';
@@ -9,7 +11,7 @@ import { CATEGORY_LABEL } from '@/lib/mikro/knowledge';
 import { usePageTitle } from '@/lib/navigation';
 import { usePageContext } from '@/lib/pageContext';
 import { useLocalSearchParams } from 'expo-router';
-import { FileText, Plus, Tags } from 'lucide-react-native';
+import { FileText, Plus, Printer, QrCode, Tags } from 'lucide-react-native';
 import * as React from 'react';
 import { View } from 'react-native';
 
@@ -19,12 +21,20 @@ type Kind = NonNullable<GetEntityKindQuery['entityKind']>;
 function KindContext({ kind }: { kind: Kind }) {
   const [making, setMaking] = React.useState(false);
   const make = () => setMaking(true);
+  const [printing, setPrinting] = React.useState(false);
+  const { symbology, supported } = useKindBarcode(kind.id);
+  const addBarcode = useAddBarcode(kind);
   useDockAction({ label: 'New', icon: Plus, run: make });
   usePageContext({
     kind: 'Kind',
     title: kind.label,
     actions: [
       { key: 'new', label: `New ${kind.label}`, short: 'New', description: 'Record one more', icon: Plus, run: make },
+      ...(symbology
+        ? [{ key: 'print', label: 'Print labels', short: 'Print', description: 'Codes and names, for the ones you pick', icon: Printer, run: () => setPrinting(true) }]
+        : supported
+          ? [{ key: 'barcode', label: 'Give them barcodes', short: 'Barcodes', description: 'Each one carries a code, to print and to scan', icon: QrCode, run: addBarcode }]
+          : []),
       {
         key: 'schema',
         label: 'Schema',
@@ -35,7 +45,12 @@ function KindContext({ kind }: { kind: Kind }) {
       { key: 'kinds', label: 'Every kind', short: 'Kinds', description: 'Knowledge', icon: Tags, route: '/mikro/entitykinds' },
     ],
   });
-  return <NewEntitySheet kind={kind} visible={making} onClose={() => setMaking(false)} />;
+  return (
+    <>
+      <NewEntitySheet kind={kind} visible={making} onClose={() => setMaking(false)} />
+      <PickLabelsSheet kind={kind} visible={printing} onClose={() => setPrinting(false)} />
+    </>
+  );
 }
 
 /** The kind, small: its glyph, name, how many, what category. */

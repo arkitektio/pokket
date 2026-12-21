@@ -20,6 +20,7 @@ import {
   shapeLabel,
   specLabel,
 } from '@/lib/mikro/format';
+import { codeText } from '@/lib/mikro/codes';
 import { Box, ChartLine, File, Folder, Image as ImageIcon, Layers, ScanSearch, Shapes, Table2, Tag } from 'lucide-react-native';
 
 /** The glyph of each kind, also the stand-in for a missing picture. */
@@ -113,7 +114,7 @@ export const describeEntity = (entity: ListEntityFragment) => ({
   href: mikroRoute.entity(entity.id),
   icon: MIKRO_ICONS.entity,
   title: entity.name,
-  detail: [entity.kind.label, entity.partOf ? `part of ${entity.partOf.name}` : null, entity.reference].filter(Boolean).join(' · '),
+  detail: [entity.kind.label, entity.partOf ? `part of ${entity.partOf.name}` : null, entity.reference ? codeText(entity.reference) : null].filter(Boolean).join(' · '),
 });
 
 export const describeEntityKind = (kind: ListEntityKindFragment) => ({

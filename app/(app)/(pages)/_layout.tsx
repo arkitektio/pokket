@@ -48,6 +48,7 @@ const PAGES: Record<string, string> = {
   'mikro/charts/index': 'Charts',
   'mikro/annotations/index': 'Annotations',
   'mikro/entities/index': 'Entities',
+  'mikro/scan': 'Scan',
   'mikro/entitykinds/index': 'Kinds',
   'mikro/protocols/index': 'Protocols',
   'team/index': 'Team',

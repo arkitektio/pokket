@@ -14,3 +14,11 @@ mutation UpdateEntity($input: UpdateEntityInput!) {
     withheldAttributes
   }
 }
+
+# Give it its code, once: the reference a label on it says (lib/mikro/codes.ts).
+mutation SetEntityReference($input: SetReferenceInput!) {
+  setReference(input: $input) {
+    id
+    reference
+  }
+}

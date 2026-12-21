@@ -29,6 +29,7 @@
   "dependencies": {
     "@apollo/client": "^3.13.9",
     "@arkitektio/bsx": "^7.0.1",
+    "@bwip-js/generic": "^4.11.4",
     "@config-plugins/react-native-webrtc": "^15.0.0",
     "@expo/vector-icons": "^15.0.3",
     "@hookform/resolvers": "^5.9.1",
@@ -49,6 +50,7 @@
     "expo": "^58.0.21",
     "expo-background-task": "~58.0.11",
     "expo-blur": "~58.0.5",
+    "expo-camera": "~58.0.15",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.14",
     "expo-crypto": "~58.0.7",
@@ -62,6 +64,7 @@
     "expo-location": "~58.0.20",
     "expo-network": "~58.0.4",
     "expo-notifications": "~58.1.7",
+    "expo-print": "~58.0.9",
     "expo-router": "~58.0.28",
     "expo-secure-store": "~58.0.2",
     "expo-sharing": "~58.0.21",
@@ -140,17 +143,21 @@
       "^@/(.*)$": "<rootDir>/$1",
       "^~/(.*)$": "<rootDir>/$1",
       "^any-signal$": "<rootDir>/node_modules/any-signal/dist/src/index.js",
-      "^three$": "<rootDir>/node_modules/three/build/three.webgpu.js"
+      "^three$": "<rootDir>/node_modules/three/build/three.webgpu.js",
+      "^@bwip-js/generic$": "<rootDir>/node_modules/@bwip-js/generic/dist/bwip-js-gen.mjs"
     },
     "setupFiles": [
       "<rootDir>/jest.setup.js"
     ],
+    "transform": {
+      "\\.mjs$": "babel-jest"
+    },
     "testPathIgnorePatterns": [
       "/node_modules/",
       "<rootDir>/modules/pokket-mesh/go/"
     ],
     "transformIgnorePatterns": [
-      "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|any-signal|three|@rn-primitives|@arkitektio|hyparquet))",
+      "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|standard-navigation|any-signal|three|@rn-primitives|@arkitektio|@bwip-js|hyparquet))",
       "/node_modules/react-native-reanimated/plugin/",
       "/node_modules/@react-native/babel-preset/"
     ]

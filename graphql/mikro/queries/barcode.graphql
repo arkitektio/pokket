@@ -1,0 +1,12 @@
+# Whether a kind's things carry a code, and which sort. Asked on its own: a
+# mikro from before BARCODED refuses the field, and only this fails.
+query GetKindBarcode($id: ID!) {
+  entityKind(id: $id) {
+    id
+    behaviours {
+      id
+      type
+      barcodeSymbology
+    }
+  }
+}

@@ -16,12 +16,13 @@ import { useActionsForQuery } from '@/lib/rekuest/api/graphql';
 import { useRunOn } from '@/lib/rekuest/assign/useRunOn';
 import { enterRise, GROW, selectHaptic, SHRINK } from '@/lib/motion';
 import { afterReturningToApp, showDetail, showPage, switchPlace, usePageOnShow } from '@/lib/navigation';
+import { scanRoute } from '@/lib/mikro/codes';
 import { rankByFilter } from '@/lib/search/filter';
 import { loadRecents, RecentEntry, recordRecent } from '@/lib/search/recents';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { router, useLocalSearchParams } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
-import { Building2, ChevronRight, Globe, History, MessageCircle, Phone, Play, Search, Share2, X } from 'lucide-react-native';
+import { Building2, ChevronRight, Globe, History, MessageCircle, Phone, Play, ScanLine, Search, Share2, X } from 'lucide-react-native';
 import * as React from 'react';
 import { Alert, Pressable, ScrollView, SectionList, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -110,6 +111,7 @@ export default function SearchScreen() {
 
   // What can be done about the thing on show: the actions that take it, and calling, chatting, sharing.
   const rekuest = App.usePotentialService('rekuest');
+  const mikro = App.usePotentialService('mikro');
   const hereObject = React.useMemo(() => {
     const found = detail && rekuest ? objectForRoute(onShowPath) : null;
     return found && found.identifier !== '@rekuest/action' ? found : null;
@@ -610,6 +612,15 @@ export default function SearchScreen() {
             {query ? (
               <Pressable hitSlop={8} onPress={() => setQuery('')} accessibilityLabel="Clear">
                 <X size={16} color={colors.mutedForeground} />
+              </Pressable>
+            ) : mikro ? (
+              <Pressable
+                hitSlop={8}
+                onPress={() => leaveTo(() => showPage(scanRoute()))}
+                accessibilityRole="button"
+                accessibilityLabel="Scan a code"
+              >
+                <ScanLine size={18} color={colors.primary} />
               </Pressable>
             ) : null}
           </View>

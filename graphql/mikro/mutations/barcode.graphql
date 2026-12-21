@@ -1,0 +1,29 @@
+# What a label says of a thing.
+fragment LabelledEntity on Entity {
+  id
+  name
+  reference
+  kind {
+    id
+    label
+  }
+}
+
+# Codes for things made before their kind carried any; one that has a code keeps it.
+mutation IssueBarcodes($input: IssueBarcodesInput!) {
+  issueBarcodes(input: $input) {
+    ...LabelledEntity
+  }
+}
+
+# Adds to what a kind does (never replaces it, as updateEntityKind would).
+mutation AddKindBehaviours($input: EnsureEntityKindInput!) {
+  ensureEntityKind(input: $input) {
+    id
+    behaviours {
+      id
+      type
+      barcodeSymbology
+    }
+  }
+}

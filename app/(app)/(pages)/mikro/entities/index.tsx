@@ -2,9 +2,11 @@ import { EntityCard } from '@/components/mikro/knowledge/KnowledgeCards';
 import { SearchField } from '@/components/mikro/knowledge/SearchField';
 import { PagedList } from '@/components/mikro/PagedList';
 import { Text } from '@/components/ui/text';
-import { useDockFilters } from '@/lib/dock';
+import { useDockAction, useDockFilters } from '@/lib/dock';
+import { scanRoute } from '@/lib/mikro/codes';
+import { showPage } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { X } from 'lucide-react-native';
+import { ScanLine, X } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { MikroScreen } from '@/components/mikro/states';
 import { GetEntitiesDocument, KindCategory, type ListEntityFragment } from '@/lib/mikro/api/graphql';
@@ -35,6 +37,8 @@ export default function EntitiesScreen() {
     { kind: 'one', key: 'category', label: 'Category', options: VIEWS.map(({ key, label }) => ({ key, label })), value: view, onChange: (key) => setView(key as typeof view) },
   ]);
   const filters = { ...active.filters, ...(kind ? { kind } : {}), ...(search ? { search } : {}) };
+
+  useDockAction({ label: 'Scan', icon: ScanLine, run: () => showPage(scanRoute()) });
 
   return (
     <MikroScreen>

@@ -369,6 +369,14 @@ export const MODULE_CATALOG: ModuleDecl[] = [
         keywords: ["knowledge", "entity kinds", "types", "categories"],
       },
       {
+        label: "Scan",
+        route: "/mikro/scan",
+        group: "Knowledge",
+        icon: "scan-line",
+        description: "Find a thing by the code on it, or give it one",
+        keywords: ["qr code", "barcode", "data matrix", "datamatrix", "ecc200", "label", "tube", "camera"],
+      },
+      {
         label: "Protocols",
         route: "/mikro/protocols",
         group: "Knowledge",

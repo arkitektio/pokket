@@ -184,6 +184,7 @@
       "KulisseStore",
       "LabelLayer",
       "LineageExport",
+      "LineageImport",
       "MapAxisTransformation",
       "MediaStore",
       "Membership",

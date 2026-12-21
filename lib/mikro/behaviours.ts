@@ -7,6 +7,7 @@ import {
   type LucideIcon,
   Magnet,
   Package,
+  QrCode,
   Refrigerator,
   ShoppingCart,
   Sun,
@@ -28,6 +29,7 @@ export const BEHAVIOUR_LABEL: Record<BehaviourType, string> = {
   [BehaviourType.Orderable]: "Ordered",
   [BehaviourType.Quantified]: "Counted",
   [BehaviourType.Identifiable]: "Identifiable",
+  [BehaviourType.Barcoded]: "Barcoded",
 };
 
 export const BEHAVIOUR_ICON: Record<BehaviourType, LucideIcon> = {
@@ -41,6 +43,7 @@ export const BEHAVIOUR_ICON: Record<BehaviourType, LucideIcon> = {
   [BehaviourType.Orderable]: ShoppingCart,
   [BehaviourType.Quantified]: Package,
   [BehaviourType.Identifiable]: Fingerprint,
+  [BehaviourType.Barcoded]: QrCode,
 };
 
 /** The order a kind's behaviours are told in: what it is, then how it is handled. */
@@ -55,6 +58,7 @@ const ORDER: BehaviourType[] = [
   BehaviourType.Quantified,
   BehaviourType.Orderable,
   BehaviourType.Identifiable,
+  BehaviourType.Barcoded,
 ];
 
 /** A kind's behaviours, grouped by type in `ORDER`, the groups it has none of left out. */

@@ -93,10 +93,10 @@ export const goToModule = (key: string | null) => {
 };
 
 /**
- * Pages that bring their own bottom: a call, a chat room's composer, the
+ * Pages that bring their own bottom: a call, a chat room's composer, the scanner, the
  * full-screen viewers. Everywhere else the dock is there.
  */
-const NO_DOCK = [/^\/calls\/[^/]+$/, /^\/alpaka\/rooms\/[^/]+$/, /^\/mikro\/scenes\/view\//, /^\/stream\/[^/]+$/];
+const NO_DOCK = [/^\/calls\/[^/]+$/, /^\/alpaka\/rooms\/[^/]+$/, /^\/mikro\/scenes\/view\//, /^\/stream\/[^/]+$/, /^\/mikro\/scan$/];
 
 export const dockShownOn = (pathname: string) => !NO_DOCK.some((pattern) => pattern.test(pathname));
 
