@@ -1,6 +1,6 @@
 import { BookingRequests, DayRuns } from '@/components/calendar/Bookings';
 import { TaskCard } from '@/components/calendar/CalendarItems';
-import { FilterChip, type FilterOption, FilterSheet } from '@/components/calendar/FilterSheet';
+import { type FilterOption, FilterSheet } from '@/components/calendar/FilterSheet';
 import { MonthGrid } from '@/components/calendar/MonthGrid';
 import { PlanSheet } from '@/components/calendar/PlanSheet';
 import { DockSpacer } from '@/components/navigation/DockSpacer';
@@ -19,12 +19,13 @@ import { dateKey, dateOfKey, stepAnchor, viewDays, viewHolds, viewTitle } from '
 import { calendarItems, itemsOnDay, mergeTasks, nextQuarter, plannable, runsByDay, type Thing, thingKey, thingOfKey } from '@/lib/rekuest/calendar/items';
 import { ALL, scheduleFilters } from '@/lib/rekuest/calendar/scheduleFilters';
 import { addDays, sameDay, startOfDay } from '@/lib/rekuest/calendar/scheduleTime';
+import { useDockFilters } from '@/lib/dock';
 import { usePageTitle } from '@/lib/navigation';
 import { type PageAction, usePageContext } from '@/lib/pageContext';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { cn } from '@/lib/utils';
 import { router, useLocalSearchParams } from 'expo-router';
-import { AppWindow, Box, Boxes, CalendarDays, CalendarPlus, ChevronLeft, ChevronRight, Play, User } from 'lucide-react-native';
+import { CalendarDays, CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
@@ -150,6 +151,24 @@ function Calendar({ params, planning, onPlan }: { params: Params; planning: bool
     resource: { title: 'Booking', any: 'Anything booked', options: bookingOptions, value: params.resource ?? null },
   };
   const sheet = filtering ? sheets[filtering] : null;
+  // In the dock's tray (a swipe up), as every page's filters: each opens its sheet, Runs is a switch.
+  useDockFilters([
+    { kind: 'sheet', key: 'person', label: 'Person', value: labelOf(personOptions, person, 'All people'), onOpen: () => setFiltering('person'), onClear: () => set({ person: undefined }) },
+    { kind: 'sheet', key: 'app', label: 'App', value: labelOf(appOptions, app, 'All apps'), onOpen: () => setFiltering('app'), onClear: () => set({ app: undefined }) },
+    { kind: 'sheet', key: 'thing', label: 'Thing', value: labelOf(thingOptions, labThing, ''), onOpen: () => setFiltering('thing'), onClear: () => set({ thing: undefined }) },
+    { kind: 'sheet', key: 'resource', label: 'Booking', value: labelOf(bookingOptions, params.resource ?? null, ''), onOpen: () => setFiltering('resource'), onClear: () => set({ resource: undefined }) },
+    {
+      kind: 'one',
+      key: 'runs',
+      label: 'Runs',
+      options: [
+        { key: 'shown', label: 'Shown' },
+        { key: 'hidden', label: 'Hidden' },
+      ],
+      value: showRuns ? 'shown' : 'hidden',
+      onChange: (key) => set({ runs: key === 'hidden' ? '0' : undefined }),
+    },
+  ]);
 
   return (
     <>
@@ -184,22 +203,6 @@ function Calendar({ params, planning, onPlan }: { params: Params; planning: bool
           </View>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} className="grow-0" contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingVertical: 8 }}>
-          <FilterChip icon={User} label="Person" value={labelOf(personOptions, person, 'All people')} onPress={() => setFiltering('person')} />
-          <FilterChip icon={AppWindow} label="App" value={labelOf(appOptions, app, 'All apps')} onPress={() => setFiltering('app')} />
-          <FilterChip icon={Box} label="Thing" value={labelOf(thingOptions, labThing, '')} onPress={() => setFiltering('thing')} />
-          <FilterChip icon={Boxes} label="Booking" value={labelOf(bookingOptions, params.resource ?? null, '')} onPress={() => setFiltering('resource')} />
-          <Pressable
-            accessibilityRole="switch"
-            accessibilityState={{ checked: showRuns }}
-            accessibilityLabel="Show what people started each day"
-            onPress={() => set({ runs: showRuns ? '0' : undefined })}
-            className={cn('flex-row items-center gap-1.5 rounded-full border px-3 py-1.5', showRuns ? 'border-primary bg-primary/10' : 'border-border bg-card')}
-          >
-            <Play size={14} color={showRuns ? colors.primary : colors.mutedForeground} />
-            <Text className={cn('text-sm', showRuns ? 'font-medium text-primary' : 'text-foreground')}>Runs</Text>
-          </Pressable>
-        </ScrollView>
 
         <BookingRequests />
 

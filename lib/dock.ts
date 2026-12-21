@@ -28,6 +28,40 @@ export type DockAction = {
   run: () => void;
 };
 
+/** One choice of a filter. */
+export type FilterOption = { key: string; label: string };
+
+/**
+ * A way to narrow the page's list, kept in the dock's tray (a swipe up)
+ * instead of on the page. `one`: pick one of a few (the first is the
+ * unfiltered one, unless `idle` names another); `many`: toggle any;
+ * `sheet`: too many to lay out, a sheet of the page's picks them.
+ */
+export type DockFilter =
+  | { kind: "one"; key: string; label: string; options: FilterOption[]; value: string; idle?: string; onChange: (key: string) => void }
+  | { kind: "many"; key: string; label: string; options: FilterOption[]; values: string[]; onToggle: (key: string) => void; onClear?: () => void }
+  | { kind: "sheet"; key: string; label: string; value: string | null; onOpen: () => void; onClear?: () => void };
+
+/** Whether a filter narrows the list now. */
+export const filterActive = (filter: DockFilter): boolean =>
+  filter.kind === "one"
+    ? filter.value !== (filter.idle ?? filter.options[0]?.key)
+    : filter.kind === "many"
+      ? filter.values.length > 0
+      : filter.value !== null;
+
+/** What the parts of filters that are not functions say: they are stored again only when it changes. */
+export const filtersSignature = (filters: DockFilter[]) =>
+  JSON.stringify(
+    filters.map((f) =>
+      f.kind === "one"
+        ? [f.kind, f.key, f.label, f.options, f.value, f.idle ?? null]
+        : f.kind === "many"
+          ? [f.kind, f.key, f.label, f.options, f.values, !!f.onClear]
+          : [f.kind, f.key, f.label, f.value, !!f.onClear],
+    ),
+  );
+
 type DockState = {
   /** Measured by the dock itself; search grows out of it, and shrinks back into it. */
   rect: DockRect | null;
@@ -37,6 +71,8 @@ type DockState = {
   moduleAsked: { key: string | null; n: number } | null;
   /** The focused page's action, and which mounted page it belongs to. */
   action: (DockAction & { owner: string }) | null;
+  /** The focused page's filters, and which mounted page they belong to. */
+  filters: { owner: string; list: DockFilter[] } | null;
   setRect: (rect: DockRect) => void;
   setShownKey: (key: string | null) => void;
 };
@@ -50,6 +86,7 @@ export const useDockStore = create<DockState>((set) => ({
   shownKey: null,
   moduleAsked: null,
   action: null,
+  filters: null,
   setRect: (rect) => set({ rect }),
   setShownKey: (shownKey) => set({ shownKey }),
 }));
@@ -125,6 +162,50 @@ export const useDockAction = (action: DockAction | null) => {
     useDockStore.setState({ action: { owner, label, icon, busy, disabled, destructive, run: () => latest.current?.() } });
     return clear;
   }, [owner, focused, label, icon, busy, disabled, destructive]);
+};
+
+/**
+ * Put the page's filters in the dock's tray while it is focused. Their
+ * functions may change on every render: the tray calls the latest.
+ */
+export const useDockFilters = (filters: DockFilter[] | null) => {
+  const owner = React.useId();
+  const focused = useIsFocused();
+  const latest = React.useRef(filters);
+  React.useEffect(() => {
+    latest.current = filters;
+  });
+  const signature = filters?.length ? filtersSignature(filters) : "";
+  React.useEffect(() => {
+    const clear = () => {
+      if (useDockStore.getState().filters?.owner === owner) useDockStore.setState({ filters: null });
+    };
+    const now = latest.current;
+    if (!focused || !now?.length) {
+      clear();
+      return;
+    }
+    const find = (key: string) => latest.current?.find((f) => f.key === key);
+    const list = now.map((f): DockFilter => {
+      if (f.kind === "one") {
+        return { ...f, onChange: (k) => { const g = find(f.key); if (g?.kind === "one") g.onChange(k); } };
+      }
+      if (f.kind === "many") {
+        return {
+          ...f,
+          onToggle: (k) => { const g = find(f.key); if (g?.kind === "many") g.onToggle(k); },
+          onClear: f.onClear ? () => { const g = find(f.key); if (g?.kind === "many") g.onClear?.(); } : undefined,
+        };
+      }
+      return {
+        ...f,
+        onOpen: () => { const g = find(f.key); if (g?.kind === "sheet") g.onOpen(); },
+        onClear: f.onClear ? () => { const g = find(f.key); if (g?.kind === "sheet") g.onClear?.(); } : undefined,
+      };
+    });
+    useDockStore.setState({ filters: { owner, list } });
+    return clear;
+  }, [owner, focused, signature]);
 };
 
 /**

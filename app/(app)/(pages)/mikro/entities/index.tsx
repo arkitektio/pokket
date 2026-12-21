@@ -1,6 +1,11 @@
 import { EntityCard } from '@/components/mikro/knowledge/KnowledgeCards';
 import { SearchField } from '@/components/mikro/knowledge/SearchField';
-import { Chips, PagedList } from '@/components/mikro/PagedList';
+import { PagedList } from '@/components/mikro/PagedList';
+import { Text } from '@/components/ui/text';
+import { useDockFilters } from '@/lib/dock';
+import { useThemeColors } from '@/lib/theme/BrandProvider';
+import { X } from 'lucide-react-native';
+import { Pressable, View } from 'react-native';
 import { MikroScreen } from '@/components/mikro/states';
 import { GetEntitiesDocument, KindCategory, type ListEntityFragment } from '@/lib/mikro/api/graphql';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -25,20 +30,27 @@ export default function EntitiesScreen() {
   const [search, setSearch] = React.useState('');
   const kind = params.kind || null;
   const active = VIEWS.find((v) => v.key === view) ?? VIEWS[0];
-  const options = kind ? [{ key: 'kind' as const, label: `Kind: ${params.kindLabel ?? 'one'}  ✕` }, ...VIEWS] : VIEWS;
+  const colors = useThemeColors();
+  useDockFilters([
+    { kind: 'one', key: 'category', label: 'Category', options: VIEWS.map(({ key, label }) => ({ key, label })), value: view, onChange: (key) => setView(key as typeof view) },
+  ]);
   const filters = { ...active.filters, ...(kind ? { kind } : {}), ...(search ? { search } : {}) };
 
   return (
     <MikroScreen>
       <SearchField placeholder="Search entities" onSearch={setSearch} />
-      <Chips
-        options={options}
-        active={kind ? 'kind' : view}
-        onSelect={(key) => {
-          if (key === 'kind') router.setParams({ kind: '', kindLabel: '' });
-          else setView(key);
-        }}
-      />
+      {kind ? (
+        // Where you came from (a kind's page), not a filter you set: it stays on the page, one tap lets go of it.
+        <View className="flex-row px-4 pb-2">
+          <Pressable
+            onPress={() => router.setParams({ kind: '', kindLabel: '' })}
+            className="h-9 flex-row items-center gap-2 rounded-full border border-primary/35 bg-primary/15 px-3.5"
+          >
+            <Text className="text-sm font-medium text-foreground">Kind: {params.kindLabel ?? 'one'}</Text>
+            <X size={14} color={colors.mutedForeground} />
+          </Pressable>
+        </View>
+      ) : null}
       <PagedList<ListEntityFragment>
         key={`${view}|${kind}|${search}`}
         document={GetEntitiesDocument}

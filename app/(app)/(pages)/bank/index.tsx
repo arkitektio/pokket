@@ -9,11 +9,12 @@ import { useListBankAccountsQuery, useListTransactionsQuery } from '@/lib/bank/a
 import { useAccountSyncs } from '@/lib/bank/useAccountSyncs';
 import { TRANSACTION_VIEWS, TransactionView } from '@/lib/bank/views';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
+import { useDockFilters } from '@/lib/dock';
 import * as React from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { X } from 'lucide-react-native';
 import { usePageTitle } from '@/lib/navigation';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
 
 const PAGE = 30;
 /** The top lists are a ranking, not a statement: one page of them. */
@@ -23,29 +24,6 @@ const TOP = 20;
 function AccountSyncs() {
   useAccountSyncs();
   return null;
-}
-
-function ViewChips({ active, onSelect }: { active: TransactionView['key']; onSelect: (key: TransactionView['key']) => void }) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="grow-0">
-      <View className="flex-row gap-2 px-4 pb-2">
-        {TRANSACTION_VIEWS.map((view) => {
-          const selected = view.key === active;
-          return (
-            <Pressable
-              key={view.key}
-              onPress={() => onSelect(view.key)}
-              className={`rounded-full border px-4 py-1.5 ${selected ? 'border-primary bg-primary' : 'border-border bg-card'}`}
-            >
-              <Text className={`text-sm font-medium ${selected ? 'text-primary-foreground' : 'text-foreground'}`}>
-                {view.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </ScrollView>
-  );
 }
 
 function BankContent() {
@@ -126,6 +104,9 @@ function BankContent() {
     setExhausted(false);
     setActive(key);
   };
+  useDockFilters([
+    { kind: 'one', key: 'view', label: 'Show', options: TRANSACTION_VIEWS.map(({ key, label }) => ({ key, label })), value: active, idle: 'recent', onChange: (key) => select(key as TransactionView['key']) },
+  ]);
 
   return (
     <FlatList
@@ -140,7 +121,6 @@ function BankContent() {
           <ModuleHomeHeader moduleKey="bank" />
           <View className="h-6" />
           <AccountStrip accounts={accounts.data?.bankAccounts ?? []} />
-          <ViewChips active={active} onSelect={select} />
           {scope ? (
             <View className="flex-row px-4 pb-2">
               <Pressable

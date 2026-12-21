@@ -2,7 +2,7 @@ import { PressableScale } from '@/components/ui/pressable-scale';
 import { Text } from '@/components/ui/text';
 import { App } from '@/lib/app/App';
 import { isDetailPath } from '@/lib/search/scope';
-import type { DockAction } from '@/lib/dock';
+import { type DockAction, type DockFilter, filterActive } from '@/lib/dock';
 import { type CallStructure, objectForRoute } from '@/lib/lovekit/call/structures';
 import { showPage } from '@/lib/navigation';
 import { type PageAction, usePageContextOf } from '@/lib/pageContext';
@@ -12,7 +12,7 @@ import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { useMoreItems } from '@/components/navigation/MoreButton';
 import { arrange, pageKindOf, useDockArrangement } from '@/lib/dockArrangement';
 import type { LucideIcon } from 'lucide-react-native';
-import { ArrowUpDown, ChevronUp, Ellipsis, LayoutDashboard, Link2, MessageCircle, Phone, Play, Search, Zap } from 'lucide-react-native';
+import { ArrowUpDown, ChevronDown, ChevronUp, Ellipsis, LayoutDashboard, Link2, MessageCircle, Phone, Play, Search, Zap } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { NamedIcon } from '@/lib/modules/registry';
@@ -232,7 +232,16 @@ export function DockActions({
 }
 
 /** The round button that opens and closes the tray; its chevron follows the tray, also mid-swipe. */
-export function TrayToggle({ progress, onToggle }: { progress: SharedValue<number>; onToggle: () => void }) {
+export function TrayToggle({
+  progress,
+  onToggle,
+  filtered = 0,
+}: {
+  progress: SharedValue<number>;
+  onToggle: () => void;
+  /** How many of the page's filters narrow it now: shown on the toggle, since they live in the tray. */
+  filtered?: number;
+}) {
   const colors = useThemeColors();
   const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${interpolate(progress.get(), [0, 1], [0, 180], Extrapolation.CLAMP)}deg` }] }));
   return (
@@ -240,13 +249,79 @@ export function TrayToggle({ progress, onToggle }: { progress: SharedValue<numbe
       haptic
       onPress={onToggle}
       accessibilityRole="button"
-      accessibilityLabel="Search and more actions"
+      accessibilityLabel={filtered ? `Search, filters (${filtered} on) and more actions` : 'Search and more actions'}
       className="h-12 w-12 items-center justify-center rounded-full border border-primary/35 bg-primary/10"
     >
       <Animated.View style={turn}>
         <ChevronUp size={20} color={colors.foreground} />
       </Animated.View>
+      {filtered ? (
+        <View className="absolute -right-0.5 -top-0.5 h-[18px] min-w-[18px] items-center justify-center rounded-full bg-primary px-1">
+          <Text className="text-[11px] font-bold text-primary-foreground">{filtered}</Text>
+        </View>
+      ) : null}
     </PressableScale>
+  );
+}
+
+function FilterPill({ label, on, onPress, trailing }: { label: string; on: boolean; onPress: () => void; trailing?: React.ReactNode }) {
+  return (
+    <PressableScale
+      haptic
+      scaleTo={0.97}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      className={`h-9 flex-row items-center gap-1 rounded-full border px-3.5 ${on ? 'border-primary bg-primary' : 'border-border bg-background'}`}
+    >
+      <Text numberOfLines={1} className={`text-[13px] font-medium ${on ? 'text-primary-foreground' : 'text-foreground'}`}>
+        {label}
+      </Text>
+      {trailing}
+    </PressableScale>
+  );
+}
+
+/** The page's filters in the tray: a few choices laid out, more in the page's own sheet. The tray stays open while you pick. */
+function FilterSection({ filters, onClose }: { filters: DockFilter[]; onClose: () => void }) {
+  const colors = useThemeColors();
+  return (
+    <View className="gap-2">
+      {filters.map((filter) => (
+        <View key={filter.key} className="gap-1.5">
+          <Text className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{filter.label}</Text>
+          <View className="flex-row flex-wrap gap-1.5">
+            {filter.kind === 'one'
+              ? filter.options.map((option) => (
+                  <FilterPill key={option.key} label={option.label} on={option.key === filter.value} onPress={() => filter.onChange(option.key)} />
+                ))
+              : filter.kind === 'many'
+                ? filter.options.map((option) => (
+                    <FilterPill
+                      key={option.key}
+                      label={option.label}
+                      on={filter.values.includes(option.key)}
+                      onPress={() => filter.onToggle(option.key)}
+                    />
+                  ))
+                : (
+                    <FilterPill
+                      label={filter.value ?? 'Any'}
+                      on={filterActive(filter)}
+                      onPress={() => {
+                        onClose();
+                        filter.onOpen();
+                      }}
+                      trailing={<ChevronDown size={14} color={filterActive(filter) ? colors.primaryForeground : colors.mutedForeground} />}
+                    />
+                  )}
+            {filter.kind !== 'one' && filter.onClear && filterActive(filter) ? (
+              <FilterPill label="Clear" on={false} onPress={() => filter.onClear?.()} />
+            ) : null}
+          </View>
+        </View>
+      ))}
+    </View>
   );
 }
 
@@ -259,6 +334,7 @@ export function TrayToggle({ progress, onToggle }: { progress: SharedValue<numbe
  */
 export function DockTray({
   entries,
+  filters = [],
   links,
   onSearch,
   onPlaces,
@@ -266,6 +342,8 @@ export function DockTray({
   onArrange,
 }: {
   entries: DockEntry[];
+  /** The page's filters (`useDockFilters`), under search. */
+  filters?: DockFilter[];
   links: DockLink[];
   onSearch: () => void;
   onPlaces: () => void;
@@ -297,6 +375,7 @@ export function DockTray({
           Search
         </Text>
       </PressableScale>
+      {filters.length ? <FilterSection filters={filters} onClose={onClose} /> : null}
       {entries.length ? (
         <View className="flex-row flex-wrap gap-1.5">
           {entries.map((entry) => (

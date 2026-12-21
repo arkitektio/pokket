@@ -9,33 +9,11 @@ import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Search, X } from 'lucide-react-native';
+import { useDockFilters } from '@/lib/dock';
 import * as React from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, TextInput, View } from 'react-native';
 
 const PAGE = 30;
-
-function ViewChips({ active, onSelect }: { active: BlokView['key']; onSelect: (key: BlokView['key']) => void }) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="grow-0 border-b border-border">
-      <View className="flex-row gap-2 px-4 py-2">
-        {BLOK_VIEWS.map((view) => {
-          const selected = view.key === active;
-          return (
-            <Pressable
-              key={view.key}
-              onPress={() => onSelect(view.key)}
-              className={`rounded-full border px-4 py-1.5 ${selected ? 'border-primary bg-primary' : 'border-border bg-card'}`}
-            >
-              <Text className={`text-sm font-medium ${selected ? 'text-primary-foreground' : 'text-foreground'}`}>
-                {view.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </ScrollView>
-  );
-}
 
 function BlokList({ search, view }: { search: string; view: BlokView }) {
   const colors = useThemeColors();
@@ -121,7 +99,7 @@ function BlokList({ search, view }: { search: string; view: BlokView }) {
 }
 
 /** The organization's materialized bloks: interfaces bound to agents, to open and use. */
-function BloksContent({ view, onView }: { view: BlokView; onView: (key: BlokView['key']) => void }) {
+function BloksContent({ view }: { view: BlokView }) {
   const colors = useThemeColors();
   const [term, setTerm] = React.useState('');
   const [search, setSearch] = React.useState('');
@@ -150,7 +128,6 @@ function BloksContent({ view, onView }: { view: BlokView; onView: (key: BlokView
           </Pressable>
         ) : null}
       </View>
-      <ViewChips active={view.key} onSelect={onView} />
       <BlokList key={`${search}:${view.key}`} search={search} view={view} />
     </>
   );
@@ -162,12 +139,13 @@ export default function BloksScreen() {
   const view = blokView(key);
   const setView = (next: BlokView['key']) => router.setParams({ view: next === BLOK_VIEWS[0].key ? undefined : next });
   usePageTitle(view.key === BLOK_VIEWS[0].key ? 'Bloks' : `Bloks · ${view.label}`);
+  useDockFilters([{ kind: 'one', key: 'view', label: 'Show', options: BLOK_VIEWS.map(({ key, label }) => ({ key, label })), value: view.key, onChange: (key) => setView(key as BlokView['key']) }]);
 
   return (
     <View className="flex-1 bg-background">
       <Guard.Lok connectingFallback={<TasksLoadingState message="Connecting…" />}>
         <Guard.Rekuest fallback={<RekuestUnavailable />}>
-          <BloksContent view={view} onView={setView} />
+          <BloksContent view={view} />
         </Guard.Rekuest>
       </Guard.Lok>
     </View>

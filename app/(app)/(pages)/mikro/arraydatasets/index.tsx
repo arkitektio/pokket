@@ -1,9 +1,10 @@
 import { MikroRow } from '@/components/mikro/MikroRow';
-import { Chips, PagedList } from '@/components/mikro/PagedList';
+import { PagedList } from '@/components/mikro/PagedList';
 import { describeArrayDataset } from '@/components/mikro/rows';
 import { MikroScreen } from '@/components/mikro/states';
 import { Text } from '@/components/ui/text';
 import { GetArrayDatasetsDocument, type ListArrayDatasetFragment } from '@/lib/mikro/api/graphql';
+import { useDockFilters } from '@/lib/dock';
 import { usePageTitle } from '@/lib/navigation';
 import { router, useLocalSearchParams } from 'expo-router';
 import { X } from 'lucide-react-native';
@@ -29,6 +30,11 @@ export default function ArrayDatasetsScreen() {
   const active = VIEWS.find((v) => v.key === view) ?? VIEWS[0];
   const from = params.derivedFrom;
   usePageTitle(from ? `Derived from ${params.fromLabel ?? 'a dataset'}` : null);
+  useDockFilters(
+    from
+      ? null
+      : [{ kind: 'one', key: 'view', label: 'Show', options: VIEWS.map(({ key, label }) => ({ key, label })), value: view, onChange: (key) => setView(key as typeof view) }],
+  );
   return (
     <MikroScreen>
       {from ? (
@@ -41,9 +47,7 @@ export default function ArrayDatasetsScreen() {
             <X size={14} color={colors.mutedForeground} />
           </Pressable>
         </View>
-      ) : (
-        <Chips options={VIEWS} active={view} onSelect={setView} />
-      )}
+      ) : null}
       <PagedList<ListArrayDatasetFragment>
         key={from ? `from:${from}` : view}
         document={GetArrayDatasetsDocument}

@@ -9,8 +9,9 @@ import { useTaskStream } from '@/lib/rekuest/useTaskStream';
 import { usePageTitle } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useDockFilters } from '@/lib/dock';
 import * as React from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 
 const PAGE = 30;
 
@@ -29,29 +30,6 @@ type View_ = (typeof VIEWS)[number];
 function TaskStream() {
   useTaskStream();
   return null;
-}
-
-function ViewChips({ active, onSelect }: { active: View_['key']; onSelect: (key: View_['key']) => void }) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="grow-0 border-b border-border">
-      <View className="flex-row gap-2 px-4 py-2">
-        {VIEWS.map((view) => {
-          const selected = view.key === active;
-          return (
-            <Pressable
-              key={view.key}
-              onPress={() => onSelect(view.key)}
-              className={`rounded-full border px-4 py-1.5 ${selected ? 'border-primary bg-primary' : 'border-border bg-card'}`}
-            >
-              <Text className={`text-sm font-medium ${selected ? 'text-primary-foreground' : 'text-foreground'}`}>
-                {view.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </ScrollView>
-  );
 }
 
 function TaskList({ view, chips }: { view: View_; chips: React.ReactNode }) {
@@ -134,13 +112,14 @@ export default function TasksScreen() {
   const view = VIEWS.find((v) => v.key === key) ?? VIEWS[0];
   const setView = (next: View_['key']) => router.setParams({ view: next === 'all' ? undefined : next });
   usePageTitle(view.key === 'all' ? 'Tasks' : `Tasks · ${view.label}`);
+  useDockFilters([{ kind: 'one', key: 'view', label: 'Show', options: VIEWS.map(({ key, label }) => ({ key, label })), value: view.key, onChange: (key) => setView(key as View_['key']) }]);
 
   return (
     <View className="flex-1 bg-background">
       <Guard.Lok connectingFallback={<TasksLoadingState message="Connecting…" />}>
         <Guard.Rekuest fallback={<RekuestUnavailable />}>
           <TaskStream />
-          <TaskList key={view.key} view={view} chips={<ViewChips active={view.key} onSelect={setView} />} />
+          <TaskList key={view.key} view={view} chips={null} />
         </Guard.Rekuest>
       </Guard.Lok>
     </View>

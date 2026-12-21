@@ -1,6 +1,6 @@
 import { Text } from '@/components/ui/text';
 import { PressableScale } from '@/components/ui/pressable-scale';
-import { DOCK_HEIGHT, DOCK_MARGIN, goToModule, useDockShown, useDockStore } from '@/lib/dock';
+import { DOCK_HEIGHT, DOCK_MARGIN, type DockFilter, filterActive, goToModule, useDockShown, useDockStore } from '@/lib/dock';
 import { useAvailableModules } from '@/lib/modules/useAvailableModules';
 import { MODULE_CATALOG, moduleByKey, moduleForPath } from '@/lib/modules/catalog';
 import { NamedIcon } from '@/lib/modules/registry';
@@ -117,6 +117,8 @@ function usePlaceLinks(pathname: string): DockLink[] {
  * Search grows out of the dock (`app/search.tsx`), so the dock tells it where
  * it stands.
  */
+const NO_FILTERS: DockFilter[] = [];
+
 export function Dock() {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
@@ -124,6 +126,8 @@ export function Dock() {
   const pathname = usePathname();
   const place = usePlace();
   const action = useDockStore((state) => state.action);
+  const filters = useDockStore((state) => state.filters?.list) ?? NO_FILTERS;
+  const filtered = filters.filter(filterActive).length;
   const setRect = useDockStore((state) => state.setRect);
   const ref = React.useRef<ViewInstance>(null);
   const shownKey = useDockStore((state) => state.shownKey);
@@ -274,6 +278,7 @@ export function Dock() {
               >
                 <DockTray
                   entries={tray}
+                  filters={filters}
                   links={links}
                   onSearch={search}
                   onPlaces={places}
@@ -333,6 +338,7 @@ export function Dock() {
                       </View>
                     </PressableScale>
 
+                    {action && filters.length ? <TrayToggle progress={progress} onToggle={toggle} filtered={filtered} /> : null}
                     {action ? (
                       <PressableScale
                         haptic
@@ -359,7 +365,7 @@ export function Dock() {
                       // Home's first page: who you are, and the other organizations.
                       <AccountButton />
                     ) : (
-                      <TrayToggle progress={progress} onToggle={toggle} />
+                      <TrayToggle progress={progress} onToggle={toggle} filtered={filtered} />
                     )}
                   </>
                 )}

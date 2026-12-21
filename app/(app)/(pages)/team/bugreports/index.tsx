@@ -1,7 +1,7 @@
 import { LokList, LokScreen, Pill } from '@/components/lok/parts';
 import { reportLine } from '@/components/lok/reports';
 import { MikroRow } from '@/components/mikro/MikroRow';
-import { Chips } from '@/components/mikro/PagedList';
+import { useDockFilters } from '@/lib/dock';
 import { BugReportsDocument, type ListBugReportFragment } from '@/lib/lok/api/graphql';
 import { useLocalSearchParams } from 'expo-router';
 import { Bug, CheckCircle2 } from 'lucide-react-native';
@@ -17,6 +17,7 @@ const STATES = [
 export default function BugReportsScreen() {
   const { reporter } = useLocalSearchParams<{ reporter?: string }>();
   const [state, setState] = React.useState<(typeof STATES)[number]['key']>('open');
+  useDockFilters([{ kind: 'one', key: 'state', label: 'State', options: [...STATES], value: state, onChange: (key) => setState(key as typeof state) }]);
   return (
     <LokScreen>
       <LokList<ListBugReportFragment>
@@ -25,7 +26,6 @@ export default function BugReportsScreen() {
         field="bugReports"
         filters={{ ...(state === 'all' ? {} : { resolved: state === 'resolved' }), ...(reporter ? { reporter } : {}) }}
         placeholder="Search reports…"
-        header={<Chips options={STATES} active={state} onSelect={setState} />}
         renderItem={(report) => (
           <MikroRow
             href={`/team/bugreports/${report.id}`}

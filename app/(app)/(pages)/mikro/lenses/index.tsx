@@ -1,8 +1,9 @@
 import { MikroRow } from '@/components/mikro/MikroRow';
-import { Chips, PagedList } from '@/components/mikro/PagedList';
+import { PagedList } from '@/components/mikro/PagedList';
 import { describeLens } from '@/components/mikro/rows';
 import { MikroScreen } from '@/components/mikro/states';
 import { GetLensesDocument, type ListLensFragment } from '@/lib/mikro/api/graphql';
+import { useDockFilters } from '@/lib/dock';
 import * as React from 'react';
 
 const KINDS = [
@@ -18,9 +19,11 @@ const KINDS = [
 /** The crops, sub-volumes and windows people cut; the whole lens of a dataset is its own page. */
 export default function LensesScreen() {
   const [kind, setKind] = React.useState<(typeof KINDS)[number]['key']>('ALL');
+  useDockFilters([
+    { kind: 'one', key: 'kind', label: 'Kind', options: [...KINDS], value: kind, onChange: (key) => setKind(key as typeof kind) },
+  ]);
   return (
     <MikroScreen>
-      <Chips options={KINDS} active={kind} onSelect={setKind} />
       <PagedList<ListLensFragment>
         key={kind}
         document={GetLensesDocument}

@@ -1,6 +1,6 @@
 import { LokList, LokScreen, Pill, relative } from '@/components/lok/parts';
 import { MikroRow } from '@/components/mikro/MikroRow';
-import { Chips } from '@/components/mikro/PagedList';
+import { useDockFilters } from '@/lib/dock';
 import { MandatesDocument, type ListMandateFragment } from '@/lib/lok/api/graphql';
 import { KeyRound } from 'lucide-react-native';
 import * as React from 'react';
@@ -17,6 +17,7 @@ export const mandateTitle = (mandate: ListMandateFragment): string => mandate.la
 /** The apps allowed to act as you (and, for an admin, as anyone), standing ones first. */
 export default function MandatesScreen() {
   const [state, setState] = React.useState<(typeof STATES)[number]['key']>('live');
+  useDockFilters([{ kind: 'one', key: 'state', label: 'State', options: [...STATES], value: state, onChange: (key) => setState(key as typeof state) }]);
   return (
     <LokScreen>
       <LokList<ListMandateFragment>
@@ -25,7 +26,6 @@ export default function MandatesScreen() {
         field="mandates"
         filters={state === 'all' ? {} : { live: state === 'live' }}
         placeholder="Search mandates…"
-        header={<Chips options={STATES} active={state} onSelect={setState} />}
         renderItem={(mandate) => (
           <MikroRow
             href={`/team/mandates/${mandate.id}`}

@@ -11,11 +11,12 @@ import { SMART_MAILBOXES, SmartMailbox } from '@/lib/kuvert/mailboxes';
 import { markThreadRead, trashThread, useKuvertClient } from '@/lib/kuvert/mailOps';
 import { useMailboxSyncs } from '@/lib/kuvert/useMailboxSyncs';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
+import { useDockFilters } from '@/lib/dock';
 import * as React from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { usePageTitle } from '@/lib/navigation';
 import { Plus } from 'lucide-react-native';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 const PAGE = 30;
@@ -41,29 +42,6 @@ function AddMailbox() {
       </Button>
       <LinkMailboxSheet visible={open} onClose={() => setOpen(false)} />
     </View>
-  );
-}
-
-function MailboxChips({ active, onSelect }: { active: SmartMailbox['key']; onSelect: (key: SmartMailbox['key']) => void }) {
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} className="grow-0 border-b border-border">
-      <View className="flex-row gap-2 px-4 py-2">
-        {SMART_MAILBOXES.map((box) => {
-          const selected = box.key === active;
-          return (
-            <Pressable
-              key={box.key}
-              onPress={() => onSelect(box.key)}
-              className={`rounded-full border px-4 py-1.5 ${selected ? 'border-primary bg-primary' : 'border-border bg-card'}`}
-            >
-              <Text className={`text-sm font-medium ${selected ? 'text-primary-foreground' : 'text-foreground'}`}>
-                {box.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </ScrollView>
   );
 }
 
@@ -167,13 +145,14 @@ export default function MailScreen() {
   const setActive = (key: SmartMailbox['key']) => router.setParams({ box: key === 'inbox' ? undefined : key });
   const mailbox = SMART_MAILBOXES.find((m) => m.key === active) ?? SMART_MAILBOXES[0];
   usePageTitle(mailbox.key === 'inbox' ? 'Mail' : `Mail · ${mailbox.label}`);
+  useDockFilters([{ kind: 'one', key: 'box', label: 'Mailbox', options: SMART_MAILBOXES.map(({ key, label }) => ({ key, label })), value: active, idle: 'inbox', onChange: (key) => setActive(key as SmartMailbox['key']) }]);
 
   return (
     <View className="flex-1 bg-background">
       <Guard.Lok connectingFallback={<MailLoadingState message="Connecting…" />}>
         <Guard.Kuvert fallback={<KuvertUnavailable />}>
           <MailboxSyncs />
-          <ThreadList key={mailbox.key} mailbox={mailbox} chips={<MailboxChips active={active} onSelect={setActive} />} />
+          <ThreadList key={mailbox.key} mailbox={mailbox} chips={null} />
         </Guard.Kuvert>
       </Guard.Lok>
     </View>
