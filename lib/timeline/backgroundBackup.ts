@@ -11,6 +11,7 @@ import {
 } from "@/lib/arkitekt/fakts/profileStorageSchema";
 import type { TokenResponse } from "@/lib/arkitekt/fakts/tokenSchema";
 import { normalizeToken, refreshAccessToken, shouldRefreshToken } from "@/lib/arkitekt/runtime/auth";
+import { withRefreshLock } from "@/lib/arkitekt/runtime/refreshLock";
 import type { FaktsStorage } from "@/lib/arkitekt/types";
 import { manifest } from "@/lib/constants";
 import { lokateServiceDefinition } from "@/lib/lokate/service";
@@ -56,7 +57,9 @@ let refreshing: Promise<TokenResponse> | null = null;
 
 /** The login's token, refreshed (and stored at once) when it is about to run out. */
 const freshToken = (profileId: string): Promise<TokenResponse> => {
-  refreshing ??= (async () => {
+  // Queued with the app's own refreshes of this login (withRefreshLock): the
+  // book is read inside, after whatever refresh went first has been stored.
+  refreshing ??= withRefreshLock(profileId, async () => {
     const book = await loadStoredProfileBook(storage);
     const session = book?.profiles[profileId]?.session;
     if (!book || !session) throw new Error("The backup's organization is gone.");
@@ -80,7 +83,7 @@ const freshToken = (profileId: string): Promise<TokenResponse> => {
       }
       throw error;
     }
-  })().finally(() => {
+  }).finally(() => {
     refreshing = null;
   });
   return refreshing;

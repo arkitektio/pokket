@@ -60,6 +60,7 @@ import {
   buildServiceStates,
   createModuleRegistryFromServices,
 } from "./runtime/state";
+import { withRefreshLock } from "./runtime/refreshLock";
 import { TokenRotation } from "./runtime/tokenRotation";
 import { createArkitektStateStore } from "./store";
 import {
@@ -235,7 +236,13 @@ export const ArkitektProvider = <T extends ServiceBuilderMap, S extends ServiceB
 
     // The coalescing + forced-vs-raced rule lives in TokenRotation
     // (runtime/tokenRotation.ts); this callback is just the round-trip.
-    const rotation = new TokenRotation(async ({ forceRefresh }) => {
+    // Queued behind any other refresh of this login (the background backup's,
+    // a switch's): two at once spend one refresh token twice, and lok signs
+    // the login out for it. Inside, the stored token is read again below.
+    const rotation = new TokenRotation(({ forceRefresh }) =>
+      withRefreshLock(store.getState().profileBook.activeProfileId ?? "active", () => refreshOnce({ forceRefresh })),
+    );
+    const refreshOnce = async ({ forceRefresh }: { forceRefresh: boolean }): Promise<ReturnType<typeof normalizeToken>> => {
       // The login this refresh is for; a switch may land while it is in flight.
       const profileId = store.getState().profileBook.activeProfileId;
       let session = store.getState().storedSession;
@@ -330,7 +337,7 @@ export const ArkitektProvider = <T extends ServiceBuilderMap, S extends ServiceB
         console.warn("[ArkitektProvider] Token refresh failed:", refreshError);
         throw refreshError;
       }
-    });
+    };
 
     refreshTokenRef.current = async (options = {}) => {
       const forceRefresh = Boolean(options.forceRefresh);
@@ -812,19 +819,24 @@ export const ArkitektProvider = <T extends ServiceBuilderMap, S extends ServiceB
 
       try {
         const manifest = await resolveEnhancedManifest();
-        const { token: nextToken, fakts: refreshedFakts } = await refreshAccessToken(
-          profile.session.endpoint.token_endpoint,
-          normalizeToken(profile.session.token),
-          undefined,
-          manifest.node_id ? manifest : undefined,
-        );
-        const nextSession: StoredArkitektSession = {
-          ...profile.session,
-          token: nextToken,
-          fakts: refreshedFakts ?? profile.session.fakts,
-        };
-        // (2)
-        await persistBook((book) => updateProfileSession(markProfileOk(book, profileId), profileId, nextSession));
+        // In the queue with every other refresh of this login, and from the
+        // token stored last: the background backup refreshes parked logins.
+        const nextSession = await withRefreshLock(profileId, async () => {
+          const stored = await loadStoredProfileBook(storageProvider).catch(() => null);
+          const theirs = stored?.profiles[profileId]?.session;
+          const session =
+            theirs && (theirs.token.received_at ?? 0) > (profile.session.token.received_at ?? 0) ? theirs : profile.session;
+          const { token: nextToken, fakts: refreshedFakts } = await refreshAccessToken(
+            session.endpoint.token_endpoint,
+            normalizeToken(session.token),
+            undefined,
+            manifest.node_id ? manifest : undefined,
+          );
+          const next: StoredArkitektSession = { ...session, token: nextToken, fakts: refreshedFakts ?? session.fakts };
+          // (2)
+          await persistBook((book) => updateProfileSession(markProfileOk(book, profileId), profileId, next));
+          return next;
+        });
         if (!store.getState().profileBook.profiles[profileId]) {
           // Signed out of while its refresh was in flight.
           store.setState({ switchingProfileId: null });
@@ -863,7 +875,7 @@ export const ArkitektProvider = <T extends ServiceBuilderMap, S extends ServiceB
         throw new Error(message);
       }
     },
-    [store, persistBook, hydrateConnection, validateAllServices, resolveEnhancedManifest],
+    [store, persistBook, hydrateConnection, validateAllServices, resolveEnhancedManifest, storageProvider],
   );
 
   const signOutProfile = useCallback<AppFunctions["signOutProfile"]>(
