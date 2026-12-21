@@ -1,3 +1,10 @@
+# [3.22.0](https://github.com/arkitektio/pokket/compare/v3.21.1...v3.22.0) (2026-12-21)
+
+
+### Features
+
+* **dock:** float over the page, follow the finger, open on every page ([08da3b4](https://github.com/arkitektio/pokket/commit/08da3b45262b5b71be1ea47ab3edeabf96101198))
+
 ## [3.21.1](https://github.com/arkitektio/pokket/compare/v3.21.0...v3.21.1) (2026-12-21)
 
 
