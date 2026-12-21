@@ -148,6 +148,17 @@ const FiberCanvasInner = ({
     return () => subscription.remove();
   }, []);
   const running = visible && foreground;
+  // Nothing is drawn from the moment this leaves the tree. A layout effect's
+  // cleanup runs before the native view is taken away, an effect's only after:
+  // a frame in between waits for a surface nobody shows any more, holding the
+  // lock the UI thread needs to remove it, and the app freezes.
+  const gone = React.useRef(false);
+  React.useLayoutEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+    };
+  }, []);
 
   const onLayout = (event: LayoutChangeEvent) => {
     const {width, height} = event.nativeEvent.layout;
@@ -171,8 +182,8 @@ const FiberCanvasInner = ({
         // TEMP(perf): what a frame costs on the JS thread, logged every 60 frames drawn.
         const perf = {frames: 0, total: 0, worst: 0, first: 0};
         renderer.render = (scene: THREE.Object3D, frameCamera: THREE.Camera) => {
-          // Taking the scene down asks for one more frame; the view it would go to is gone.
-          if (disposed) return;
+          // Taking the scene down asks for one more frame, too.
+          if (disposed || gone.current) return;
           const start = performance.now();
           draw(scene, frameCamera);
           context.present();
