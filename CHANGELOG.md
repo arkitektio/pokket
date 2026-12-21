@@ -1,3 +1,10 @@
+# [3.24.0](https://github.com/arkitektio/pokket/compare/v3.23.0...v3.24.0) (2026-12-21)
+
+
+### Features
+
+* **mikro:** an entity's timeline opens what happened ([4ab2989](https://github.com/arkitektio/pokket/commit/4ab29892e7981400588bc2776f56226a9fb04dc3))
+
 # [3.23.0](https://github.com/arkitektio/pokket/compare/v3.22.1...v3.23.0) (2026-12-21)
 
 
