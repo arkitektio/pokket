@@ -18,6 +18,12 @@ export type PageAction = {
   /** Opened over the page (back returns to it). */
   route?: string;
   run?: () => void;
+  /** Running now (a mutation in flight): a spinner in its place. */
+  busy?: boolean;
+  /** Offered but not possible now (greyed). */
+  disabled?: boolean;
+  /** Undoes or removes something (Delete, Revoke): drawn in red, last. The page asks before it acts. */
+  destructive?: boolean;
 };
 
 export type PageContext = {
@@ -42,7 +48,7 @@ const contexts = new Map<string, PageContext>();
 
 const signatureOf = (context: PageContext | null) =>
   context
-    ? JSON.stringify([context.kind, context.title, context.actions.map((a) => [a.key, a.label, a.description, a.route, !!a.run])])
+    ? JSON.stringify([context.kind, context.title, context.actions.map((a) => [a.key, a.label, a.short, a.description, a.route, !!a.run, !!a.busy, !!a.disabled, !!a.destructive])])
     : "";
 
 /**

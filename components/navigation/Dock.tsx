@@ -26,6 +26,7 @@ import Animated, {
   type WithSpringConfig,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ArrangeDock } from '@/components/actions/ArrangeDock';
 import { DockActions, DockTray, TrayToggle, type DockLink, useDockEntries, useHasPageActions } from '@/components/actions/PageActions';
 import { selectHaptic } from '@/lib/motion';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -139,7 +140,8 @@ export function Dock() {
     [pathname],
   );
   // Elsewhere the row has search and the page's one action; the tray takes everything else.
-  const { row, tray, mounts } = useDockEntries(pathname, actionsHere ? action : null, shown, actionsHere);
+  const { row, tray, mounts, kind, arranged, rowCount } = useDockEntries(pathname, actionsHere ? action : null, shown, actionsHere);
+  const [arranging, setArranging] = React.useState(false);
   const links = usePlaceLinks(pathname);
 
   const progress = useSharedValue(0);
@@ -242,6 +244,14 @@ export function Dock() {
   return (
     <>
       {mounts}
+      <ArrangeDock
+        visible={arranging}
+        kind={kind}
+        entries={arranged}
+        rowCount={actionsHere ? rowCount : 0}
+        withBar={actionsHere}
+        onClose={() => setArranging(false)}
+      />
       <Animated.View pointerEvents={open ? 'auto' : 'none'} style={shade} className="absolute inset-0 bg-black/40">
         <Pressable className="flex-1" onPress={() => setOpen(false)} accessibilityLabel="Close" />
       </Animated.View>
@@ -262,7 +272,14 @@ export function Dock() {
                   trayHeight.set(trayHeight.get() === 0 ? height : withTiming(height, { duration: 200 }));
                 }}
               >
-                <DockTray entries={tray} links={links} onSearch={search} onPlaces={places} onClose={() => setOpen(false)} />
+                <DockTray
+                  entries={tray}
+                  links={links}
+                  onSearch={search}
+                  onPlaces={places}
+                  onClose={() => setOpen(false)}
+                  onArrange={arranged.length > 1 ? () => setArranging(true) : undefined}
+                />
               </Animated.View>
             </Animated.View>
             <View ref={ref} onLayout={measure} style={{ height: DOCK_HEIGHT - 14 }} className="flex-row items-center gap-1.5">
@@ -291,7 +308,7 @@ export function Dock() {
 
               <Animated.View style={rowStyle} className="min-w-0 flex-1 flex-row items-center gap-1.5">
                 {actionsHere ? (
-                  <DockActions row={row} progress={progress} onToggle={toggle} />
+                  <DockActions row={row} progress={progress} onToggle={toggle} onArrange={() => setArranging(true)} />
                 ) : (
                   <>
                     <PressableScale
@@ -325,14 +342,16 @@ export function Dock() {
                         accessibilityRole="button"
                         accessibilityLabel={action.label}
                         style={{ opacity: action.disabled ? 0.45 : 1 }}
-                        className="h-12 max-w-[150px] flex-row items-center justify-center gap-2 rounded-full bg-primary px-5"
+                        className={`h-12 max-w-[150px] flex-row items-center justify-center gap-2 rounded-full px-5 ${
+                          action.destructive ? 'border border-destructive/40 bg-destructive/10' : 'bg-primary'
+                        }`}
                       >
                         {action.busy ? (
-                          <ActivityIndicator size="small" color={colors.primaryForeground} />
+                          <ActivityIndicator size="small" color={action.destructive ? colors.destructive : colors.primaryForeground} />
                         ) : action.icon ? (
-                          React.createElement(action.icon, { size: 16, color: colors.primaryForeground })
+                          React.createElement(action.icon, { size: 16, color: action.destructive ? colors.destructive : colors.primaryForeground })
                         ) : null}
-                        <Text numberOfLines={1} className="text-[15px] font-semibold text-primary-foreground">
+                        <Text numberOfLines={1} className={`text-[15px] font-semibold ${action.destructive ? 'text-destructive' : 'text-primary-foreground'}`}>
                           {action.label}
                         </Text>
                       </PressableScale>

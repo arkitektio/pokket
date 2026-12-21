@@ -29,6 +29,7 @@ function Mandate({ id }: { id: string }) {
     mandate?.isLive
       ? {
           label: 'Revoke',
+          destructive: true,
           icon: ShieldOff,
           run: () =>
             Alert.alert('Revoke this mandate?', `${title} can no longer act for ${mandate.grantor?.username ?? 'its grantor'}. Its ${mandate.clientCount} clients stop working.`, [

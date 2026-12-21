@@ -8,31 +8,15 @@ import { Guard } from '@/lib/app/App';
 import { CanvasVisibleContext } from '@/lib/gpu/FiberCanvas';
 import { ComponentContext, useMaterializedBlokQuery } from '@/lib/rekuest/api/graphql';
 import { BlokTravelProvider } from '@/lib/rekuest/travel/context';
-import { useBlokTravel, type BlokTravel } from '@/lib/rekuest/travel/useBlokTravel';
+import { historyAction } from '@/lib/rekuest/travel/historyAction';
+import { useBlokTravel } from '@/lib/rekuest/travel/useBlokTravel';
 import { usePageTitle } from '@/lib/navigation';
+import { usePageContext } from '@/lib/pageContext';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
-import { History, Unplug } from 'lucide-react-native';
+import { Unplug } from 'lucide-react-native';
 import * as React from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, View } from 'react-native';
-
-/** Opens the history bar, or closes it and goes back to live. */
-function HistoryButton({ travel, className }: { travel: BlokTravel; className?: string }) {
-  const colors = useThemeColors();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={travel.open ? 'Back to live, and hide the history bar' : 'Show this blok as it was at an earlier time'}
-      onPress={travel.toggle}
-      hitSlop={6}
-      className={`h-9 w-9 items-center justify-center rounded-lg border ${
-        travel.open ? 'border-amber-500/60 bg-amber-500/10' : 'border-border bg-background/90'
-      } ${className ?? ''}`}
-    >
-      <History size={18} color={travel.open ? '#f59e0b' : colors.foreground} />
-    </Pressable>
-  );
-}
+import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View } from 'react-native';
 
 function BlokContent({ id }: { id: string }) {
   const colors = useThemeColors();
@@ -45,6 +29,10 @@ function BlokContent({ id }: { id: string }) {
   const agentNames = React.useMemo(
     () => new Map((materialized?.agentMappings ?? []).map((mapping) => [mapping.agent.id, mapping.agent.name] as const)),
     [materialized?.agentMappings],
+  );
+
+  usePageContext(
+    materialized ? { kind: 'Blok', title: materialized.name || materialized.blok.name, actions: [historyAction(travel, 'blok')] } : null,
   );
 
   if (!materialized) {
@@ -92,7 +80,6 @@ function BlokContent({ id }: { id: string }) {
               <BlokTravelProvider source={travel.source}>
                 <MaterializedBlokRenderer key={materialized.id} materializedBlok={materialized} fill />
               </BlokTravelProvider>
-              <HistoryButton travel={travel} className="absolute bottom-2 left-2" />
             </View>
           </BlokSceneFillProvider>
         </CanvasVisibleContext.Provider>
@@ -116,12 +103,9 @@ function BlokContent({ id }: { id: string }) {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={colors.primary} />}
         >
           <View className="gap-1 pb-4">
-            <View className="flex-row items-start gap-2">
-              <Text selectable className="flex-1 text-xl font-semibold text-foreground">
-                {materialized.name || materialized.blok.name}
-              </Text>
-              <HistoryButton travel={travel} />
-            </View>
+            <Text selectable className="text-xl font-semibold text-foreground">
+              {materialized.name || materialized.blok.name}
+            </Text>
             {materialized.description || materialized.blok.description ? (
               <Text className="text-sm text-muted-foreground">{materialized.description || materialized.blok.description}</Text>
             ) : null}

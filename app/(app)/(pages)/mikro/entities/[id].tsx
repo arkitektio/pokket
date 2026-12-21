@@ -1,7 +1,7 @@
 import { DetailPage } from '@/components/mikro/Detail';
 import { Expiry } from '@/components/mikro/knowledge/Behaviours';
 import { EntityStorage } from '@/components/mikro/storage/EntityStorage';
-import { PutAwaySheet } from '@/components/mikro/storage/PutAwaySheet';
+import { PutAwaySheet, STORAGE_REFETCH } from '@/components/mikro/storage/PutAwaySheet';
 import { useDockAction } from '@/lib/dock';
 import { amountText } from '@/lib/mikro/behaviours';
 import { KindTile } from '@/components/mikro/knowledge/KindTile';
@@ -17,14 +17,16 @@ import {
   LineageNodeKind,
   type ListEntityEventFragment,
   useGetEntityHistoryQuery,
+  useRemoveFromStorageMutation,
 } from '@/lib/mikro/api/graphql';
 import { dayLabel, humanize, mikroRoute } from '@/lib/mikro/format';
 import { attributeText, CATEGORY_LABEL, entityGraphRoute } from '@/lib/mikro/knowledge';
 import { showDetail, showPage } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { Box, ChevronRight, PackagePlus, ClipboardList, FileText, History, type LucideIcon, Network, ScanLine, Sparkles, Tag } from 'lucide-react-native';
+import { Box, ChevronRight, PackageMinus, PackagePlus, ClipboardList, FileText, History, type LucideIcon, Network, ScanLine, Sparkles, Tag } from 'lucide-react-native';
 import { usePageContext } from '@/lib/pageContext';
 import * as React from 'react';
+import { toast } from 'sonner-native';
 import { Pressable, Switch, View } from 'react-native';
 
 type Entity = NonNullable<GetEntityQuery['entity']>;
@@ -187,7 +189,16 @@ function RelationRow({ relation, self }: { relation: EntityRelationFragment; sel
 
 /** One thing in the world: its kind and whole, its attributes, its story, its relations and parts. */
 /** What search offers on an entity: its graphs, its kind, what it is part of. */
-function EntityContext({ entity, onPutAway }: { entity: Entity; onPutAway?: () => void }) {
+function EntityContext({
+  entity,
+  onPutAway,
+  takeOut,
+}: {
+  entity: Entity;
+  onPutAway?: () => void;
+  /** Out of where it is kept, while it is kept somewhere. */
+  takeOut?: { run: () => void; busy: boolean };
+}) {
   useDockAction(onPutAway ? { label: entity.placement ? 'Move' : 'Put away', icon: PackagePlus, run: onPutAway } : null);
   usePageContext({
     kind: entity.kind.label,
@@ -201,6 +212,9 @@ function EntityContext({ entity, onPutAway }: { entity: Entity; onPutAway?: () =
       { key: 'kind', label: `All ${entity.kind.label}`, description: 'Its kind', icon: Tag, route: mikroRoute.entityKind(entity.kind.id) },
       ...(onPutAway
         ? [{ key: 'putaway', label: entity.placement ? 'Move' : 'Put away', description: 'Into a freezer, a rack, a box', icon: PackagePlus, run: onPutAway }]
+        : []),
+      ...(takeOut
+        ? [{ key: 'takeout', label: 'Take out', description: 'Out of where it is kept', icon: PackageMinus, busy: takeOut.busy, run: takeOut.run }]
         : []),
     ],
   });
@@ -234,10 +248,17 @@ function Storing({ entity }: { entity: Entity }) {
   const storing = entity.kind.behaviours.find((b) => b.type === BehaviourType.Storable);
   const storable = storing ? (storing.storageConditions ?? null) : false;
   const offer = storable !== false || !!entity.placement;
+  const [remove, { loading: removing }] = useRemoveFromStorageMutation({ refetchQueries: STORAGE_REFETCH });
+  const takeOut = entity.placement
+    ? {
+        busy: removing,
+        run: () => void remove({ variables: { input: { entity: entity.id } } }).catch((e: Error) => toast.error(e.message)),
+      }
+    : undefined;
   return (
     <>
-      <EntityContext entity={entity} onPutAway={offer ? () => setOpen(true) : undefined} />
-      <EntityStorage entity={entity.id} storable={storable} onPutAway={() => setOpen(true)} />
+      <EntityContext entity={entity} onPutAway={offer ? () => setOpen(true) : undefined} takeOut={takeOut} />
+      <EntityStorage entity={entity.id} storable={storable} />
       <PutAwaySheet entity={entity.id} name={entity.name} visible={open} onClose={() => setOpen(false)} />
     </>
   );

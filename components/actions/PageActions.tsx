@@ -10,8 +10,9 @@ import { useActionsForQuery } from '@/lib/rekuest/api/graphql';
 import { useRunOn } from '@/lib/rekuest/assign/useRunOn';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { useMoreItems } from '@/components/navigation/MoreButton';
+import { arrange, pageKindOf, useDockArrangement } from '@/lib/dockArrangement';
 import type { LucideIcon } from 'lucide-react-native';
-import { ChevronUp, Ellipsis, Link2, MessageCircle, Phone, Play, Search, Zap } from 'lucide-react-native';
+import { ArrowUpDown, ChevronUp, Ellipsis, Link2, MessageCircle, Phone, Play, Search, Zap } from 'lucide-react-native';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { NamedIcon } from '@/lib/modules/registry';
@@ -26,6 +27,9 @@ import Animated, {
 const REMOTE_SHOWN = 6;
 /** How many entries stand in the dock's row; the others are a swipe up away. */
 export const ROW_SHOWN = 2;
+
+/** Doing (0), removing (1): the order the dock lays a page's actions out in. */
+const actionRank = (action: PageAction) => (action.destructive ? 1 : 0);
 
 const runLocal = (action: PageAction) => (action.route ? showPage(action.route) : action.run?.());
 
@@ -62,6 +66,7 @@ export type DockEntry = {
   busy?: boolean;
   disabled?: boolean;
   primary?: boolean;
+  destructive?: boolean;
   run: () => void;
 };
 
@@ -72,7 +77,8 @@ const MORE_ICONS: Record<string, LucideIcon> = { run: Play, call: Phone, talk: M
  * page's main action (in the brand), its others, the first actions that take
  * its object, then its "…" (run any action on it, call, chat, share). The
  * first `ROW_SHOWN` stand in the row (none `withRow` false: a page whose row
- * is search), the rest in the tray. `mounts` must be
+ * is search), the rest in the tray, unless you arranged this kind of page
+ * (`ArrangeDock`). `mounts` must be
  * rendered for the "…" entries to report themselves.
  */
 export function useDockEntries(pathname: string, main: DockAction | null, enabled: boolean, withRow = true) {
@@ -83,11 +89,22 @@ export function useDockEntries(pathname: string, main: DockAction | null, enable
   const mainWord = main?.label ?? null;
   const entries: DockEntry[] = [
     ...(main
-      ? [{ key: 'main', label: main.label, icon: main.icon, busy: main.busy, disabled: main.disabled, primary: true, run: main.run }]
+      ? [{ key: 'main', label: main.label, icon: main.icon, busy: main.busy, disabled: main.disabled, primary: !main.destructive, destructive: main.destructive, run: main.run }]
       : []),
-    ...local
-      .filter((action) => shortLabel(action) !== mainWord)
-      .map((action) => ({ key: `local:${action.key}`, label: shortLabel(action), icon: action.icon ?? Zap, run: () => runLocal(action) })),
+    // What the page does comes first, then what removes or undoes (in red).
+    // Links (a page to go to) are at the top of the page (`PageLinks`), not in the dock.
+    ...[...local]
+      .filter((action) => !action.route && shortLabel(action) !== mainWord)
+      .sort((p, q) => actionRank(p) - actionRank(q))
+      .map((action) => ({
+        key: `local:${action.key}`,
+        label: shortLabel(action),
+        icon: action.icon ?? Zap,
+        busy: action.busy,
+        disabled: action.disabled,
+        destructive: action.destructive,
+        run: () => runLocal(action),
+      })),
     ...(object ? remote : []),
   ];
   const more: DockEntry[] = shown.map((item) => ({
@@ -97,10 +114,18 @@ export function useDockEntries(pathname: string, main: DockAction | null, enable
     busy: item.busy,
     run: item.run,
   }));
-  const inRow = withRow ? ROW_SHOWN : 0;
+  // As you arranged this kind of page (every thread, every task), else the page's own order.
+  const kind = pageKindOf(pathname);
+  const arrangement = useDockArrangement((state) => state.byKind[kind]);
+  const all = [...entries, ...more];
+  const split = arrange(all, arrangement, ROW_SHOWN);
   return {
-    row: entries.slice(0, inRow),
-    tray: [...entries.slice(inRow), ...more],
+    kind,
+    all,
+    arranged: [...split.row, ...split.tray],
+    rowCount: split.row.length,
+    row: withRow ? split.row : [],
+    tray: withRow ? split.tray : [...split.row, ...split.tray],
     mounts: enabled ? (
       <>
         {mounts}
@@ -134,9 +159,9 @@ function RemoteEntries({ object, report }: { object: CallStructure; report: (ent
 }
 
 /** A button in the dock: an icon and a word, fully round. `primary` is the page's main action, in the brand. */
-function Chip({ entry, grow, onDone }: { entry: DockEntry; grow?: boolean; onDone?: () => void }) {
+function Chip({ entry, grow, onDone, onLongPress }: { entry: DockEntry; grow?: boolean; onDone?: () => void; onLongPress?: () => void }) {
   const colors = useThemeColors();
-  const tint = entry.primary ? colors.primaryForeground : colors.primary;
+  const tint = entry.primary ? colors.primaryForeground : entry.destructive ? colors.destructive : colors.primary;
   return (
     <PressableScale
       haptic
@@ -145,12 +170,13 @@ function Chip({ entry, grow, onDone }: { entry: DockEntry; grow?: boolean; onDon
         onDone?.();
         entry.run();
       }}
+      onLongPress={onLongPress}
       disabled={entry.busy || entry.disabled}
       accessibilityRole="button"
       accessibilityLabel={entry.label}
       style={{ opacity: entry.disabled ? 0.45 : 1 }}
       className={`h-12 flex-row items-center justify-center gap-1.5 rounded-full px-4 ${grow ? 'min-w-0 flex-1' : ''} ${
-        entry.primary ? 'bg-primary' : 'border border-border bg-background'
+        entry.primary ? 'bg-primary' : entry.destructive ? 'border border-destructive/40 bg-destructive/10' : 'border border-border bg-background'
       }`}
     >
       {entry.busy ? (
@@ -160,7 +186,7 @@ function Chip({ entry, grow, onDone }: { entry: DockEntry; grow?: boolean; onDon
       ) : null}
       <Text
         numberOfLines={1}
-        className={`shrink text-[14px] font-semibold ${entry.primary ? 'text-primary-foreground' : 'text-foreground'}`}
+        className={`shrink text-[14px] font-semibold ${entry.primary ? 'text-primary-foreground' : entry.destructive ? 'text-destructive' : 'text-foreground'}`}
       >
         {entry.label}
       </Text>
@@ -177,13 +203,24 @@ export type DockLink = { key: string; label: string; icon?: string; route: strin
  * round button that opens the tray, its chevron turning with it. Nothing
  * scrolls sideways.
  */
-export function DockActions({ row, progress, onToggle }: { row: DockEntry[]; progress: SharedValue<number>; onToggle: () => void }) {
+export function DockActions({
+  row,
+  progress,
+  onToggle,
+  onArrange,
+}: {
+  row: DockEntry[];
+  progress: SharedValue<number>;
+  onToggle: () => void;
+  /** A hold on one of the row's actions arranges the dock. */
+  onArrange?: () => void;
+}) {
   return (
     <>
       {row.length ? (
         row.map((entry) => (
           <View key={entry.key} className="min-w-0 flex-1">
-            <Chip entry={entry} grow />
+            <Chip entry={entry} grow onLongPress={onArrange} />
           </View>
         ))
       ) : (
@@ -226,12 +263,15 @@ export function DockTray({
   onSearch,
   onPlaces,
   onClose,
+  onArrange,
 }: {
   entries: DockEntry[];
   links: DockLink[];
   onSearch: () => void;
   onPlaces: () => void;
   onClose: () => void;
+  /** Opens the sheet that arranges the dock for this kind of page. */
+  onArrange?: () => void;
 }) {
   const colors = useThemeColors();
   return (
@@ -285,6 +325,22 @@ export function DockTray({
             </PressableScale>
           ))}
         </View>
+      ) : null}
+      {onArrange ? (
+        <PressableScale
+          haptic
+          scaleTo={0.97}
+          onPress={() => {
+            onClose();
+            onArrange();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Arrange the dock for pages like this"
+          className="h-9 flex-row items-center gap-1.5 self-center rounded-full px-3"
+        >
+          <ArrowUpDown size={14} color={colors.mutedForeground} />
+          <Text className="text-[13px] text-muted-foreground">Arrange</Text>
+        </PressableScale>
       ) : null}
     </View>
   );

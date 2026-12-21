@@ -6,9 +6,12 @@ import { useAlertDialog } from '@/components/ui/alert-dialog';
 import { deletePlace, loadPlace, PlaceRow, renamePlace, VisitRow } from '@/lib/timeline/db';
 import { formatDuration, formatTime } from '@/lib/timeline/format';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
+import { useDockAction } from '@/lib/dock';
+import { usePageContext } from '@/lib/pageContext';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Pencil, Trash2 } from 'lucide-react-native';
 import * as React from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 
 /** A named place: rename it, forget it, and see when you were there. */
 export default function PlaceScreen() {
@@ -23,8 +26,37 @@ export default function PlaceScreen() {
   }, [id]);
   React.useEffect(load, [load]);
 
+  const place = data?.place;
+  useDockAction(place ? { label: 'Rename', icon: Pencil, run: () => setRenaming(true) } : null);
+  usePageContext(
+    place
+      ? {
+          kind: 'Place',
+          title: place.name,
+          actions: [
+            {
+              key: 'forget',
+              label: 'Forget place',
+              short: 'Forget',
+              icon: Trash2,
+              destructive: true,
+              run: () =>
+                dialog.show('Forget this place?', 'Its visits stay in the timeline, unnamed.', [
+                  { label: 'Cancel', variant: 'cancel' },
+                  {
+                    label: 'Forget',
+                    variant: 'destructive',
+                    onPress: () => void deletePlace(place.id).then(() => router.back()),
+                  },
+                ]),
+            },
+          ],
+        }
+      : null,
+  );
+
   if (!data) return <ActivityIndicator className="mt-8" color={colors.primary} />;
-  const { place, visits } = data;
+  const { visits } = data;
   if (!place) return <Text className="p-6 text-muted-foreground">This place was deleted.</Text>;
 
   const total = visits.reduce((sum, v) => sum + (v.end_ts - v.start_ts), 0);
@@ -37,26 +69,6 @@ export default function PlaceScreen() {
           {visits.length} visits · {formatDuration(total)} in total
           {visits.length >= 200 ? ' (latest 200)' : ''}
         </Text>
-        <View className="flex-row gap-2">
-          <Pressable onPress={() => setRenaming(true)} className="rounded-lg bg-muted px-3 py-2 active:opacity-70">
-            <Text className="text-sm text-foreground">Rename</Text>
-          </Pressable>
-          <Pressable
-            onPress={() =>
-              dialog.show('Forget this place?', 'Its visits stay in the timeline, unnamed.', [
-                { label: 'Cancel', variant: 'cancel' },
-                {
-                  label: 'Forget',
-                  variant: 'destructive',
-                  onPress: () => void deletePlace(place.id).then(() => router.back()),
-                },
-              ])
-            }
-            className="rounded-lg bg-muted px-3 py-2 active:opacity-70"
-          >
-            <Text className="text-sm text-destructive">Forget place</Text>
-          </Pressable>
-        </View>
         <Card className="overflow-hidden border-border bg-card">
           {visits.map((v) => (
             <View key={v.id} className="flex-row justify-between border-b border-border px-4 py-3">

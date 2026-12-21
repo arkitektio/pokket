@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import {
   AutoVisualizeDocument,
@@ -13,7 +12,7 @@ import { router } from 'expo-router';
 import { Eye } from 'lucide-react-native';
 import * as React from 'react';
 import { View } from 'react-native';
-import { useThemeColors } from '@/lib/theme/BrandProvider';
+import { useDockAction } from '@/lib/dock';
 
 const NOUN: Record<VisualizationKind, string> = {
   [VisualizationKind.Chart]: 'chart',
@@ -23,12 +22,11 @@ const NOUN: Record<VisualizationKind, string> = {
 
 /**
  * Where a dataset's scene would be when it has none, as orkestrator's
- * backdrop: what it is, what visualizing makes (the server's choice), and
- * the button. A scene appears in place once the dataset is fetched again; a
+ * backdrop: what it is and what visualizing makes (the server's choice);
+ * Visualize itself is the dock's. A scene appears in place once the dataset is fetched again; a
  * chart opens its page; a grid is the desktop's to show.
  */
 export function VisualizeBackdrop({ lens, title, detail }: { lens: string | null | undefined; title: string; detail: string }) {
-  const colors = useThemeColors();
   const [made, setMade] = React.useState<string | null>(null);
   const { data } = useQuery<GetVisualizationOptionsQuery>(GetVisualizationOptionsDocument, {
     variables: { lens: lens as string },
@@ -53,22 +51,24 @@ export function VisualizeBackdrop({ lens, title, detail }: { lens: string | null
       ? 'Not rendered in any scene yet. A scene composes it into a world, which is what the viewer draws.'
       : `It is not shown anywhere yet. Visualizing draws it as a ${NOUN[chosen.kind!]}${chosen.own ? '' : `, in ${chosen.world.name}`}.`;
   const nothing = options.length > 0 && !chosen;
+  // The page's main action while it has no scene: in the dock, not here.
+  useDockAction(
+    lens
+      ? {
+          label: chosen?.kind ? `Visualize as ${NOUN[chosen.kind]}` : 'Visualize',
+          icon: Eye,
+          busy: loading,
+          disabled: nothing,
+          run: () => void visualize({ variables: { input: { lens } } }).catch(() => undefined),
+        }
+      : null,
+  );
 
   return (
     <View className="items-center gap-3 border-b border-border px-6 py-8">
       <Text className="text-center text-lg font-semibold">{title}</Text>
       <Text className="text-center font-mono text-xs text-muted-foreground">{detail}</Text>
       <Text className="text-center text-sm text-muted-foreground">{made ?? sentence}</Text>
-      {lens ? (
-        <Button
-          disabled={loading || nothing}
-          onPress={() => void visualize({ variables: { input: { lens } } }).catch(() => undefined)}
-          className="flex-row gap-2"
-        >
-          <Eye size={16} color={colors.primaryForeground} />
-          <Text>{loading ? 'Visualizing…' : chosen?.kind ? `Visualize as ${NOUN[chosen.kind]}` : 'Visualize'}</Text>
-        </Button>
-      ) : null}
     </View>
   );
 }

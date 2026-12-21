@@ -9,8 +9,7 @@ import { SceneView } from '@/lib/mikro/viewer/SceneView';
 import { usePageContext } from '@/lib/pageContext';
 import { Text } from '@/components/ui/text';
 import { showPage } from '@/lib/navigation';
-import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { GitFork, Maximize2 } from 'lucide-react-native';
+import { GitFork } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
@@ -27,27 +26,15 @@ const Snapshot = ({ dataset }: { dataset: Dataset }) => (
 
 /**
  * Its scene, edge to edge above everything (the scroll view would fight the
- * scene's gestures), with full screen at hand.
+ * scene's gestures); full screen is a link at the page's top.
  */
 function Hero({ dataset }: { dataset: Dataset }) {
   const { height } = useWindowDimensions();
-  const colors = useThemeColors();
   const scene = sceneOf(dataset);
   if (!scene) return null;
   return (
     <View style={{ height: Math.round(height * 0.52) }} className="bg-black">
       <SceneView id={scene} compact placeholder={<Snapshot dataset={dataset} />} />
-      <View pointerEvents="box-none" className="absolute right-3 top-3">
-        <Pressable
-          onPress={() => showPage(mikroRoute.sceneViewer(scene))}
-          accessibilityRole="button"
-          accessibilityLabel="Open full screen"
-          hitSlop={6}
-          className="h-10 w-10 items-center justify-center rounded-2xl border border-white/15 bg-black/60 active:opacity-70"
-        >
-          <Maximize2 size={16} color={colors.foreground} />
-        </Pressable>
-      </View>
     </View>
   );
 }
@@ -180,7 +167,7 @@ function DatasetBody({ dataset }: { dataset: Dataset }) {
     <>
       <DatasetContext dataset={dataset} />
       {sceneOf(dataset) ? null : (
-        // In no scene yet: orkestrator's backdrop, with its Visualize button.
+        // In no scene yet: orkestrator's backdrop; Visualize is in the dock.
         <VisualizeBackdrop lens={dataset.fullLens?.id} title={dataset.name} detail={shapeLabel(dataset.shape, dataset.axisNames)} />
       )}
       <View className="px-5 pt-4">

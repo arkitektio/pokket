@@ -1,14 +1,13 @@
 import { CardList, Heading } from '@/components/mikro/knowledge/Pieces';
 import { Text } from '@/components/ui/text';
-import { type StorageConditionsFragment, type StoragePlacementFragment, useGetEntityStorageQuery, useRemoveFromStorageMutation } from '@/lib/mikro/api/graphql';
+import { type StorageConditionsFragment, type StoragePlacementFragment, useGetEntityStorageQuery } from '@/lib/mikro/api/graphql';
 import { dayLabel, mikroRoute } from '@/lib/mikro/format';
 import { conditionsText, placeText } from '@/lib/mikro/storage';
 import { showDetail } from '@/lib/navigation';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { ChevronDown, ChevronRight, PackageMinus, PackagePlus } from 'lucide-react-native';
+import { ChevronDown, ChevronRight } from 'lucide-react-native';
 import * as React from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
-import { STORAGE_REFETCH } from './PutAwaySheet';
+import { Pressable, View } from 'react-native';
 
 /** "Freezer › Rack 3 › Box 12", each storage opening, and its slot. */
 export function Place({ placement }: { placement: StoragePlacementFragment }) {
@@ -30,40 +29,23 @@ export function Place({ placement }: { placement: StoragePlacementFragment }) {
   );
 }
 
-function Action({ icon, label, busy, onPress }: { icon: typeof PackagePlus; label: string; busy?: boolean; onPress: () => void }) {
-  const colors = useThemeColors();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={busy}
-      accessibilityRole="button"
-      className="h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-border active:bg-muted"
-    >
-      {busy ? <ActivityIndicator size="small" color={colors.primary} /> : React.createElement(icon, { size: 15, color: colors.primary })}
-      <Text className="text-[13px] font-semibold text-foreground">{label}</Text>
-    </Pressable>
-  );
-}
-
 /**
  * Where a thing is kept (orkestrator's `EntityStorage`): its place now, each
  * storage opening, since when, how its kind says to keep it, and where it was
  * before. Shown when it is stored, was stored, or its kind is storable.
+ * Putting it away, moving it and taking it out are the page's, in the dock.
  */
 export function EntityStorage({
   entity,
   storable,
-  onPutAway,
 }: {
   entity: string;
   /** Its kind's STORABLE conditions; `false` when its kind is not storable. */
   storable: StorageConditionsFragment | null | false;
-  onPutAway: () => void;
 }) {
   const colors = useThemeColors();
   const [history, setHistory] = React.useState(false);
   const { data } = useGetEntityStorageQuery({ variables: { id: entity }, fetchPolicy: 'cache-and-network' });
-  const [remove, { loading: removing }] = useRemoveFromStorageMutation({ refetchQueries: STORAGE_REFETCH });
   const current = data?.entity?.placement;
   const earlier = (data?.entity?.placements ?? []).filter((placement) => !placement.current);
   if (!data || (!current && !earlier.length && storable === false)) return null;
@@ -85,12 +67,6 @@ export function EntityStorage({
           <Text className="text-sm text-muted-foreground">Not put away anywhere.</Text>
         )}
         {how ? <Text className="text-xs text-muted-foreground">Keep at {how}</Text> : null}
-        <View className="flex-row gap-2">
-          <Action icon={PackagePlus} label={current ? 'Move' : 'Put away'} onPress={onPutAway} />
-          {current ? (
-            <Action icon={PackageMinus} label="Take out" busy={removing} onPress={() => remove({ variables: { input: { entity } } })} />
-          ) : null}
-        </View>
         {earlier.length ? (
           <View className="gap-1.5">
             <Pressable onPress={() => setHistory(!history)} className="flex-row items-center gap-1" hitSlop={6}>

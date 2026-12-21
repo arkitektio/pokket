@@ -8,9 +8,10 @@ import { markRead, setFlagged, trash, useKuvertClient } from '@/lib/kuvert/mailO
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { usePageTitle } from '@/lib/navigation';
+import { usePageContext } from '@/lib/pageContext';
 import { Flag, MailMinus, Trash2 } from 'lucide-react-native';
 import * as React from 'react';
-import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, View } from 'react-native';
 import { toast } from 'sonner-native';
 
 function ThreadContent({ id }: { id: string }) {
@@ -34,52 +35,69 @@ function ThreadContent({ id }: { id: string }) {
     if (unread.length) void markRead(client, unread, true).catch(() => undefined);
   }, [thread, client]);
 
+  const ids = thread?.messages.map((m) => m.id) ?? [];
+  const newest = thread?.messages[thread.messages.length - 1];
+  const flagged = !!thread?.messages.some((m) => m.isFlagged);
+  usePageContext(
+    thread
+      ? {
+          kind: 'Conversation',
+          title: thread.subject || '(no subject)',
+          actions: [
+            {
+              key: 'flag',
+              label: flagged ? 'Unflag conversation' : 'Flag conversation',
+              short: flagged ? 'Unflag' : 'Flag',
+              icon: Flag,
+              run: () => void setFlagged(client, newest ? [newest.id] : ids, !flagged).catch(() => undefined),
+            },
+            {
+              key: 'unread',
+              label: 'Mark unread',
+              short: 'Unread',
+              icon: MailMinus,
+              disabled: !newest,
+              run: () => {
+                if (!newest) return;
+                markRead(client, [newest.id], false).then(() => {
+                  toast.success('Marked unread');
+                  router.back();
+                }, () => undefined);
+              },
+            },
+            {
+              key: 'trash',
+              label: 'Move to Trash',
+              short: 'Trash',
+              icon: Trash2,
+              destructive: true,
+              run: () =>
+                Alert.alert('Move this conversation to Trash?', undefined, [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Trash',
+                    style: 'destructive',
+                    onPress: () =>
+                      void trash(client, ids).then(() => {
+                        toast.success('Moved to Trash');
+                        router.back();
+                      }, () => undefined),
+                  },
+                ]),
+            },
+          ],
+        }
+      : null,
+  );
+
   if (!thread) {
     if (loading) return <MailLoadingState message="Loading conversation…" />;
     return <Text className="p-4 text-sm text-destructive">{error?.message ?? 'Conversation not found.'}</Text>;
   }
 
-  const ids = thread.messages.map((m) => m.id);
-  const newest = thread.messages[thread.messages.length - 1];
-  const flagged = thread.messages.some((m) => m.isFlagged);
-
-  const headerRight = () => (
-    <View className="flex-row items-center gap-5">
-      <Pressable
-        hitSlop={8}
-        onPress={() => void setFlagged(client, newest ? [newest.id] : ids, !flagged).catch(() => undefined)}
-      >
-        <Flag size={20} color={colors.primary} fill={flagged ? colors.primary : 'transparent'} />
-      </Pressable>
-      <Pressable
-        hitSlop={8}
-        onPress={() => {
-          if (!newest) return;
-          markRead(client, [newest.id], false).then(() => {
-            toast.success('Marked unread');
-            router.back();
-          }, () => undefined);
-        }}
-      >
-        <MailMinus size={20} color={colors.primary} />
-      </Pressable>
-      <Pressable
-        hitSlop={8}
-        onPress={() =>
-          trash(client, ids).then(() => {
-            toast.success('Moved to Trash');
-            router.back();
-          }, () => undefined)
-        }
-      >
-        <Trash2 size={20} color={colors.destructive} />
-      </Pressable>
-    </View>
-  );
-
   return (
     <>
-      <Stack.Screen options={{ title: '', headerRight }} />
+      <Stack.Screen options={{ title: '' }} />
       <ScrollView
         className="flex-1 bg-background"
         refreshControl={

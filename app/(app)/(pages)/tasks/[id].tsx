@@ -1,13 +1,15 @@
-import { TaskRun } from '@/components/rekuest/run/TaskRun';
+import { TaskRun, type RunOffers } from '@/components/rekuest/run/TaskRun';
 import { PortValues } from '@/components/tasks/PortValues';
 import { RekuestUnavailable, TasksLoadingState } from '@/components/tasks/states';
 import { ProgressBar, useNow } from '@/components/tasks/status';
 import { TaskTimeline } from '@/components/tasks/TaskTimeline';
-import { ActionBar, BarButton } from '@/components/ui/bar-button';
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { useAlertDialog } from '@/components/ui/alert-dialog';
 import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
-import { showDetail, usePageTitle } from '@/lib/navigation';
+import { useDockAction, type DockAction } from '@/lib/dock';
+import { usePageContext, type PageAction } from '@/lib/pageContext';
+import { usePageTitle } from '@/lib/navigation';
 import { actionRoute } from '@/lib/rekuest/assign/runOrAsk';
 import { DetailTaskFragment, TaskEventKind, useDetailTaskQuery } from '@/lib/rekuest/api/graphql';
 import { enterRise, selectHaptic, SPRING_SLIDE } from '@/lib/motion';
@@ -24,10 +26,12 @@ import {
   isResumable,
   liveState,
 } from '@/lib/rekuest/taskStatus';
+import { historyAction } from '@/lib/rekuest/travel/historyAction';
+import { useBlokTravel, type BlokTravel } from '@/lib/rekuest/travel/useBlokTravel';
 import { useChildTaskStream, useTaskStream } from '@/lib/rekuest/useTaskStream';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Link, useLocalSearchParams } from 'expo-router';
-import { Ban, CornerLeftUp, OctagonX, Pause, Play, RotateCw } from 'lucide-react-native';
+import { Ban, Box, CornerLeftUp, OctagonX, Pause, Play, RotateCw } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -36,7 +40,7 @@ import { toast } from 'sonner-native';
 /** Descendants get no events on the root stream; poll them while they run. */
 const CHILD_POLL_MS = 3000;
 
-function TaskActions({ task }: { task: DetailTaskFragment }) {
+function TaskActions({ task, travel, offers }: { task: DetailTaskFragment; travel: BlokTravel; offers: RunOffers }) {
   const dialog = useAlertDialog();
   // Over the app's caller session; what it does shows on the task as its events arrive.
   const calls = useTaskCalls();
@@ -53,44 +57,43 @@ function TaskActions({ task }: { task: DetailTaskFragment }) {
       { label, variant: 'destructive', onPress: () => void run() },
     ]);
 
-  const buttons = [
-    isResumable(task) && <BarButton key="resume" label="Resume" icon={Play} onPress={() => void resume()} />,
-    isPausable(task) && <BarButton key="pause" label="Pause" icon={Pause} onPress={() => void pause()} />,
-    isCancelable(task) && (
-      <BarButton
-        key="cancel"
-        label="Cancel"
-        icon={Ban}
-        destructive
-        onPress={() => confirm('Cancel this task?', 'The agent is asked to stop it cleanly.', 'Cancel task', cancel)}
-      />
-    ),
-    isInterruptable(task) && (
-      <BarButton
-        key="interrupt"
-        label="Interrupt"
-        icon={OctagonX}
-        destructive
-        onPress={() =>
-          confirm('Interrupt this task?', 'The agent stops it at once, without cleaning up.', 'Interrupt', interrupt)
-        }
-      />
-    ),
-  ].filter(Boolean);
+  // Go on or hold: the one thing to do now, while it can be done.
+  const main: DockAction | null = isResumable(task)
+    ? { label: 'Resume', icon: Play, run: () => void resume() }
+    : isPausable(task)
+      ? { label: 'Pause', icon: Pause, run: () => void pause() }
+      : null;
+  useDockAction(main);
 
-  // Always there: the same action, starting from this task's inputs.
-  buttons.push(
-    <BarButton
-      key="again"
-      label="Run again"
-      icon={RotateCw}
-      onPress={() => showDetail(actionRoute(task.action.id, { task: task.id }))}
-    />,
-  );
-  // The two that matter now; "Run again" makes way while the task can still be stopped.
-  return (
-    <ActionBar>{buttons}</ActionBar>
-  );
+  const actions: PageAction[] = [
+    // Always there, as a link: the same action, starting from this task's inputs.
+    { key: 'again', label: 'Run again', description: 'From these inputs', icon: RotateCw, route: actionRoute(task.action.id, { task: task.id }) },
+  ];
+  if (main?.label !== 'Pause' && isPausable(task)) actions.push({ key: 'pause', label: 'Pause', icon: Pause, run: () => void pause() });
+  // What its bloks showed, at an earlier moment; the run drawn into its space.
+  if (offers.history) actions.push(historyAction(travel, 'run'));
+  if (offers.space)
+    actions.push({ key: 'space', label: 'Open in space', short: 'Space', description: 'The run drawn into its room', icon: Box, route: `/spaces/${offers.space}?task=${task.id}` });
+  if (isCancelable(task))
+    actions.push({
+      key: 'cancel',
+      label: 'Cancel task',
+      short: 'Cancel',
+      icon: Ban,
+      destructive: true,
+      run: () => confirm('Cancel this task?', 'The agent is asked to stop it cleanly.', 'Cancel task', cancel),
+    });
+  if (isInterruptable(task))
+    actions.push({
+      key: 'interrupt',
+      label: 'Interrupt task',
+      short: 'Interrupt',
+      icon: OctagonX,
+      destructive: true,
+      run: () => confirm('Interrupt this task?', 'The agent stops it at once, without cleaning up.', 'Interrupt', interrupt),
+    });
+  usePageContext({ kind: 'Task', title: task.action.name, actions });
+  return null;
 }
 
 /** What it is and where it stands: the status line, and while it runs, how far it got. */
@@ -232,6 +235,8 @@ function TaskContent({ id }: { id: string }) {
   });
   const task = data?.task;
   usePageTitle(task?.action.name ?? null);
+  const travel = useBlokTravel();
+  const [offers, setOffers] = React.useState<RunOffers>({ history: false, space: null });
   useTaskStream();
   useChildTaskStream(id);
 
@@ -269,7 +274,7 @@ function TaskContent({ id }: { id: string }) {
         <TaskHero task={task} />
         {/* Its open ask, its action's own blok and the bloks it showed. */}
         <View className="px-4 pb-4">
-          <TaskRun taskId={task.id} follow={!!task.parent} />
+          <TaskRun taskId={task.id} follow={!!task.parent} travel={travel} onOffers={setOffers} />
         </View>
         <Tabs tab={tab} onChange={setTab} />
         {tab === 'Progress' ? (
@@ -283,9 +288,9 @@ function TaskContent({ id }: { id: string }) {
         ) : (
           <Outputs task={task} />
         )}
-        <View className="h-10" />
+        <DockSpacer />
       </ScrollView>
-      <TaskActions task={task} />
+      <TaskActions task={task} travel={travel} offers={offers} />
     </View>
   );
 }

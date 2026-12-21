@@ -10,11 +10,13 @@ import { ComponentContext, useSpaceQuery } from '@/lib/rekuest/api/graphql';
 import { useRunTask, useTaskActionBlok } from '@/lib/rekuest/run/useRun';
 import { useAgentStream } from '@/lib/rekuest/useAgentStream';
 import { BlokTravelProvider } from '@/lib/rekuest/travel/context';
+import { historyAction } from '@/lib/rekuest/travel/historyAction';
 import { useBlokTravel } from '@/lib/rekuest/travel/useBlokTravel';
 import { usePageTitle } from '@/lib/navigation';
+import { usePageContext } from '@/lib/pageContext';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Link, router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { History, X } from 'lucide-react-native';
+import { X } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -35,7 +37,6 @@ function RunChip({ taskId, name, missing, onClose }: { taskId: string; name?: st
 }
 
 function SpaceContent({ id, taskId }: { id: string; taskId: string | null }) {
-  const colors = useThemeColors();
   const focused = useIsFocused();
   const travel = useBlokTravel();
   // Whether each thing's agent is there, live: the list greys out the ones that are not.
@@ -50,6 +51,8 @@ function SpaceContent({ id, taskId }: { id: string; taskId: string | null }) {
     () => new Map((space?.placements ?? []).map((placement) => [placement.agent.id, placement.agent.name] as const)),
     [space?.placements],
   );
+
+  usePageContext(space ? { kind: 'Space', title: space.name, actions: [historyAction(travel, 'space')] } : null);
 
   if (!space) {
     if (loading) return <TasksLoadingState message="Loading space…" />;
@@ -75,16 +78,6 @@ function SpaceContent({ id, taskId }: { id: string; taskId: string | null }) {
                   />
                 ) : null}
                 {travel.open ? null : <SpaceThings placements={space.placements} />}
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={travel.open ? 'Back to live, and hide the history bar' : 'Show this space as it was at an earlier time'}
-                  onPress={travel.toggle}
-                  className={`absolute right-2 top-2 h-9 w-9 items-center justify-center rounded-lg border ${
-                    travel.open ? 'border-amber-500/60 bg-amber-500/10' : 'border-border bg-background/90'
-                  }`}
-                >
-                  <History size={18} color={travel.open ? '#f59e0b' : colors.foreground} />
-                </Pressable>
               </>
             }
           />

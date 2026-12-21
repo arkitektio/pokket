@@ -23,6 +23,8 @@ export type DockAction = {
   icon?: LucideIcon;
   busy?: boolean;
   disabled?: boolean;
+  /** Undoes or removes (Revoke): drawn in red, not the brand. */
+  destructive?: boolean;
   run: () => void;
 };
 
@@ -111,6 +113,7 @@ export const useDockAction = (action: DockAction | null) => {
   const icon = action?.icon;
   const busy = action?.busy;
   const disabled = action?.disabled;
+  const destructive = action?.destructive;
   React.useEffect(() => {
     const clear = () => {
       if (useDockStore.getState().action?.owner === owner) useDockStore.setState({ action: null });
@@ -119,9 +122,9 @@ export const useDockAction = (action: DockAction | null) => {
       clear();
       return;
     }
-    useDockStore.setState({ action: { owner, label, icon, busy, disabled, run: () => latest.current?.() } });
+    useDockStore.setState({ action: { owner, label, icon, busy, disabled, destructive, run: () => latest.current?.() } });
     return clear;
-  }, [owner, focused, label, icon, busy, disabled]);
+  }, [owner, focused, label, icon, busy, disabled, destructive]);
 };
 
 /**

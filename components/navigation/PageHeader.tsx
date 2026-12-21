@@ -2,7 +2,8 @@ import { Aurora } from '@/components/ui/aurora';
 import { Text } from '@/components/ui/text';
 import { MODULE_CATALOG, moduleForPath } from '@/lib/modules/catalog';
 import { NamedIcon } from '@/lib/modules/registry';
-import { usePageTitleOf } from '@/lib/navigation';
+import { showPage, usePageTitleOf } from '@/lib/navigation';
+import { type PageAction, usePageContextOf } from '@/lib/pageContext';
 import { goToModule } from '@/lib/dock';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { usePathname } from 'expo-router';
@@ -65,11 +66,38 @@ function Crumbs({ crumbs }: { crumbs: Crumb[] }) {
 }
 
 /**
+ * Where the page on show leads (its links: the data, the lineage, what it is
+ * part of), under the crumbs: the dock keeps what is done here.
+ */
+function PageLinks({ links }: { links: PageAction[] }) {
+  const colors = useThemeColors();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-1.5 px-4 pb-2.5">
+      {links.map((link) => (
+        <Pressable
+          key={link.key}
+          onPress={() => link.route && showPage(link.route)}
+          accessibilityRole="link"
+          accessibilityHint={link.description}
+          className="h-8 flex-row items-center gap-1.5 rounded-full border border-border bg-card px-3 active:bg-muted"
+        >
+          {link.icon ? React.createElement(link.icon, { size: 13, color: colors.primary }) : null}
+          <Text numberOfLines={1} className="max-w-[180px] text-[13px] text-foreground">
+            {link.label}
+          </Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  );
+}
+
+/**
  * A page's top, in Home's look: the brand's faint light, and where Home has
  * its modules the way here — Home, the module, then each page of this
  * place's history, the one on show last, by its own name. A crumb goes back
  * to its page; there is no title row and no back arrow of its own. What the
- * page adds (a close, its buttons) sits at the ends of the same row.
+ * page adds (a close, its buttons) sits at the ends of the same row, and
+ * where it leads (its links) in a row under it.
  */
 export function PageHeader({ navigation, route, options, back }: NativeStackHeaderProps) {
   const insets = useSafeAreaInsets();
@@ -105,6 +133,9 @@ export function PageHeader({ navigation, route, options, back }: NativeStackHead
     });
   });
 
+  const links = (usePageContextOf(pathname)?.actions ?? []).filter((action) => action.route);
+  const focused = navigation.isFocused();
+
   const left = options.headerLeft?.({ canGoBack: !!back, tintColor: undefined });
   const right = options.headerRight?.({ canGoBack: !!back, tintColor: undefined });
 
@@ -118,6 +149,7 @@ export function PageHeader({ navigation, route, options, back }: NativeStackHead
         </View>
         {right ? <View className="flex-row items-center pr-4">{right}</View> : null}
       </View>
+      {focused && links.length ? <PageLinks links={links} /> : null}
     </View>
   );
 }

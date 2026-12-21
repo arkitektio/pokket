@@ -6,10 +6,11 @@ import { RecentTasks } from '@/components/tasks/RecentTasks';
 import { RekuestUnavailable, TasksLoadingState } from '@/components/tasks/states';
 import { useAlertDialog } from '@/components/ui/alert-dialog';
 import { Aurora } from '@/components/ui/aurora';
-import { ActionBar, BarButton } from '@/components/ui/bar-button';
+import { DockSpacer } from '@/components/navigation/DockSpacer';
 import { Text } from '@/components/ui/text';
 import { Guard } from '@/lib/app/App';
 import { showDetail, usePageTitle } from '@/lib/navigation';
+import { usePageContext, type PageAction } from '@/lib/pageContext';
 import { implementationRoute } from '@/lib/rekuest/agents/routes';
 import {
   type AgentImplementationFragment,
@@ -196,8 +197,8 @@ function PlacedIn({ agent }: { agent: DetailAgentFragment }) {
 function AgentActions({ agent }: { agent: DetailAgentFragment }) {
   const dialog = useAlertDialog();
   const calls = useTaskCalls();
-  const [pin] = usePinAgentMutation();
-  const [bounce] = useBounceAgentMutation();
+  const [pin, pinning] = usePinAgentMutation();
+  const [bounce, bouncing] = useBounceAgentMutation();
   const running = useListTasksQuery({
     variables: { filter: { agent: agent.id, isDone: false }, pagination: { limit: 50, offset: 0 } },
     fetchPolicy: 'cache-and-network',
@@ -217,29 +218,44 @@ function AgentActions({ agent }: { agent: DetailAgentFragment }) {
       toast.error(callFailure(error, 'Not every task could be stopped')),
     );
 
-  const buttons = [
-    <BarButton key="pin" label={agent.pinned ? 'Unpin' : 'Pin'} icon={agent.pinned ? PinOff : Pin} onPress={() => void togglePin()} />,
-    agent.connected && <BarButton key="bounce" label="Bounce" icon={RefreshCw} onPress={() => void reconnect()} />,
-    live.length > 0 && (
-      <BarButton
-        key="stop"
-        label="Stop tasks"
-        icon={OctagonX}
-        destructive
-        onPress={() =>
-          dialog.show(
-            `Stop ${live.length} task${live.length === 1 ? '' : 's'}?`,
-            'The agent is asked to cancel everything it is running.',
-            [
-              { label: 'Keep running', variant: 'cancel' },
-              { label: 'Stop tasks', variant: 'destructive', onPress: () => void stopAll() },
-            ],
-          )
-        }
-      />
-    ),
-  ].filter(Boolean);
-  return <ActionBar>{buttons}</ActionBar>;
+  const actions: PageAction[] = [
+    {
+      key: 'pin',
+      label: agent.pinned ? 'Unpin agent' : 'Pin agent',
+      short: agent.pinned ? 'Unpin' : 'Pin',
+      icon: agent.pinned ? PinOff : Pin,
+      busy: pinning.loading,
+      run: () => void togglePin(),
+    },
+  ];
+  if (agent.connected)
+    actions.push({
+      key: 'bounce',
+      label: 'Bounce',
+      description: 'Ask it to reconnect',
+      icon: RefreshCw,
+      busy: bouncing.loading,
+      run: () => void reconnect(),
+    });
+  if (live.length > 0)
+    actions.push({
+      key: 'stop',
+      label: 'Stop tasks',
+      short: 'Stop',
+      icon: OctagonX,
+      destructive: true,
+      run: () =>
+        dialog.show(
+          `Stop ${live.length} task${live.length === 1 ? '' : 's'}?`,
+          'The agent is asked to cancel everything it is running.',
+          [
+            { label: 'Keep running', variant: 'cancel' },
+            { label: 'Stop tasks', variant: 'destructive', onPress: () => void stopAll() },
+          ],
+        ),
+    });
+  usePageContext({ kind: 'Agent', title: agent.name, actions });
+  return null;
 }
 
 function Agent({ agent, refreshing, onRefresh }: { agent: DetailAgentFragment; refreshing: boolean; onRefresh: () => void }) {
@@ -253,7 +269,6 @@ function Agent({ agent, refreshing, onRefresh }: { agent: DetailAgentFragment; r
     <View className="flex-1">
       <ScrollView
         className="flex-1 bg-background"
-        contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
       >
         <AgentHero agent={agent} />
@@ -294,6 +309,7 @@ function Agent({ agent, refreshing, onRefresh }: { agent: DetailAgentFragment; r
             />
           </Section>
         </View>
+        <DockSpacer extra={32} />
       </ScrollView>
       <AgentActions agent={agent} />
     </View>

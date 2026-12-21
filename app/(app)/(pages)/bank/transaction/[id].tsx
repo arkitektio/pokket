@@ -11,8 +11,10 @@ import { TransactionStatus, useGetTransactionQuery } from '@/lib/bank/api/graphq
 import { formatDay, formatIban, toNumber, transactionTitle } from '@/lib/bank/format';
 import { useLocalSearchParams } from 'expo-router';
 import { usePageTitle } from '@/lib/navigation';
+import { useDockAction } from '@/lib/dock';
+import { usePageContext } from '@/lib/pageContext';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
-import { ChevronRight } from 'lucide-react-native';
+import { ChevronRight, Store, Tag } from 'lucide-react-native';
 import * as React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -67,6 +69,19 @@ function TransactionContent({ id }: { id: string }) {
   const t = data?.transaction;
   usePageTitle(t ? transactionTitle(t) : null);
   const [picking, setPicking] = React.useState<'category' | 'merchant' | null>(null);
+  // Sorting it is what one comes here for; the rows below show and change the same.
+  useDockAction(t ? { label: 'Category', icon: Tag, run: () => setPicking('category') } : null);
+  usePageContext(
+    t
+      ? {
+          kind: 'Transaction',
+          title: transactionTitle(t),
+          actions: [
+            { key: 'merchant', label: t.merchant ? 'Change merchant' : 'Set merchant', short: 'Merchant', icon: Store, run: () => setPicking('merchant') },
+          ],
+        }
+      : null,
+  );
 
   if (!t) {
     if (loading) return <BankLoadingState message="Loading transaction…" />;
