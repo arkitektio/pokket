@@ -1,3 +1,10 @@
+## [3.27.1](https://github.com/arkitektio/pokket/compare/v3.27.0...v3.27.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **auth:** one refresh at a time per login ([acb0a1e](https://github.com/arkitektio/pokket/commit/acb0a1eecfa8c01016f8429292c43fbb82309628))
+
 # [3.27.0](https://github.com/arkitektio/pokket/compare/v3.26.1...v3.27.0) (2026-12-21)
 
 
