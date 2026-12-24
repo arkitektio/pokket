@@ -5,6 +5,7 @@ import {Text} from '@/components/ui/text';
 import {
   TaskBlokRole,
   TaskBlokStatus,
+  TaskEventKind,
   useTaskBloksQuery,
   type TaskBlokFragment,
 } from '@/lib/rekuest/api/graphql';
@@ -13,6 +14,9 @@ import {useBlokTravelMoment} from '@/lib/rekuest/travel/context';
 import {HoldCard} from './HoldCard';
 import {useDecide} from './useDecide';
 import {TaskBlokEmbed} from './TaskBlokEmbed';
+
+/** The events that show or settle a blok. */
+const BLOK_EVENT_KINDS: ReadonlySet<TaskEventKind> = new Set([TaskEventKind.Held, TaskEventKind.Decided, TaskEventKind.Inform]);
 
 /** The task as a task blok reads it: its events (for its open asks), and whether it is over. */
 type AskingTask = (Pick<TaskRootSource, 'events'> & {isDone: boolean}) | null | undefined;
@@ -136,8 +140,8 @@ export const useTaskBloks = (
   answeredElsewhere: ReadonlySet<string>,
 ): readonly TaskBlokFragment[] => {
   const {data, refetch} = useTaskBloksQuery({variables: {id: taskId}, fetchPolicy: 'cache-and-network'});
-  // The run moves with every event: read the bloks again then.
-  const moved = task ? `${task.latestEventKind}:${task.events.length}:${task.isDone}` : null;
+  // Read again on an event that shows or settles a blok, and on the task's end; progress and logs move nothing here.
+  const moved = task ? `${task.events.filter(event => BLOK_EVENT_KINDS.has(event.kind)).length}:${task.isDone}` : null;
   React.useEffect(() => {
     if (moved) void refetch();
   }, [moved, refetch]);

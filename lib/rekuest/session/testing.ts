@@ -25,7 +25,7 @@ export const createFakeSession = (
       const feed: FakeFeed = {
         topic,
         closed: false,
-        resync: (snapshot, reason = "new") => listener.onResync(snapshot, reason),
+        resync: (snapshot, reason = "new") => listener.onResync?.(snapshot, reason),
         data: (item) => listener.onData(item),
         refuse: (error) => listener.onRefused?.(error),
       };

@@ -39,39 +39,36 @@ export const actionBlokFor = (
 const REPORTS_RETURNS: readonly TaskEventKind[] = [TaskEventKind.Yield, TaskEventKind.Completed];
 
 /**
- * One event of the task stream folded into the run it belongs to. The same
- * object when the event is another task's, or already in.
+ * Events of the task's stream folded into the run, in the order they came. The
+ * same object when none is new to it: another task's, or already in.
  */
-export const foldRunEvent = (task: RunTaskFragment, event: TaskEventChangeFragment): RunTaskFragment => {
-  if (event.task !== task.id || task.events.some(known => known.id === event.id)) return task;
-  const ended = isTerminalKind(task.latestEventKind) || task.isDone;
-  return {
-    ...task,
-    // Newest first, as the run's events are read.
-    events: [
-      {
-        __typename: 'TaskEvent',
-        id: event.id,
-        kind: event.kind,
-        message: event.message ?? null,
-        progress: event.progress ?? null,
-        returns: event.returns ?? null,
-        value: event.value ?? null,
-        createdAt: event.createdAt,
-        task: {__typename: 'Task', id: task.id},
-      },
-      ...task.events,
-    ],
+export const foldRunEvents = (task: RunTaskFragment, events: readonly TaskEventChangeFragment[]): RunTaskFragment => {
+  const known = new Set(task.events.map(event => event.id));
+  const fresh: RunTaskFragment['events'] = [];
+  let {latestEventKind, isDone, latestProgress, latestMessage, latestReturns} = task;
+  for (const event of events) {
+    if (event.task !== task.id || known.has(event.id)) continue;
+    known.add(event.id);
+    fresh.push({
+      __typename: 'TaskEvent',
+      id: event.id,
+      kind: event.kind,
+      message: event.message ?? null,
+      progress: event.progress ?? null,
+      returns: event.returns ?? null,
+      value: event.value ?? null,
+      createdAt: event.createdAt,
+      task: {__typename: 'Task', id: task.id},
+    });
+    const ended = isDone || isTerminalKind(latestEventKind);
     // A log says nothing of where the run stands, and a late event does not undo its end.
-    latestEventKind:
-      event.kind === TaskEventKind.Log || (ended && !isTerminalKind(event.kind)) ? task.latestEventKind : event.kind,
-    isDone: task.isDone || isTerminalKind(event.kind),
-    latestProgress: event.kind === TaskEventKind.Progress && typeof event.progress === 'number' ? event.progress : task.latestProgress,
-    latestMessage: event.message ?? task.latestMessage,
-    latestReturns: REPORTS_RETURNS.includes(event.kind) && event.returns != null ? event.returns : task.latestReturns,
-  };
+    if (event.kind !== TaskEventKind.Log && (!ended || isTerminalKind(event.kind))) latestEventKind = event.kind;
+    isDone = isDone || isTerminalKind(event.kind);
+    if (event.kind === TaskEventKind.Progress && typeof event.progress === 'number') latestProgress = event.progress;
+    latestMessage = event.message ?? latestMessage;
+    if (REPORTS_RETURNS.includes(event.kind) && event.returns != null) latestReturns = event.returns;
+  }
+  if (fresh.length === 0) return task;
+  // Newest first, as the run's events are read.
+  return {...task, events: [...fresh.reverse(), ...task.events], latestEventKind, isDone, latestProgress, latestMessage, latestReturns};
 };
-
-/** Every event of `events` folded in, in the order they came. */
-export const foldRunEvents = (task: RunTaskFragment, events: readonly TaskEventChangeFragment[]): RunTaskFragment =>
-  events.reduce(foldRunEvent, task);

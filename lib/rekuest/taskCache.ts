@@ -33,9 +33,15 @@ const toEvent = (e: TaskEventChangeFragment): TaskEventFragment & { __typename: 
   createdAt: e.createdAt,
 });
 
+/** How many events a stored `events` variant holds (its `pagination.limit`); none: all of them. */
+const eventWindowOf = (storeFieldName: string): number | undefined => {
+  const match = /"pagination":\{[^}]*"limit":(\d+)/.exec(storeFieldName);
+  return match ? Number(match[1]) : undefined;
+};
+
 /**
  * Prepend an event to its task's `events` (every stored variant: a row's
- * newest three and the detail page's log) and move its status on. Tasks not
+ * newest three and the detail page's log, each kept to its size) and move its status on. Tasks not
  * in the cache are skipped: nothing shows them.
  */
 export const writeTaskEventToCache = (client: Client, e: TaskEventChangeFragment) => {
@@ -48,10 +54,12 @@ export const writeTaskEventToCache = (client: Client, e: TaskEventChangeFragment
   cache.modify({
     id,
     fields: {
-      events(existing, { readField }) {
+      events(existing, { readField, storeFieldName }) {
         const list = Array.isArray(existing) ? existing : [];
         if (list.some((ref) => readField("id", ref) === e.id)) return list;
-        return [eventRef, ...list];
+        const next = [eventRef, ...list];
+        const size = eventWindowOf(storeFieldName);
+        return size !== undefined && next.length > size ? next.slice(0, size) : next;
       },
       // A late event does not undo a terminal state.
       latestEventKind: (prev: TaskEventKind) =>
@@ -62,17 +70,49 @@ export const writeTaskEventToCache = (client: Client, e: TaskEventChangeFragment
   });
 };
 
-/** Move a task's hot scalars to what a change says. */
-export const applyTaskChange = (client: Client, change: TaskChangeFragment) => {
-  const id = client.cache.identify({ __typename: "Task", id: change.id });
-  if (!id) return;
+const EVENT_FLUSH_MS = 50;
+
+/** Collects events and writes them together: one broadcast however fast a task reports. */
+export const createTaskEventQueue = (client: Client) => {
+  let pending: TaskEventChangeFragment[] = [];
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const flush = () => {
+    if (timer) clearTimeout(timer);
+    timer = null;
+    const batch = pending;
+    pending = [];
+    if (batch.length === 0) return;
+    client.cache.batch({ update: () => batch.forEach((event) => writeTaskEventToCache(client, event)) });
+  };
+  return {
+    push: (event: TaskEventChangeFragment) => {
+      pending.push(event);
+      timer ??= setTimeout(flush, EVENT_FLUSH_MS);
+    },
+    flush,
+  };
+};
+
+/**
+ * Move a task's hot scalars to what a change says; an ended task stays ended.
+ * Answers whether the cache knew the task, and `"ended"` when this change is
+ * what says it is over.
+ */
+export const applyTaskChange = (client: Client, change: TaskChangeFragment): "unknown" | "known" | "ended" => {
+  let was: boolean | undefined;
   client.cache.modify({
-    id,
+    id: client.cache.identify({ __typename: "Task", id: change.id }),
     fields: {
-      latestEventKind: () => change.latestEventKind,
+      latestEventKind: (prev: TaskEventKind) =>
+        isTerminalKind(prev) && !isTerminalKind(change.latestEventKind) ? prev : change.latestEventKind,
       latestInstructKind: (prev) => change.latestInstructKind ?? prev,
-      isDone: () => change.isDone,
-      finishedAt: () => change.finishedAt ?? null,
+      isDone: (prev: boolean) => {
+        was = prev;
+        return prev || change.isDone;
+      },
+      finishedAt: (prev: string | null) => change.finishedAt ?? prev,
     },
   });
+  if (was === undefined) return "unknown";
+  return !was && change.isDone ? "ended" : "known";
 };

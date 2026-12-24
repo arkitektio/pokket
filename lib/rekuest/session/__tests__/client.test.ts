@@ -339,7 +339,7 @@ describe("RekuestSession on the phone", () => {
     second.push({ type: "WELCOME", session: "s-1", resumed: true, limits: LIMITS });
     expect(second.ofType("WATCH").map((frame) => frame.topic)).toEqual(["tasks:mine"]);
     // The backoff it skipped does not open a third socket later.
-    jest.advanceTimersByTime(60_000);
+    jest.advanceTimersByTime(30_000);
     expect(FakeSocket.all).toHaveLength(2);
     session.dispose();
   });

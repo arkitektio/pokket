@@ -1,10 +1,10 @@
 import {afterEach, beforeEach, describe, expect, it, jest} from '@jest/globals';
 import {
-  applyStateOps,
   createLiveStateStore,
   EMPTY_LIVE_STATE,
   type LiveStateEvent,
 } from "../liveStateStore";
+import { applyStateOps } from "../../session/patch";
 
 type Handlers = { next: (event: LiveStateEvent) => void; error: (e: unknown) => void };
 

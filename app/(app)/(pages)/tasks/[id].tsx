@@ -28,7 +28,7 @@ import {
 } from '@/lib/rekuest/taskStatus';
 import { historyAction } from '@/lib/rekuest/travel/historyAction';
 import { useBlokTravel, type BlokTravel } from '@/lib/rekuest/travel/useBlokTravel';
-import { useChildTaskStream, useTaskStream } from '@/lib/rekuest/useTaskStream';
+import { useChildTaskStream, useTaskEvents } from '@/lib/rekuest/useTaskStream';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Link, useLocalSearchParams } from 'expo-router';
 import { Ban, Box, CornerLeftUp, OctagonX, Pause, Play, RotateCw } from 'lucide-react-native';
@@ -36,9 +36,6 @@ import * as React from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { toast } from 'sonner-native';
-
-/** Descendants get no events on the root stream; poll them while they run. */
-const CHILD_POLL_MS = 3000;
 
 function TaskActions({ task, travel, offers }: { task: DetailTaskFragment; travel: BlokTravel; offers: RunOffers }) {
   const dialog = useAlertDialog();
@@ -229,7 +226,7 @@ function TaskContent({ id }: { id: string }) {
   const colors = useThemeColors();
   const [refreshing, setRefreshing] = React.useState(false);
   const [tab, setTab] = React.useState<Tab>('Progress');
-  const { data, loading, error, refetch, startPolling, stopPolling } = useDetailTaskQuery({
+  const { data, loading, error, refetch } = useDetailTaskQuery({
     variables: { id },
     fetchPolicy: 'cache-and-network',
   });
@@ -237,15 +234,8 @@ function TaskContent({ id }: { id: string }) {
   usePageTitle(task?.action.name ?? null);
   const travel = useBlokTravel();
   const [offers, setOffers] = React.useState<RunOffers>({ history: false, space: null });
-  useTaskStream();
+  useTaskEvents(task?.id ?? null);
   useChildTaskStream(id);
-
-  const pollChild = !!task?.parent && isLive(task);
-  React.useEffect(() => {
-    if (!pollChild) return;
-    startPolling(CHILD_POLL_MS);
-    return () => stopPolling();
-  }, [pollChild, startPolling, stopPolling]);
 
   if (!task) {
     if (loading) return <TasksLoadingState message="Loading task…" />;

@@ -15,6 +15,7 @@ export const TERMINAL_KINDS: readonly TaskEventKind[] = [
   TaskEventKind.Failed,
   TaskEventKind.Interrupted,
   TaskEventKind.Lost,
+  TaskEventKind.Denied,
 ];
 
 export const isTerminalKind = (kind?: TaskEventKind | null) => !!kind && TERMINAL_KINDS.includes(kind);
@@ -32,6 +33,8 @@ export const statusBucket = (kind: TaskEventKind, isDone: boolean): StatusBucket
     case TaskEventKind.Cancelling:
     case TaskEventKind.Interrupted:
     case TaskEventKind.Interrupting:
+    // A person refused to let it run: it ended without starting.
+    case TaskEventKind.Denied:
       return "cancelled";
   }
   if (isDone) return "done";

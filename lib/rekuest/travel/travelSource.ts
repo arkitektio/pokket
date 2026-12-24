@@ -1,6 +1,6 @@
 import type { Operation } from "fast-json-patch";
+import { applyStateOps } from "../session/patch";
 import {
-  applyStateOps,
   defaultCancel,
   defaultSchedule,
   type LiveStateSnapshot,

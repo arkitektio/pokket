@@ -1,15 +1,10 @@
 import * as Crypto from "expo-crypto";
 import * as React from "react";
 import { toast } from "sonner-native";
-import {
-  DetailTaskDocument,
-  DetailTaskQuery,
-  DetailTaskQueryVariables,
-  useReplyerActionsQuery,
-} from "@/lib/rekuest/api/graphql";
+import { useReplyerActionsQuery } from "@/lib/rekuest/api/graphql";
 import { useTaskCalls } from "@/lib/rekuest/session/calls";
 import { toTaskChange } from "@/lib/rekuest/session/frames";
-import { useRekuestClient, useTaskStreamListener } from "@/lib/rekuest/useTaskStream";
+import { useTaskFollower } from "@/lib/rekuest/useTaskStream";
 import {
   ActiveTask,
   applyTaskEvent,
@@ -17,7 +12,6 @@ import {
   DISMISS_AFTER_MS,
   failTask,
   isSettled,
-  settleFromTasks,
   startTask,
 } from "./activeTasks";
 import { argsFor, useRememberedArgs } from "@/lib/rekuest/assign/rememberedArgs";
@@ -26,9 +20,6 @@ import type { StructureInput } from "../api/graphql";
 import { bySubject, chooseReplyer, isSpecific, NO_REPLYER, replyerArgs, replyerBlocker } from "./replyer";
 import { loadChoice, saveChoice } from "./replyerChoice";
 import { sameSubject } from "./replyerSubject";
-
-/** A message landing while a pill still spins may mean its replyer is done: ask once, a moment later. */
-const RECHECK_AFTER_MESSAGE_MS = 5000;
 
 export type ReplyerController = {
   /** The replyers and this room's choice are known: before that, `run` has nothing to run. */
@@ -57,8 +48,6 @@ export type ReplyerController = {
    */
   run: (messageId: string, about?: StructureInput | null) => Promise<void>;
   cancel: (task: ActiveTask) => void;
-  /** Ask the server about the tasks still running, a moment from now: call it when a message lands. */
-  recheckSoon: () => void;
   dismiss: (reference: string) => void;
 };
 
@@ -68,7 +57,6 @@ export type ReplyerController = {
  * own hook and the room works as a message board without it.
  */
 export const useReplyer = (roomId: string): ReplyerController => {
-  const client = useRekuestClient();
   const { data, error } = useReplyerActionsQuery({ fetchPolicy: "cache-and-network" });
   const [subject, setSubjectState] = React.useState<StructureInput | null>(null);
   const setSubject = React.useCallback(
@@ -114,41 +102,8 @@ export const useReplyer = (roomId: string): ReplyerController => {
   );
 
   const [tasks, setTasks] = React.useState<ActiveTask[]>([]);
-  const tasksRef = React.useRef(tasks);
-  React.useEffect(() => {
-    tasksRef.current = tasks;
-  });
 
-  useTaskStreamListener((change) => {
-    const { create, event, update } = change;
-    if (create?.reference) setTasks((prev) => bindTask(prev, create.reference!, create));
-    if (event) setTasks((prev) => applyTaskEvent(prev, event));
-    // Back after a gap: the task as it is now, its end included.
-    if (update) setTasks((prev) => settleFromTasks(prev, [update]));
-  });
-
-  // The stream can drop the one event that settles a pill; the task itself cannot be wrong.
-  const recheck = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const recheckSoon = React.useCallback(() => {
-    clearTimeout(recheck.current);
-    recheck.current = setTimeout(() => {
-      tasksRef.current
-        .filter((pill) => pill.id && !isSettled(pill.status))
-        .forEach((pill) => {
-          client
-            .query<DetailTaskQuery, DetailTaskQueryVariables>({
-              query: DetailTaskDocument,
-              variables: { id: pill.id },
-              fetchPolicy: "network-only",
-            })
-            .then(({ data: result }) => {
-              if (result?.task) setTasks((prev) => settleFromTasks(prev, [result.task]));
-            })
-            .catch(() => undefined);
-        });
-    }, RECHECK_AFTER_MESSAGE_MS);
-  }, [client]);
-  React.useEffect(() => () => clearTimeout(recheck.current), []);
+  const follow = useTaskFollower();
 
   // Every settled pill leaves on its own: one timer per pill, started when it settles.
   const timers = React.useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -196,11 +151,13 @@ export const useReplyer = (roomId: string): ReplyerController => {
         });
         const record = answer.record ? toTaskChange(answer.record) : null;
         setTasks((prev) => bindTask(prev, reference, record ?? { id: answer.task, latestEventKind: "QUEUED" }));
+        // Every event of it, its end included: that is what settles the pill.
+        follow(answer.task, (event) => setTasks((prev) => applyTaskEvent(prev, event)));
       } catch (e) {
         setTasks((prev) => failTask(prev, reference, e instanceof Error ? e.message : String(e)));
       }
     },
-    [chosen, calls, blockerOf, settingsOf, subject],
+    [chosen, calls, blockerOf, settingsOf, subject, follow],
   );
 
   const cancel = React.useCallback(
@@ -235,7 +192,6 @@ export const useReplyer = (roomId: string): ReplyerController => {
     tasks,
     run,
     cancel,
-    recheckSoon,
     dismiss,
   };
 };

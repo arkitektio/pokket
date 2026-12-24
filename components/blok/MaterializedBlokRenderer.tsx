@@ -32,7 +32,7 @@ import {usePastLatestTasks} from '@/lib/rekuest/blok/usePastLatestTasks';
 import {useServiceReads} from '@/lib/rekuest/blok/useServiceReads';
 import {useBlokTravelMoment, useBlokTravelSource, useBoundState} from '@/lib/rekuest/travel/context';
 import {isTerminalKind} from '@/lib/rekuest/taskStatus';
-import {useTaskStreamListener, type TaskStreamChange} from '@/lib/rekuest/useTaskStream';
+import {useTaskFollower} from '@/lib/rekuest/useTaskStream';
 import BlokRenderer from './BlokRenderer';
 
 /**
@@ -225,83 +225,9 @@ const RuntimeSync = (props: {
   </>
 );
 
-type Followed = {observe?: BlokTaskObserver; resolve: () => void};
-
-/**
- * Follows the tasks this blok started on this user's task stream. A
- * task is known by the reference it was assigned with until its create says
- * which id it got; events that beat the id to us wait for it.
- */
-const useTaskFollower = () => {
-  const byReference = React.useRef(new Map<string, Followed>());
-  const byTask = React.useRef(new Map<string, Followed>());
-  const early = React.useRef(new Map<string, NonNullable<TaskStreamChange['event']>[]>());
-
-  const deliver = React.useCallback((followed: Followed, taskId: string, event: NonNullable<TaskStreamChange['event']>) => {
-    const update = taskUpdateFromEvent(event);
-    if (update) followed.observe?.(update);
-    if (isTerminalKind(event.kind)) {
-      byTask.current.delete(taskId);
-      followed.resolve();
-    }
-  }, []);
-
-  const bind = React.useCallback(
-    (reference: string, taskId: string) => {
-      const followed = byReference.current.get(reference);
-      if (!followed) return;
-      byReference.current.delete(reference);
-      byTask.current.set(taskId, followed);
-      const waiting = early.current.get(taskId);
-      early.current.delete(taskId);
-      waiting?.forEach(event => byTask.current.has(taskId) && deliver(followed, taskId, event));
-    },
-    [deliver],
-  );
-
-  useTaskStreamListener(change => {
-    if (change.create?.reference) bind(change.create.reference, change.create.id);
-    // Back after a gap: a followed task that ended meanwhile ends here too.
-    const update = change.update;
-    if (update?.isDone) {
-      const followed = byTask.current.get(update.id);
-      if (followed) {
-        deliver(followed, update.id, {
-          __typename: 'TaskEventChange',
-          id: `resync-${update.id}`,
-          task: update.id,
-          kind: update.latestEventKind,
-          createdAt: update.finishedAt ?? update.updatedAt,
-        });
-      }
-    }
-    const event = change.event;
-    if (!event) return;
-    const followed = byTask.current.get(event.task);
-    if (followed) {
-      deliver(followed, event.task, event);
-    } else if (byReference.current.size > 0) {
-      // Possibly ours, ahead of its create: hold it briefly.
-      const waiting = early.current.get(event.task) ?? [];
-      waiting.push(event);
-      early.current.set(event.task, waiting);
-      if (early.current.size > 50) early.current.delete(early.current.keys().next().value as string);
-    }
-  });
-
-  const follow = React.useCallback((reference: string, followed: Followed) => {
-    byReference.current.set(reference, followed);
-    return () => {
-      byReference.current.delete(reference);
-    };
-  }, []);
-
-  return {follow, bind};
-};
-
 const useMaterializedDispatchAction = (agentMappings: readonly Mapping[]) => {
   const {run} = useAssign();
-  const {follow, bind} = useTaskFollower();
+  const follow = useTaskFollower();
   const agentIdByDependency = React.useMemo(
     () => new Map(agentMappings.map(mapping => [mapping.key, mapping.agent.id] as const)),
     [agentMappings],
@@ -319,21 +245,24 @@ const useMaterializedDispatchAction = (agentMappings: readonly Mapping[]) => {
       // The returned promise settles when the task ends: that is what makes a
       // `Button` pulse while its task runs (`usePendingAction`).
       return new Promise<void>(resolve => {
-        const unfollow = follow(reference, {observe, resolve});
         run({agent: agentId, interface: action.operation}, action.arguments ?? {}, reference)
           .then(task => {
             // The record a named call writes learns the task's id as soon as the assign answers.
             observe?.({id: task.id, status: 'queued'});
-            bind(reference, task.id);
+            // Then every event of it, to the one that ends it.
+            follow(task.id, event => {
+              const update = taskUpdateFromEvent(event);
+              if (update) observe?.(update);
+              if (isTerminalKind(event.kind)) resolve();
+            });
           })
           .catch((error: unknown) => {
-            unfollow();
             observe?.({end: 'failed', error: error instanceof Error ? error.message : String(error)});
             resolve();
           });
       });
     },
-    [agentIdByDependency, bind, follow, run],
+    [agentIdByDependency, follow, run],
   );
 };
 

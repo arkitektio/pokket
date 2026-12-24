@@ -1,14 +1,15 @@
 /**
  * The replyer pills above the chat composer, as plain state transitions: a
- * port of orkestrator's `alpaka/chat/activeTasks.ts` onto pokket's task
- * stream, whose events name their task by id and whose creates carry the
- * reference the pill was started with.
+ * port of orkestrator's `alpaka/chat/activeTasks.ts` onto the task's
+ * own topic, whose events name their task by id.
  *
  * A pill is settled by exactly one terminal event, so anything that drops or
  * overwrites that one update leaves a spinner forever. Everything here is
- * written against that: a settled pill never goes back, and a pill can also be
- * settled from the task itself (the assign result, a re-query).
+ * written against that: a settled pill never goes back, and the assign's
+ * answer settles one whose task is over already.
  */
+import { TERMINAL_KINDS } from "@/lib/rekuest/session/follow";
+
 export type ActiveTaskStatus = "PENDING" | "RUNNING" | "DONE" | "ERROR" | "CANCELLED";
 
 export interface ActiveTask {
@@ -33,14 +34,11 @@ export const DISMISS_AFTER_MS: Record<SettledStatus, number> = {
 export const isSettled = (status: ActiveTaskStatus): status is SettledStatus =>
   status === "DONE" || status === "ERROR" || status === "CANCELLED";
 
-/** Kinds after which a task does nothing more (`lib/rekuest/taskStatus.ts`). */
-const TERMINAL_KINDS = ["COMPLETED", "CANCELLED", "CRITICAL", "FAILED", "INTERRUPTED", "LOST"];
-
 /** Every terminal kind settles; anything else is still running. */
 export const statusForKind = (kind: string): ActiveTaskStatus => {
-  if (!TERMINAL_KINDS.includes(kind)) return "RUNNING";
+  if (!(TERMINAL_KINDS as readonly string[]).includes(kind)) return "RUNNING";
   if (kind === "COMPLETED") return "DONE";
-  if (kind === "CANCELLED" || kind === "INTERRUPTED") return "CANCELLED";
+  if (kind === "CANCELLED" || kind === "INTERRUPTED" || kind === "DENIED") return "CANCELLED";
   return "ERROR";
 };
 
@@ -106,24 +104,3 @@ export const failTask = (tasks: ActiveTask[], reference: string, message: string
     (pill) => pill.reference === reference,
     (pill) => ({ ...pill, status: "ERROR", message }),
   );
-
-/**
- * Settle pills from what the tasks themselves say. Events are the fast path;
- * this is the one that cannot be missed. Returns the same array when nothing
- * changed.
- */
-export const settleFromTasks = (
-  tasks: ActiveTask[],
-  known: readonly ({ id: string } & TaskState)[],
-): ActiveTask[] => {
-  let changed = false;
-  const next = tasks.map((pill) => {
-    if (!pill.id || isSettled(pill.status)) return pill;
-    const task = known.find((candidate) => candidate.id === pill.id);
-    const status = task && settledStatusOf(task);
-    if (!status) return pill;
-    changed = true;
-    return { ...pill, status };
-  });
-  return changed ? next : tasks;
-};

@@ -30,7 +30,7 @@ const targetInput = (target: AssignTarget) => {
  * the app's caller session. Resolves with the task as soon as the server names
  * it; rejects with why it refused (a `SessionRefusal`, its message a sentence),
  * which the caller shows. Sent while the session is down, it goes out once it
- * is back; re-sent after a drop, it is the same assign.
+ * is back, if that is soon; re-sent after a drop, it is the same assign.
  */
 export const useAssign = () => {
   const session = useRekuestSession();

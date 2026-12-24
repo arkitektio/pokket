@@ -1,4 +1,3 @@
-import { applyPatch, type Operation } from "fast-json-patch";
 import {
   JsonPatchOperation,
   TaskEventKind,
@@ -9,6 +8,7 @@ import {
   type TaskChangeFragment,
   type TaskEventChangeFragment,
 } from "../api/graphql";
+import { applyStateOps } from "./patch";
 
 /**
  * The frames of a caller session on takt (`/rekuest/session`), as the wire
@@ -43,9 +43,7 @@ export type CallFrame =
       values?: Record<string, unknown> | null;
       remember?: string | null;
     }
-  | { type: "DEADMAN"; task: string; seconds: number | null }
-  | { type: "PROBE"; input: Record<string, unknown> }
-  | { type: "PROBE_CANCEL" | "PROBE_PAUSE" | "PROBE_RESUME"; probe: string };
+  | { type: "DEADMAN"; task: string; seconds: number | null };
 
 export type ClientFrame =
   | {
@@ -211,20 +209,11 @@ export type StatesSnapshot = {
 };
 
 /** A state's value: its snapshot with the patches after it applied, in order. */
-export const materialize = (state: WireStateValue["value"]): unknown => {
-  // Hermes has no structuredClone: a state's value is JSON, so a JSON copy is the same.
-  let value: unknown = JSON.parse(JSON.stringify(state.base ?? {}));
-  for (const patch of state.patches) {
-    try {
-      value = applyPatch(value, patch.ops as Operation[], false, false).newDocument;
-    } catch (e) {
-      // A patch that does not apply is a broken history; the rest still applies (as the
-      // server materializes it).
-      console.warn("[rekuest] a state patch did not apply:", e);
-    }
-  }
-  return value;
-};
+export const materialize = (state: WireStateValue["value"]): unknown =>
+  applyStateOps(
+    state.base ?? {},
+    state.patches.flatMap((patch) => patch.ops),
+  );
 
 /** One state of a snapshot as the `watchState` feed's first event. */
 export const toStateSnapshotEvent = (

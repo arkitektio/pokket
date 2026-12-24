@@ -2,7 +2,7 @@ import {describe, expect, it, jest} from '@jest/globals';
 // The generated hooks pull in toasts; only the enums are needed here.
 jest.mock('@/lib/rekuest/funcs', () => ({}));
 import {ComponentContext, TaskEventKind, type RunTaskFragment, type TaskEventChangeFragment} from '../../api/graphql';
-import {actionBlokFor, foldRunEvent, foldRunEvents, runOfTask} from '../runTask';
+import {actionBlokFor, foldRunEvents, runOfTask} from '../runTask';
 import {openAsks, taskRecordOf} from '../taskRoot';
 
 const run = (overrides: Partial<RunTaskFragment> = {}): RunTaskFragment => ({
@@ -38,7 +38,7 @@ const event = (kind: TaskEventKind, rest: Partial<TaskEventChangeFragment> = {})
 describe('a run fed by the task stream', () => {
   it('moves task on as the run reports, and leaves other tasks alone', () => {
     const task = run();
-    expect(foldRunEvent(task, event(TaskEventKind.Progress, {task: 't2', progress: 10}))).toBe(task);
+    expect(foldRunEvents(task, [event(TaskEventKind.Progress, {task: 't2', progress: 10})])).toBe(task);
 
     const moved = foldRunEvents(task, [
       event(TaskEventKind.Progress, {progress: 40, message: 'staining'}),
@@ -51,11 +51,11 @@ describe('a run fed by the task stream', () => {
 
   it('asks the moment a hold arrives, and stops once it is decided', () => {
     const held = event(TaskEventKind.Held, {value: {kind: 'self', prompt: {title: 'Is the slide in place?'}}, createdAt: '2026-10-27T10:00:01Z'});
-    const asking = foldRunEvent(run(), held);
+    const asking = foldRunEvents(run(), [held]);
     expect(openAsks(asking).map(ask => ask.title)).toEqual(['Is the slide in place?']);
     expect(taskRecordOf(asking)).toMatchObject({status: 'asking', ask: {question: 'Is the slide in place?'}});
 
-    const decided = foldRunEvent(asking, event(TaskEventKind.Decided, {value: {approved: true}, createdAt: '2026-10-27T10:00:02Z'}));
+    const decided = foldRunEvents(asking, [event(TaskEventKind.Decided, {value: {approved: true}, createdAt: '2026-10-27T10:00:02Z'})]);
     expect(openAsks(decided)).toEqual([]);
   });
 

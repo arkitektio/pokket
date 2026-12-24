@@ -120,7 +120,7 @@ describe('the latest-task store', () => {
           closed: false,
           next: (message: LatestTaskMessage) => {
             if (message.__typename === 'LatestTaskSnapshot') {
-              listener.onResync(
+              listener.onResync?.(
                 {implementation: message.implementation, latest: message.latest ? row(message.latest) : null, events: message.events},
                 'new',
               );

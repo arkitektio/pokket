@@ -8,10 +8,6 @@ import {
 } from "./frames";
 
 /**
- * The app's caller session on takt (orkestrator's `rekuest/session/client.ts`,
- * with a forced token refresh after a refused sign-in, and `wake()` for an app
- * back from the background). Orkestrator's words follow: a "window" is the app.
- *
  * A window's caller session on takt (`/rekuest/session`, takt's
  * `docs/session-protocol.md`): one socket per window, over which it watches
  * topics (its tasks, a task's events, an agent's states, …) and calls (assign,
@@ -23,6 +19,9 @@ import {
  * gets exactly what it missed, and re-sending an unanswered call never does it
  * twice. What arrives twice at a resume's seam is dropped here, per topic,
  * before any listener hears it.
+ *
+ * Orkestrator (`rekuest/session/client.ts`) and pokket (`lib/rekuest/session/client.ts`)
+ * hold this file word for word: change both. A "window" is pokket's app.
  */
 
 export type SessionStatus =
@@ -96,11 +95,23 @@ export const describeClose = (
 
 /** How long a catch-up is waited for before the window stops saying it is catching up. */
 const CATCH_UP_MAX_MS = 15_000;
+/** How long a new socket may take to be welcomed, its token included. */
+const HANDSHAKE_MAX_MS = 20_000;
+/** How long the server may take to say anything after a PING; past it the socket is dead. */
+const PONG_MAX_MS = 20_000;
+/** How long a call waits for a socket to go out on. Later than that nobody expects it to happen
+ *  any more: a stage that moves minutes after the click. */
+const UNSENT_MAX_MS = 30_000;
+/** How long a sent call may be sent again: takt keeps its answer for 10 minutes, and past that
+ *  could do it twice. */
+const RESEND_MAX_MS = 9 * 60_000;
 
 export type TopicListener = {
   onData: (item: unknown) => void;
-  /** Replace what you hold for the topic (`reason`: new, resumed, too_far_behind, …). */
-  onResync: (snapshot: unknown, reason: string) => void;
+  /** Replace what you hold for the topic (`reason`: new, resumed, too_far_behind, …). Every
+   *  listener that has this gets a snapshot, also one that joins a topic already followed:
+   *  leave it out when only the items matter. */
+  onResync?: (snapshot: unknown, reason: string) => void;
   onRefused?: (error: string) => void;
 };
 
@@ -112,17 +123,30 @@ export class SessionRefusal extends Error {
   }
 }
 
+/** A call that was given up: whether the server did it is in the message. */
+export class SessionUnanswered extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SessionUnanswered";
+  }
+}
+
 type Pending = {
   frame: ClientFrame;
+  /** When it first went out; null while it has not. */
+  sentAt: number | null;
+  /** Gives up on a call that never went out. */
+  unsent: ReturnType<typeof setTimeout> | null;
   resolve: (answer: Answer) => void;
   reject: (error: Error) => void;
 };
 
 type Topic = {
   listeners: Set<TopicListener>;
-  /** The server forgot this topic (a new session after the grace): its next snapshot is a
-   *  catch-up, not a first look. */
-  expired: boolean;
+  /** A snapshot came: another "new" one is a catch-up (the server forgot the topic). */
+  known: boolean;
+  /** A listener that joined late asked for the snapshot: "new" to everyone. */
+  asked: boolean;
   /** What was delivered since the topic's last RESYNC, to drop a seam's duplicates. */
   seen: Set<string>;
   /** The newest state revision delivered (state topics). */
@@ -131,8 +155,8 @@ type Topic = {
 
 export type RekuestSessionOptions = {
   url: string;
-  /** `forceRefresh` after the server refused the token it was given (close 4401): the
-   *  cached one, however fresh it looks, would be refused again. */
+  /** `forceRefresh` after the server refused the token it was given (close 4401): the cached
+   *  one, however fresh it looks, would be refused again. */
   getToken: (options?: { forceRefresh?: boolean }) => Promise<string>;
   clientInfo?: Record<string, unknown>;
   WebSocket?: typeof WebSocket;
@@ -154,7 +178,6 @@ const seenKey = (topic: string, item: any): string | null => {
     const change = item.create ?? item.update;
     return change?.id ? `${item.create ? "c" : "u"}${change.id}:${change.revision}` : null;
   }
-  if (topic.startsWith("probe:")) return item.seq != null ? `p${item.seq}` : null;
   return null;
 };
 
@@ -184,11 +207,16 @@ export class RekuestSession {
   private everOpen = false;
   private attempt = 0;
   private topics = new Map<string, Topic>();
-  /** Topics dropped while the socket was down: told to the server once it is back. */
+  /** Topics the server is to forget once the socket is back, before it is told what to watch:
+   *  dropped meanwhile, or followed anew and owed a snapshot. */
   private dropped = new Set<string>();
   private pending = new Map<string, Pending>();
   private limits: SessionLimits | null = null;
-  private timers: ReturnType<typeof setTimeout>[] = [];
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private handshakeTimer: ReturnType<typeof setTimeout> | null = null;
+  private pongTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The last token was refused: the next HELLO asks for a fresh one. */
+  private refreshToken = false;
   private pinger: ReturnType<typeof setInterval> | null = null;
   private reauther: ReturnType<typeof setInterval> | null = null;
   private disposed = false;
@@ -196,8 +224,6 @@ export class RekuestSession {
   /** Whether this socket was welcomed: until then only HELLO may go out (takt closes a
    *  socket whose first frame is anything else), and what waits is sent on WELCOME. */
   private welcomed = false;
-  /** The last token was refused: the next HELLO asks for a fresh one. */
-  private refreshToken = false;
 
   constructor(options: RekuestSessionOptions) {
     this.options = options;
@@ -284,22 +310,32 @@ export class RekuestSession {
       return;
     }
     this.socket = socket;
+    this.handshakeTimer = setTimeout(() => {
+      this.lose(socket, {
+        message: opened
+          ? "The server took too long to open this window's live updates."
+          : describeClose(1006, undefined, false, this.options.url).message,
+        detail: `No answer within ${HANDSHAKE_MAX_MS / 1000} s`,
+      });
+    }, HANDSHAKE_MAX_MS);
     socket.onopen = () => {
       opened = true;
       const forceRefresh = this.refreshToken;
       this.refreshToken = false;
       void this.options
         .getToken(forceRefresh ? { forceRefresh: true } : undefined)
-        .then((token) =>
+        .then((token) => {
+          if (this.socket !== socket) return;
           this.send({
             type: "HELLO",
             token,
             session: this.session,
             last_pos: this.lastPos,
             client_info: this.options.clientInfo ?? {},
-          }),
-        )
+          });
+        })
         .catch((e) => {
+          if (this.socket !== socket) return;
           console.warn("[rekuest] no token for the session:", e);
           this.closedBecause = {
             message: "This window has no sign-in to open live updates with.",
@@ -309,6 +345,9 @@ export class RekuestSession {
         });
     };
     socket.onmessage = (event) => {
+      if (this.socket !== socket) return;
+      if (this.pongTimer) clearTimeout(this.pongTimer);
+      this.pongTimer = null;
       let frame: ServerFrame;
       try {
         frame = JSON.parse(String(event.data));
@@ -319,10 +358,6 @@ export class RekuestSession {
     };
     socket.onclose = (event) => {
       if (this.socket !== socket) return;
-      this.socket = null;
-      this.welcomed = false;
-      this.stopTimers();
-      if (this.disposed) return;
       if (event.code === CLOSE.UNAUTHORIZED) {
         // The token was refused: the next attempt asks for a fresh one.
         this.refreshToken = true;
@@ -334,48 +369,84 @@ export class RekuestSession {
       }
       // Why: the window's own reason when it closed the socket, else what the server said.
       const reason = event.reason || this.closingReason || undefined;
-      this.error = {
-        ...(this.closedBecause ?? describeClose(event.code, reason, opened, this.options.url)),
-        at: Date.now(),
-      };
-      this.closingReason = null;
-      this.closedBecause = null;
-      this.setStatus(this.everOpen ? "reconnecting" : "connecting");
-      this.publish();
-      this.retry();
+      this.lose(socket, this.closedBecause ?? describeClose(event.code, reason, opened, this.options.url));
     };
   }
 
-  /**
-   * Back in the foreground: a session that is not open connects now instead of waiting out its
-   * backoff (iOS takes a suspended app's sockets; the socket that is left may be dead without
-   * having said so, so one that is not open is replaced).
-   */
-  wake() {
-    if (this.disposed || this.status === "open") return;
-    for (const timer of this.timers) clearTimeout(timer);
-    this.timers = [];
-    this.attempt = 0;
-    const stale = this.socket;
-    if (stale) {
-      // Its close must not schedule another attempt: this one replaces it.
-      this.socket = null;
-      this.welcomed = false;
-      this.stopTimers();
-      try {
-        stale.close();
-      } catch {
-        // Already gone.
-      }
+  /** `socket` is gone, or taken for gone: say why, and connect again. */
+  private lose(socket: WebSocket, error: Omit<SessionError, "at">) {
+    if (this.socket !== socket) return;
+    this.letGo();
+    if (this.disposed) return;
+    this.error = { ...error, at: Date.now() };
+    this.setStatus(this.everOpen ? "reconnecting" : "connecting");
+    this.publish();
+    this.retry();
+  }
+
+  /** Forget the socket: nothing it still says is heard, its close included. */
+  private letGo() {
+    const socket = this.socket;
+    this.socket = null;
+    this.welcomed = false;
+    this.closingReason = null;
+    this.closedBecause = null;
+    this.stopTimers();
+    try {
+      socket?.close();
+    } catch {
+      // Already gone.
     }
-    this.connect();
   }
 
   private retry() {
     if (this.disposed) return;
     const wait = Math.min(30_000, 1_000 * 2 ** Math.min(this.attempt, 5)) + Math.random() * 1_000;
     this.attempt += 1;
-    this.timers.push(setTimeout(() => this.connect(), wait));
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      this.connect();
+    }, wait);
+  }
+
+  /** Connect now if all it does is wait for its next attempt. */
+  private hurry() {
+    if (this.disposed || !this.retryTimer) return;
+    clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    this.attempt = 0;
+    this.connect();
+  }
+
+  /**
+   * Back in the foreground, or back on a network: an open socket is asked whether it is still
+   * there, and one that is not open is replaced now instead of after its backoff (a suspended
+   * app's sockets die without saying so).
+   */
+  wake() {
+    if (this.disposed) return;
+    if (this.status === "open") {
+      this.ping();
+      return;
+    }
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+    this.attempt = 0;
+    this.letGo();
+    this.connect();
+  }
+
+  /** Report how far this window is; a server that says nothing after it is not there. */
+  private ping() {
+    const socket = this.socket;
+    if (!socket || !this.send({ type: "PING", pos: this.lastPos }) || this.pongTimer) return;
+    this.pongTimer = setTimeout(() => {
+      this.lose(socket, {
+        message: "The server stopped answering.",
+        detail: `No answer to a ping within ${PONG_MAX_MS / 1000} s`,
+      });
+    }, PONG_MAX_MS);
   }
 
   private send(frame: ClientFrame): boolean {
@@ -389,8 +460,12 @@ export class RekuestSession {
   private stopTimers() {
     if (this.pinger) clearInterval(this.pinger);
     if (this.reauther) clearInterval(this.reauther);
+    if (this.handshakeTimer) clearTimeout(this.handshakeTimer);
+    if (this.pongTimer) clearTimeout(this.pongTimer);
     this.pinger = null;
     this.reauther = null;
+    this.handshakeTimer = null;
+    this.pongTimer = null;
   }
 
   private onFrame(frame: ServerFrame) {
@@ -406,27 +481,22 @@ export class RekuestSession {
         return this.onResync(frame.topic, frame.snapshot, frame.reason);
       case "ASSIGNED":
       case "ACCEPTED": {
-        const pending = this.pending.get(frame.request);
+        const pending = this.take(frame.request);
         if (!pending) return;
-        this.pending.delete(frame.request);
-        this.publish();
         pending.resolve(frame);
         return;
       }
       case "REFUSED": {
         if (frame.request) {
-          const pending = this.pending.get(frame.request);
+          const pending = this.take(frame.request);
           if (!pending) return;
-          this.pending.delete(frame.request);
-          this.publish();
           pending.reject(new SessionRefusal(frame.error));
         } else if (frame.topic) {
           // A feed that will not come: said, so a dead list is not a mystery.
           console.warn(`[rekuest] the session would not follow ${frame.topic}:`, frame.error);
           this.settle([frame.topic]);
-          for (const listener of this.topics.get(frame.topic)?.listeners ?? []) {
-            listener.onRefused?.(frame.error);
-          }
+          const { error } = frame;
+          this.tell(frame.topic, (listener) => listener.onRefused?.(error));
         } else {
           console.warn("[rekuest] the session refused a frame:", frame.error);
         }
@@ -452,7 +522,6 @@ export class RekuestSession {
       // A new session where there was one (gone longer than its grace): the server watches
       // nothing of ours any more, and what it sends again is a catch-up for every topic.
       if (this.session !== null) {
-        for (const topic of this.topics.values()) topic.expired = true;
         this.owe(this.topics.keys());
       }
     }
@@ -469,10 +538,20 @@ export class RekuestSession {
     this.dropped.clear();
     for (const topic of this.topics.keys()) this.send({ type: "WATCH", topic });
     // Calls still unanswered: sent again under their ids, answered once.
-    for (const pending of this.pending.values()) this.send(pending.frame);
+    for (const [request, pending] of [...this.pending]) {
+      if (pending.sentAt !== null && Date.now() - pending.sentAt > RESEND_MAX_MS) {
+        this.take(request)?.reject(
+          new SessionUnanswered(
+            "The connection was lost before the server answered, so whether it got this is not known. Look at the tasks before trying again.",
+          ),
+        );
+      } else {
+        this.transmit(pending);
+      }
+    }
     this.stopTimers();
     const every = Math.max(1, limits.ping_interval) * 1000;
-    this.pinger = setInterval(() => this.send({ type: "PING", pos: this.lastPos }), every);
+    this.pinger = setInterval(() => this.ping(), every);
     this.reauther = setInterval(() => {
       void this.options
         .getToken()
@@ -500,22 +579,34 @@ export class RekuestSession {
         }
       }
     }
-    for (const listener of [...topic.listeners]) listener.onData(item);
+    this.tell(name, (listener) => listener.onData(item));
+  }
+
+  /** Every listener of a topic, one that throws not keeping the others from hearing. */
+  private tell(name: string, say: (listener: TopicListener) => void) {
+    for (const listener of [...(this.topics.get(name)?.listeners ?? [])]) {
+      try {
+        say(listener);
+      } catch (e) {
+        console.error(`[rekuest] a listener of ${name} failed:`, e);
+      }
+    }
   }
 
   private onResync(name: string, snapshot: unknown, reason: string) {
     this.settle([name]);
     const topic = this.topics.get(name);
     if (!topic) return;
-    if (topic.expired && reason === "new") reason = "session_expired";
-    topic.expired = false;
+    const why = reason === "new" && topic.known && !topic.asked ? "session_expired" : reason;
+    topic.known = true;
+    topic.asked = false;
     topic.seen.clear();
     topic.rev = (snapshot as { global_rev?: number })?.global_rev ?? 0;
     const events = (snapshot as { events?: { task_seq?: number | null }[] })?.events;
     for (const event of events ?? []) {
       if (event.task_seq != null) topic.seen.add(`e${event.task_seq}`);
     }
-    for (const listener of [...topic.listeners]) listener.onResync(snapshot, reason);
+    this.tell(name, (listener) => listener.onResync?.(snapshot, why));
   }
 
   // -----------------------------------------------------------------------------------------
@@ -523,16 +614,20 @@ export class RekuestSession {
 
   /**
    * Follow a topic. The first listener of a topic makes the server watch it (its snapshot
-   * comes as `onResync`); the last one to leave stops it. Returns the unsubscribe.
+   * comes as `onResync`), a later one makes it send the snapshot again (to all: "new"), and
+   * the last one to leave stops it. Returns the unsubscribe.
    */
   watch(name: string, listener: TopicListener): () => void {
     let topic = this.topics.get(name);
     if (!topic) {
-      topic = { listeners: new Set(), seen: new Set(), rev: 0, expired: false };
+      topic = { listeners: new Set(), seen: new Set(), rev: 0, known: false, asked: false };
       this.topics.set(name, topic);
-      this.dropped.delete(name);
       this.send({ type: "WATCH", topic: name });
       this.publish();
+    } else if (listener.onResync && topic.known && !topic.asked) {
+      topic.asked = true;
+      if (this.send({ type: "UNWATCH", topic: name })) this.send({ type: "WATCH", topic: name });
+      else this.dropped.add(name);
     }
     topic.listeners.add(listener);
     return () => {
@@ -549,9 +644,10 @@ export class RekuestSession {
 
   /**
    * Ask the server to do something. Resolves with its answer (`ASSIGNED`, `ACCEPTED`);
-   * rejects with a `SessionRefusal` saying why it was refused. A call sent while the socket is
-   * down goes out when it is back, and one whose answer was lost is sent again, under the same
-   * id: answered once.
+   * rejects with a `SessionRefusal` saying why it was refused. One whose answer was lost is sent
+   * again under the same id, and done once (an assign also by its reference, which it is given
+   * here when it has none). One that cannot be sent for `UNSENT_MAX_MS` is given up and never
+   * sent (`SessionUnanswered`).
    */
   call<A extends Answer = Answer>(frame: CallFrame): Promise<A> {
     if (this.disposed) {
@@ -559,16 +655,48 @@ export class RekuestSession {
     }
     this.counter += 1;
     const request = `${Date.now().toString(36)}-${this.counter}-${Math.random().toString(36).slice(2, 8)}`;
-    const full = { ...frame, request } as ClientFrame;
+    const named =
+      frame.type === "ASSIGN" && !frame.input.reference
+        ? { ...frame, input: { ...frame.input, reference: request } }
+        : frame;
     return new Promise<A>((resolve, reject) => {
-      this.pending.set(request, {
-        frame: full,
+      const pending: Pending = {
+        frame: { ...named, request } as ClientFrame,
+        sentAt: null,
+        unsent: null,
         resolve: resolve as (answer: Answer) => void,
         reject,
-      });
-      this.send(full);
+      };
+      this.pending.set(request, pending);
+      if (!this.transmit(pending)) {
+        pending.unsent = setTimeout(() => {
+          this.take(request)?.reject(
+            new SessionUnanswered("The server could not be reached, so this was not sent."),
+          );
+        }, UNSENT_MAX_MS);
+        this.hurry();
+      }
       this.publish();
     });
+  }
+
+  /** Put a call on the socket; whether there was one. */
+  private transmit(pending: Pending): boolean {
+    if (!this.send(pending.frame)) return false;
+    pending.sentAt ??= Date.now();
+    if (pending.unsent) clearTimeout(pending.unsent);
+    pending.unsent = null;
+    return true;
+  }
+
+  /** A call that is over: taken off what is waited for. */
+  private take(request: string): Pending | undefined {
+    const pending = this.pending.get(request);
+    if (!pending) return undefined;
+    this.pending.delete(request);
+    if (pending.unsent) clearTimeout(pending.unsent);
+    this.publish();
+    return pending;
   }
 
   /** The limits the server told, once open. */
@@ -601,17 +729,13 @@ export class RekuestSession {
 
   dispose() {
     this.disposed = true;
-    this.stopTimers();
+    if (this.retryTimer) clearTimeout(this.retryTimer);
     if (this.catchUpTimer) clearTimeout(this.catchUpTimer);
     this.owed.clear();
-    for (const timer of this.timers) clearTimeout(timer);
-    for (const pending of this.pending.values()) {
-      pending.reject(new Error("The session was closed."));
+    for (const request of [...this.pending.keys()]) {
+      this.take(request)?.reject(new Error("The session was closed."));
     }
-    this.pending.clear();
-    const socket = this.socket;
-    this.socket = null;
-    socket?.close(1000);
+    this.letGo();
     this.setStatus("closed");
   }
 }

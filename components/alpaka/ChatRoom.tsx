@@ -83,12 +83,6 @@ export function ChatRoom({ id, replyer }: { id: string; replyer: ReplyerControll
   React.useEffect(() => {
     messagesRef.current = messages;
   });
-  // A message landing while a replyer still runs may be its reply: have its pill checked.
-  const count = messages.length;
-  const recheckSoon = replyer?.recheckSoon;
-  React.useEffect(() => {
-    if (count > 0) recheckSoon?.();
-  }, [count, recheckSoon]);
 
   const [pendings, setPendings] = React.useState<PendingMessage[]>([]);
   const waiting = React.useMemo(() => settlePending(pendings, messages), [pendings, messages]);

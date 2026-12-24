@@ -4,7 +4,6 @@ import {
   applyTaskEvent,
   bindTask,
   failTask,
-  settleFromTasks,
   startTask,
   statusForKind,
 } from "../activeTasks";
@@ -57,12 +56,5 @@ describe("the replyer pill", () => {
 
   it("fails with the reason when the assign is refused", () => {
     expect(failTask(started(), "ref", "No agent")[0]).toMatchObject({ status: "ERROR", message: "No agent" });
-  });
-
-  it("settles from the tasks themselves, and only then makes a new array", () => {
-    const tasks = bound();
-    expect(settleFromTasks(tasks, [{ id: "t1", isDone: false, latestEventKind: "PROGRESS" }])).toBe(tasks);
-    expect(settleFromTasks(tasks, [{ id: "other", isDone: true, latestEventKind: "COMPLETED" }])).toBe(tasks);
-    expect(statusOf(settleFromTasks(tasks, [{ id: "t1", isDone: true, latestEventKind: "COMPLETED" }]))).toBe("DONE");
   });
 });

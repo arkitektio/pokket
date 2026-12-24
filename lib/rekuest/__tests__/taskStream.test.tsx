@@ -9,48 +9,36 @@ const {renderInSession} = require('@/components/rekuest/testing') as typeof impo
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- after the mocks, on purpose
 const {createFakeSession} = require('../session/testing') as typeof import('../session/testing');
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- after the mocks, on purpose
-const {useTaskStreamListener} = require('../useTaskStream') as typeof import('../useTaskStream');
+const {useTaskFollower} = require('../useTaskStream') as typeof import('../useTaskStream');
 
-type Change = import('../useTaskStream').TaskStreamChange;
+const event = (id: string, kind: string, seq: number) => ({id, task: '9', kind, created_at: '2026-11-25T10:02:00Z', task_seq: seq});
 
-const row = (id: string, done: boolean) => ({
-  id,
-  reference: `ref-${id}`,
-  is_done: done,
-  latest_event_kind: done ? 'DONE' : 'STARTED',
-  latest_instruct_kind: 'ASSIGN',
-  action: '1',
-  created_at: '2026-11-25T10:00:00Z',
-  updated_at: '2026-11-25T10:01:00Z',
-  finished_at: done ? '2026-11-25T10:01:00Z' : null,
-  revision: 2,
-});
-
-function Listener({heard}: {heard: Change[]}) {
-  useTaskStreamListener(change => heard.push(change));
-  return null;
-}
-
-describe("this user's task stream", () => {
-  it("follows tasks:mine, and tells a follower the tasks as they are on every snapshot, a first one too", async () => {
+describe('following a task this app started', () => {
+  it('hears each of its events once, its end included, off its own topic', async () => {
     const {session, feeds} = createFakeSession();
-    const heard: Change[] = [];
-    await renderInSession(<Listener heard={heard} />, session);
-    expect(feeds.map(feed => feed.topic)).toEqual(['tasks:mine']);
+    let follow: ReturnType<typeof useTaskFollower> | undefined;
+    function Follower() {
+      const start = useTaskFollower();
+      React.useEffect(() => {
+        follow = start;
+      });
+      return null;
+    }
+    const renderer = await renderInSession(<Follower />, session);
+    const heard: string[] = [];
+    follow?.('9', ({kind}) => heard.push(kind));
+    follow?.('10', () => undefined);
+    expect(feeds.map(feed => feed.topic)).toEqual(['task:9', 'task:10']);
 
-    // A new session (the connection was rebuilt while a run ended): its first snapshot.
-    await act(async () => feeds[0].resync({rows: [row('7', true), row('8', false)]}, 'new'));
-    expect(heard.map(change => [change.update?.id, change.update?.isDone])).toEqual([
-      ['7', true],
-      ['8', false],
-    ]);
+    feeds[0].resync({task: null, events: [event('1', 'STARTED', 1)], task_seq: 1});
+    feeds[0].data(event('2', 'YIELD', 2));
+    // Back after a gap too long to replay: the whole of it.
+    feeds[0].resync({task: null, events: [event('1', 'STARTED', 1), event('2', 'YIELD', 2), event('3', 'DENIED', 3)], task_seq: 3}, 'session_expired');
+    expect(heard).toEqual(['STARTED', 'YIELD', 'DENIED']);
+    expect(feeds.map(feed => feed.closed)).toEqual([true, false]);
 
-    // Then live: a task started, and one of its events.
-    await act(async () => feeds[0].data({create: row('9', false)}));
-    await act(async () =>
-      feeds[0].data({event: {id: 'e1', task: '9', kind: 'PROGRESS', progress: 50, created_at: '2026-11-25T10:02:00Z', task_seq: 1}}),
-    );
-    expect(heard.at(-2)?.create).toMatchObject({id: '9', reference: 'ref-9'});
-    expect(heard.at(-1)?.event).toMatchObject({task: '9', progress: 50, taskSeq: 1});
+    // The component leaves: nothing is followed any more.
+    await act(async () => renderer.unmount());
+    expect(feeds.map(feed => feed.closed)).toEqual([true, true]);
   });
 });
