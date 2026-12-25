@@ -1,3 +1,10 @@
+# [3.42.0](https://github.com/arkitektio/pokket/compare/v3.41.0...v3.42.0) (2026-12-25)
+
+
+### Features
+
+* **mikro:** only the recording says how something was made ([8e07cc3](https://github.com/arkitektio/pokket/commit/8e07cc39e1535366f6957080c5a2d63c29d10474))
+
 # [3.41.0](https://github.com/arkitektio/pokket/compare/v3.40.0...v3.41.0) (2026-12-25)
 
 
