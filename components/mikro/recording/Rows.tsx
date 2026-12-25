@@ -1,6 +1,8 @@
 import { Text } from '@/components/ui/text';
+import { useThemeColors } from '@/lib/theme/BrandProvider';
+import { ChevronDown, ChevronRight } from 'lucide-react-native';
 import * as React from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 export const Heading = ({ children, about }: { children: React.ReactNode; about?: string | null }) => (
   <Text className="pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
@@ -22,3 +24,19 @@ export const Row = ({ label, value, note, why }: { label: string; value: React.R
     </View>
   </View>
 );
+
+/** Something few people look for, one tap away. */
+export function Fold({ title, children }: { title: string; children: React.ReactNode }) {
+  const colors = useThemeColors();
+  const [open, setOpen] = React.useState(false);
+  const Chevron = open ? ChevronDown : ChevronRight;
+  return (
+    <View className="gap-1">
+      <Pressable onPress={() => setOpen((was) => !was)} hitSlop={8} accessibilityRole="button" accessibilityState={{ expanded: open }} className="flex-row items-center gap-1 self-start py-1 active:opacity-60">
+        <Chevron size={14} color={colors.mutedForeground} />
+        <Text className="text-xs text-muted-foreground">{title}</Text>
+      </Pressable>
+      {open ? children : null}
+    </View>
+  );
+}

@@ -2,10 +2,11 @@ import { RecordedDrawings } from '@/components/mikro/recording/RecordedDrawings'
 import { Heading, Row } from '@/components/mikro/recording/Rows';
 import { TimingDiagram } from '@/components/mikro/recording/Timing';
 import { Text } from '@/components/ui/text';
+import { boxesOf } from '@/lib/mikro/recording/oneChannel';
 import { momentText } from '@/lib/mikro/recording/moment';
 import type { Relation } from '@/lib/mikro/recording/reading';
 import { recordedParts } from '@/lib/mikro/recording/recorded';
-import { groupRecorded, shownAt, type Read, type RecordedPosition } from '@/lib/mikro/recording/recordedGroups';
+import { groupRecorded, shownAt, type Read, type RecordedGroup, type RecordedPosition } from '@/lib/mikro/recording/recordedGroups';
 import {
   answerText,
   calculatedRows,
@@ -32,7 +33,8 @@ import { View } from 'react-native';
 /**
  * What a dataset's recording says at these positions, as boxes (orkestrator's
  * `RecordedBoxes`): what recorded it, drawn as it was set there, when that was
- * and how each part was set. What several positions share is said once.
+ * and how each part was set. Of several channels one is told about, and what
+ * all of them share is said once.
  */
 
 /** Nothing is said of what was held while the read ran, or nobody knows. */
@@ -65,7 +67,6 @@ const CameTo = ({ one }: { one: Statement }) => (
 const Part = ({ part: { name, relation, role, duration, untilRead, settings, stated } }: { part: PartReading }) => (
   <View className="gap-0.5">
     <Heading about={joined(untilRead ? untilReadText(untilRead) : RELATION[relation], duration && lastedText(duration), role && roleText(role))}>{name}</Heading>
-    {settings.length === 0 && stated.length === 0 ? <Row label="used" value="nobody said how it was set" /> : null}
     {settings.map((setting) => (
       <Setting key={setting.name} setting={setting} />
     ))}
@@ -113,52 +114,70 @@ const Reads = ({ read: { recordedBy, start, after, duration, repeats, combined, 
   </View>
 );
 
-export function RecordedBoxes({ dataset, positions }: { dataset: RecordedLike; positions: readonly RecordedPosition<null>[] }) {
+/** Whether there is nothing to say of a part but that it was there. */
+const isBare = ({ settings, stated, duration, untilRead, relation, role }: PartReading) =>
+  !settings.length && !stated.length && !duration && !untilRead && !RELATION[relation] && !role;
+
+function Box({ group, names }: { group: RecordedGroup<null>; names: ReadonlyMap<string, string> }) {
+  const told = group.parts.filter((part) => !isBare(part));
+  const said = new Set(told.map(({ name }) => name));
+  const bare = [...new Set(group.parts.filter(isBare).map(({ name }) => name))].filter((name) => !said.has(name));
+  return (
+    <View className="gap-2 rounded-xl border border-border bg-background/60 p-3">
+      {group.channels.length > 0 ? (
+        <View className="flex-row flex-wrap gap-1">
+          {group.channels.map((channel) => (
+            <View key={channel.index} className="rounded-full bg-primary/15 px-2.5 py-0.5">
+              <Text className="text-xs font-semibold text-foreground">{channel.label ?? `channel ${channel.index}`}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {group.drawings.length > 0 ? <RecordedDrawings drawings={group.drawings} /> : null}
+      {group.timing ? <TimingDiagram timing={group.timing} names={names} /> : null}
+      {group.reads.map((read, place) => (
+        <Reads key={place} read={read} />
+      ))}
+      {told.map((part, place) => (
+        <Part key={place} part={part} />
+      ))}
+      {bare.length > 0 ? <Row label="also in use" value={bare.join(', ')} /> : null}
+      {group.routines.map((routine) => (
+        <Routine key={routine.block} routine={routine} />
+      ))}
+      {group.stated.length > 0 ? (
+        <View className="gap-0.5">
+          <Heading>Stated by the machine</Heading>
+          {group.stated.map((one, place) => (
+            <Setting key={place} setting={{ ...one, name: [one.name, one.about, RELATION[one.relation]].filter(Boolean).join(', ') }} />
+          ))}
+        </View>
+      ) : null}
+      {group.unused.length > 0 ? <Row label="not used" value={group.unused.join(', ')} /> : null}
+    </View>
+  );
+}
+
+const About = ({ children }: { children: string }) => <Text className="px-1 text-xs font-medium text-muted-foreground">{children}</Text>;
+
+/** `channel`: the only one told about, of several. Without it there is nothing to choose between. */
+export function RecordedBoxes({ dataset, positions, channel = null }: { dataset: RecordedLike; positions: readonly RecordedPosition<null>[]; channel?: number | null }) {
   const at = React.useMemo(() => positions.map((position) => position.at), [positions]);
   const answers = useRecordingAt(dataset, at);
   const names = React.useMemo(() => new Map(recordedParts(dataset.recordedWith).map(({ id, name }) => [id, name])), [dataset]);
-  const groups = React.useMemo(
-    () =>
-      groupRecorded(
-        positions,
-        positions.map((position, index) => shownAt(dataset, position.at, answers[index] ?? [])),
-      ),
-    [positions, answers, dataset],
-  );
+  const { own, shared } = React.useMemo(() => {
+    const shown = positions.map((position, index) => shownAt(dataset, position.at, answers[index] ?? []));
+    const groups = groupRecorded(positions, shown);
+    return channel === null ? { own: groups, shared: [] } : boxesOf(groups, positions, shown, channel);
+  }, [positions, answers, dataset, channel]);
   return (
     <View className="gap-3">
-      {groups.map((group, index) => (
-        <View key={index} className="gap-2 rounded-xl border border-border bg-background/60 p-3">
-          {group.channels.length > 0 ? (
-            <View className="flex-row flex-wrap gap-1">
-              {group.channels.map((channel) => (
-                <View key={channel.index} className="rounded-full bg-primary/15 px-2.5 py-0.5">
-                  <Text className="text-xs font-semibold text-foreground">{channel.label ?? `channel ${channel.index}`}</Text>
-                </View>
-              ))}
-            </View>
-          ) : null}
-          {group.drawings.length > 0 ? <RecordedDrawings drawings={group.drawings} /> : null}
-          {group.timing ? <TimingDiagram timing={group.timing} names={names} /> : null}
-          {group.reads.map((read, place) => (
-            <Reads key={place} read={read} />
-          ))}
-          {group.parts.map((part, place) => (
-            <Part key={place} part={part} />
-          ))}
-          {group.routines.map((routine) => (
-            <Routine key={routine.block} routine={routine} />
-          ))}
-          {group.stated.length > 0 ? (
-            <View className="gap-0.5">
-              <Heading>Stated by the machine</Heading>
-              {group.stated.map((one, place) => (
-                <Setting key={place} setting={{ ...one, name: [one.name, one.about, RELATION[one.relation]].filter(Boolean).join(', ') }} />
-              ))}
-            </View>
-          ) : null}
-          {group.unused.length > 0 ? <Row label="not used" value={group.unused.join(', ')} /> : null}
-        </View>
+      {own.map((group, index) => (
+        <Box key={index} group={group} names={names} />
+      ))}
+      {shared.length > 0 ? <About>{own.length > 0 ? 'The same in every channel' : 'Every channel was recorded like this'}</About> : null}
+      {shared.map((group, index) => (
+        <Box key={`shared:${index}`} group={group} names={names} />
       ))}
       {saysMore(dataset) ? (
         <Text className="text-xs text-muted-foreground">There is something in this recording that this version cannot show. Update to see all of it.</Text>

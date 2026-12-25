@@ -1,3 +1,5 @@
+import {ChannelPicker, usePickedChannel} from '@/components/mikro/recording/ChannelPicker';
+import {Fold} from '@/components/mikro/recording/Rows';
 import {RecordedBoxes} from '@/components/mikro/recording/RecordedBoxes';
 import {CodeButton} from '@/components/mikro/recording/RecordingCode';
 import {Text} from '@/components/ui/text';
@@ -13,7 +15,8 @@ import {X} from 'lucide-react-native';
 import * as React from 'react';
 import {ActivityIndicator, Modal, Pressable, ScrollView, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {channelNames, type ChannelNames} from '@/lib/mikro/recording/recordedGroups';
+import {channelAxis, channelsToPick, isAbout} from '@/lib/mikro/recording/oneChannel';
+import {channelNames, type RecordedPosition} from '@/lib/mikro/recording/recordedGroups';
 import type {RecordedLike} from '@/lib/mikro/recording/recordingAt';
 import {useDatasetRecording} from '@/lib/mikro/recording/useRecording';
 import {layerCoverage, partitionAnchors, recordingPlaces, recordingView, type Coverage} from './anchorView';
@@ -95,10 +98,17 @@ function Histogram({histogram}: {histogram: NonNullable<PanelAnchorFragment['val
   );
 }
 
+/** An instrument nobody named is known by a hash of it, which says nothing to anyone. */
+const instrumentName = ({name, ref}: {name?: string | null; ref: string}) => name || (/^sha\d+:/.test(ref) ? null : ref);
+
 const Instrument = ({title, instrument}: {title: string; instrument?: {name?: string | null; ref: string} | null}) => (
   <View className="flex-row items-baseline justify-between gap-2">
     <Header>{title}</Header>
-    {instrument ? <Text className="text-[11px] text-muted-foreground">{instrument.name || instrument.ref}</Text> : null}
+    {instrument ? (
+      <Text className="shrink text-[11px] text-muted-foreground" numberOfLines={1}>
+        {instrumentName(instrument)}
+      </Text>
+    ) : null}
   </View>
 );
 
@@ -112,15 +122,33 @@ const sequenceText = (mr: {sequenceName?: string | null; sequence?: readonly str
 const meaningText = ({quantity, unit}: NonNullable<PanelAnchorFragment['meaning']>) =>
   [quantity.toLowerCase().replaceAll('_', ' '), unit && `in ${unit}`].filter(Boolean).join(', ');
 
-/** One anchor about what is shown: whichever of its parts it carries. */
-export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
+/** Every field the file had of the machine, as it called them: what is drawn or recorded says the same in fewer words. */
+export function FileSays({anchors}: {anchors: readonly PanelAnchorFragment[]}) {
+  const devices = anchors.flatMap(({microscope, rig, mr, ct}) => [microscope, rig, mr, ct].flatMap((one): readonly Device[] => one?.state.devices ?? []));
+  if (!devices.length) return null;
+  return (
+    <Fold title="What the file says">
+      <Devices devices={devices} />
+    </Fold>
+  );
+}
+
+/** Whether there is something in a card where the recording says how it was made. */
+const saysMoreThanHow = ({meaning, valueHistogram, phasorCalibrations, phasorHistograms}: PanelAnchorFragment) =>
+  !!(meaning || valueHistogram || phasorCalibrations.length || phasorHistograms.length);
+
+/** One anchor without how its data was made, which its recording says. */
+const withoutHow = (anchor: PanelAnchorFragment): PanelAnchorFragment => ({...anchor, lightPath: null, microscope: null, rig: null, mr: null, ct: null});
+
+/** One anchor about what is shown: whichever of its parts it carries. `named`: its channel's name stands above it already. */
+export function AnchorCard({anchor, named = false}: {anchor: PanelAnchorFragment; named?: boolean}) {
   const {lightPath} = anchor;
   const path = React.useMemo(() => (lightPath?.path ? fromGraph(lightPath.path, lightPath.state) : null), [lightPath]);
   const microscope = anchor.microscope?.state;
   const stage = microscope?.stage ? [microscope.stage.x, microscope.stage.y, microscope.stage.z].map(show).filter(Boolean).join(' / ') : null;
   // A state that only names its instrument is the light path's header, as in orkestrator.
   const microscopeRows =
-    !!stage || microscope?.focus != null || microscope?.temperature != null || microscope?.humidity != null || microscope?.co2 != null || !!microscope?.devices.length;
+    !!stage || microscope?.focus != null || microscope?.temperature != null || microscope?.humidity != null || microscope?.co2 != null;
   const rig = anchor.rig?.state;
   const mr = anchor.mr?.state;
   const ct = anchor.ct?.state;
@@ -138,7 +166,7 @@ export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
 
   return (
     <View className="gap-1 rounded-xl border border-border bg-background/60 p-3">
-      {anchor.channelLabel ? (
+      {anchor.channelLabel && !named ? (
         <View className="self-start rounded-full bg-primary/15 px-2.5 py-0.5">
           <Text className="text-xs font-semibold text-foreground">{anchor.channelLabel.label}</Text>
         </View>
@@ -159,14 +187,13 @@ export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
           <Row label="temperature" value={show(microscope?.temperature)} />
           <Row label="humidity" value={percent(microscope?.humidity)} />
           <Row label="CO₂" value={percent(microscope?.co2)} />
-          <Devices devices={microscope?.devices ?? []} />
+          {path ? null : <Devices devices={microscope?.devices ?? []} />}
         </View>
       ) : null}
       {rig ? (
         <View className="gap-0.5">
           <Instrument title="Rig" instrument={anchor.rig?.instrument} />
           <RigSchematic state={rig} />
-          <Devices devices={rig.devices} />
         </View>
       ) : null}
       {mr ? (
@@ -179,7 +206,6 @@ export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
           <Row label="readout" value={show(mr.totalReadoutTime)} />
           <Row label="accel." value={mr.inPlaneAcceleration ? `R ${plain(mr.inPlaneAcceleration)}` : null} />
           <Row label="gradient" value={mr.diffusion?.direction?.length ? mr.diffusion.direction.map(component => component.toFixed(2)).join(', ') : null} />
-          <Devices devices={mr.devices} />
         </View>
       ) : null}
       {ct ? (
@@ -192,9 +218,9 @@ export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
           <Row label="exposure" value={show(ct.exposure)} />
           <Row label="projections" value={show(ct.projections)} />
           <Row label="contrast" value={show(ct.contrastAgent)} />
-          <Devices devices={ct.devices} />
         </View>
       ) : null}
+      <FileSays anchors={[path ? anchor : {...anchor, microscope: null}]} />
       {anchor.phasorCalibrations.length || anchor.phasorHistograms.length ? (
         <View className="gap-0.5">
           <Header>Phasor</Header>
@@ -226,12 +252,11 @@ export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
 }
 
 /** How what is on screen was recorded, worked out anew as z, t and the layers change. */
-function RecordedHere({dataset, coverages, named}: {dataset: RecordedLike; coverages: readonly Coverage[]; named: {axis: string; names: ChannelNames} | null}) {
-  const positions = React.useMemo(() => recordingPlaces(coverages, named), [coverages, named]);
+function RecordedHere({dataset, coverages, positions, channel}: {dataset: RecordedLike; coverages: readonly Coverage[]; positions: readonly RecordedPosition<null>[]; channel: number | null}) {
   const view = React.useMemo(() => recordingView(coverages), [coverages]);
   return (
     <>
-      <RecordedBoxes dataset={dataset} positions={positions} />
+      <RecordedBoxes dataset={dataset} positions={positions} channel={channel} />
       {dataset.recording?.blocks.length ? <CodeButton dataset={dataset} view={view} /> : null}
     </>
   );
@@ -246,6 +271,11 @@ function LensAnchors({lensId, name, coverages}: {lensId: string; name: string; c
   const {recorded} = useDatasetRecording(data?.lens.__typename === 'ArrayLens' ? data.lens.dataset.id : null);
   const named = React.useMemo(() => channelNames(anchors ?? []), [anchors]);
   const {active, hidden} = React.useMemo(() => partitionAnchors(anchors ?? [], coverages), [anchors, coverages]);
+  const positions = React.useMemo(() => recordingPlaces(coverages, named), [coverages, named]);
+  const channels = React.useMemo(() => channelsToPick(positions, active, named), [positions, active, named]);
+  const {channel, pick} = usePickedChannel(channels);
+  const several = channels.length > 1;
+  const about = active.filter(anchor => isAbout(anchor, channelAxis(named), channel));
 
   return (
     <View className="gap-2 px-4 pt-4">
@@ -254,12 +284,13 @@ function LensAnchors({lensId, name, coverages}: {lensId: string; name: string; c
       </Text>
       {loading && !anchors ? <ActivityIndicator color={colors.primary} /> : null}
       {error ? <Text className="text-xs text-destructive">{error.message}</Text> : null}
-      {recorded ? <RecordedHere dataset={recorded} coverages={coverages} named={named} /> : null}
+      <ChannelPicker channels={channels} channel={channel} onPick={pick} />
+      {recorded ? about.filter(saysMoreThanHow).map(anchor => <AnchorCard key={anchor.id} anchor={withoutHow(anchor)} named={several} />) : null}
+      {recorded ? <RecordedHere dataset={recorded} coverages={coverages} positions={positions} channel={several ? channel : null} /> : null}
+      {recorded ? <FileSays anchors={about} /> : null}
       {anchors && !anchors.length && !recorded ? <Text className="text-xs text-muted-foreground">Nothing was recorded for this dataset.</Text> : null}
       {anchors?.length && !active.length && !recorded ? <Text className="text-xs text-muted-foreground">Nothing anchored to what is showing.</Text> : null}
-      {active.map(anchor => (
-        <AnchorCard key={anchor.id} anchor={anchor} />
-      ))}
+      {recorded ? null : about.map(anchor => <AnchorCard key={anchor.id} anchor={anchor} named={several} />)}
       {hidden.length ? (
         <Pressable onPress={() => setOthers(open => !open)} hitSlop={6} className="self-start active:opacity-60">
           <Text className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">

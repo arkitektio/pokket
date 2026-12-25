@@ -17,11 +17,13 @@ jest.mock('@/lib/mikro/recording/useRecording', () => {
 
 /* eslint-disable import/first */
 import { FlameGraph } from '@/components/mikro/recording/FlameGraph';
+import { Whole } from '@/components/mikro/recording/DatasetRecording';
 import { RecordedBoxes } from '@/components/mikro/recording/RecordedBoxes';
 import { CodeButton } from '@/components/mikro/recording/RecordingCode';
 import { momentText } from '@/lib/mikro/recording/moment';
 import * as fixtures from '@/lib/mikro/recording/recorded.fixtures';
-import { shownAt, wholePositions } from '@/lib/mikro/recording/recordedGroups';
+import { groupRecorded, shownAt, wholePositions } from '@/lib/mikro/recording/recordedGroups';
+import { boxesOf, channelsToPick, isAbout } from '@/lib/mikro/recording/oneChannel';
 import { recordingAt, type RecordedLike } from '@/lib/mikro/recording/recordingAt';
 /* eslint-enable import/first */
 
@@ -88,4 +90,47 @@ describe('a recording on the phone', () => {
   });
 
   it('gives a moment to the millisecond', () => expect(momentText(new Date(2026, 0, 2, 3, 4, 5, 6))).toBe('2026-01-02 03:04:05.006'));
+
+  it('tells about one channel at a time, and once what all of them share', () => {
+    const several = datasets.filter(([, dataset]) => channelsToPick(wholePositions(dataset), [], null).length > 1);
+    expect(several.length).toBeGreaterThan(0);
+    for (const [, dataset] of several) {
+      const positions = wholePositions(dataset);
+      const shown = positions.map(({ at }) => shownAt(dataset, at, recordingAt(dataset, at)));
+      const groups = groupRecorded(positions, shown);
+      for (const { index } of channelsToPick(positions, [], null)) {
+        const { own, shared } = boxesOf(groups, positions, shown, index);
+        const parts = [...own, ...shared].flatMap((group) => group.parts.map(({ id }) => id));
+        // Every part the channel's readings have, none left out by the grouping.
+        const all = positions.flatMap(({ channel }, place) => (channel === index ? shown[place].flatMap(({ answer }) => answer.parts.map(({ id }) => id)) : []));
+        expect(new Set(all).difference(new Set(parts)).size).toBe(0);
+        if (shown[positions.findIndex(({ channel }) => channel === index)].length === 1) expect(own.length).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('shows another channel when it is picked', async () => {
+    const [, dataset] = datasets.find(([, one]) => {
+      const positions = wholePositions(one);
+      const groups = groupRecorded(positions, positions.map(({ at }) => shownAt(one, at, recordingAt(one, at))));
+      return channelsToPick(positions, [], null).length > 1 && groups.filter(({ channels }) => channels.length === 1).length > 1;
+    })!;
+    const renderer = await draw(<Whole dataset={dataset} />);
+    const before = textOf(renderer.root);
+    const chips = renderer.root.findAll((node) => typeof node.props.onPress === 'function' && /^Channel \d+$/.test(textOf(node)));
+    await act(async () => chips.at(-1)!.props.onPress());
+    expect(textOf(renderer.root)).not.toBe(before);
+    expect(textOf(renderer.root)).not.toContain('nobody said');
+  });
+
+  it('knows which channel an anchor is about', () => {
+    expect(isAbout({ coordinates: { c: 1 } }, 'c', 1)).toBe(true);
+    expect(isAbout({ coordinates: { c: 1 } }, 'c', 0)).toBe(false);
+    expect(isAbout({ coordinates: { t: 4 } }, 'c', 0)).toBe(true);
+    const named = { axis: 'c', names: new Map([[0, 'DAPI'], [1, 'GFP']]) };
+    expect(channelsToPick([], [{ coordinates: { c: 1 } }, { coordinates: { c: 0 } }, { coordinates: {} }], named)).toEqual([
+      { index: 0, label: 'DAPI' },
+      { index: 1, label: 'GFP' },
+    ]);
+  });
 });
