@@ -1,3 +1,11 @@
+# [3.41.0](https://github.com/arkitektio/pokket/compare/v3.40.0...v3.41.0) (2026-12-25)
+
+
+### Features
+
+* **mikro:** how something was recorded, one channel at a time ([677dca6](https://github.com/arkitektio/pokket/commit/677dca6ef0b416a28065aeec5d3b6d6aa11febb8))
+* **mikro:** the drawing says how something was recorded, the rest is folded ([057c46b](https://github.com/arkitektio/pokket/commit/057c46be82679b2786ac7b2fa82607d22819c960))
+
 # [3.40.0](https://github.com/arkitektio/pokket/compare/v3.39.0...v3.40.0) (2026-12-25)
 
 
