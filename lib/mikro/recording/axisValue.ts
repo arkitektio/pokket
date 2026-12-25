@@ -74,6 +74,12 @@ export const indexIn = ({ first, step, length }: Positions, position: number): n
 
 const lastOf = ({ first, step, length }: Positions): number => first + step * (length - 1);
 
+/** How long an axis is that nobody knows the end of: a table's, whose rows say where they are. As the server has it. */
+export const ENDLESS = 2 ** 53;
+
+/** Whether nobody knows where these end. */
+export const endless = (positions: Positions): boolean => lastOf(positions) + positions.step >= ENDLESS;
+
 const same = (one: Positions, other: Positions): boolean =>
   one.length === other.length &&
   (one.length === 0 || (one.first === other.first && lastOf(one) === lastOf(other)));

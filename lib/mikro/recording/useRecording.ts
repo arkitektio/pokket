@@ -2,6 +2,7 @@ import {useDatalayer, type DatalayerEndpoint} from '@/lib/datalayer/useDatalayer
 import {
   GetLookupArrayDocument,
   useGetDatasetRecordingQuery,
+  useGetTableRecordingQuery,
   type GetLookupArrayQuery,
   type GetLookupArrayQueryVariables,
 } from '@/lib/mikro/api/graphql';
@@ -11,6 +12,7 @@ import type {ApolloClient} from '@apollo/client';
 import * as React from 'react';
 import type {AxisCoords} from './coords';
 import {lookupKey, recordingAt, type HeldNumbers, type Lookup, type PositionReading, type RecordedLike} from './recordingAt';
+import {tableRecorded} from './tableRecorded';
 
 /** How a dataset was recorded, fetched once. Null while loading, and when nobody said. */
 export const useDatasetRecording = (datasetId: string | null | undefined) => {
@@ -22,6 +24,13 @@ export const useDatasetRecording = (datasetId: string | null | undefined) => {
   const dataset = data?.arrayDataset;
   const recorded: RecordedLike | null = dataset?.recordedWith || dataset?.recording ? dataset : null;
   return {recorded, loading, error};
+};
+
+/** How a table was recorded, a row per event. Null while loading, and when nobody said. */
+export const useTableRecording = (tableId: string): RecordedLike | null => {
+  const {data} = useGetTableRecordingQuery({variables: {id: tableId}, fetchPolicy: 'cache-first'});
+  const table = data?.tableDataset;
+  return React.useMemo(() => (table ? tableRecorded(table) : null), [table]);
 };
 
 /** The one number an array holds at a place; null where it holds none. */

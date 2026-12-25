@@ -1,5 +1,5 @@
 import type { AxisCoords } from "./coords";
-import { valueAt, type Extent } from "./axisValue";
+import { endless, valueAt, type Extent } from "./axisValue";
 import { isHold, isLoop, isRead, isRoutine, keptRunning, lasted, turnLength, walk, type Placed } from "./blocks";
 import { heldIn, type Span } from "./timing";
 import { turnName, type KnownAxis } from "./turn";
@@ -67,6 +67,7 @@ const seconds = (value: Placed["block"]["at"], position: AxisCoords, extent: Ext
 /** How often a loop ran; null where nobody said: pulses are seldom counted. */
 const turnsOf = ({ block, extent }: Placed): number | null => {
   const over = block.over ?? [];
+  if (over.some(({ axis }) => extent[axis] && endless(extent[axis]))) return null;
   return over.length === 0 ? (block.times ?? null) : over.reduce((all, { axis }) => all * (extent[axis]?.length ?? 1), 1);
 };
 

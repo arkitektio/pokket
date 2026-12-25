@@ -23,6 +23,27 @@ query GetDatasetRecording($id: ID!) {
   }
 }
 
+# How a table was recorded, a row per event: its axes are its coordinate columns.
+query GetTableRecording($id: ID!) {
+  tableDataset(id: $id) {
+    id
+    coordinateSystem {
+      id
+      axes {
+        id
+        name
+        type
+      }
+    }
+    recordedWith {
+      ...RecordedInstrument
+    }
+    recording {
+      ...Recording
+    }
+  }
+}
+
 # Where the numbers of a LOOKUP are: the array it names.
 query GetLookupArray($id: ID!) {
   arrayDataset(id: $id) {

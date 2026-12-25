@@ -10,8 +10,10 @@ import { useThemeColors } from '@/lib/theme/BrandProvider';
 import * as React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
+const NO_ANCHORS: readonly PanelAnchorFragment[] = [];
+
 /** How all of a dataset was recorded: a box per channel where channels differ. */
-function Whole({ dataset, anchors }: { dataset: RecordedLike; anchors: readonly PanelAnchorFragment[] }) {
+export function Whole({ dataset, anchors = NO_ANCHORS }: { dataset: RecordedLike; anchors?: readonly PanelAnchorFragment[] }) {
   const positions = React.useMemo(() => wholePositions(dataset, channelNames(anchors)), [dataset, anchors]);
   return (
     <>
@@ -23,8 +25,6 @@ function Whole({ dataset, anchors }: { dataset: RecordedLike; anchors: readonly 
 
 /** Whether an anchor says how its data was made, as was done before there were recordings. */
 const saysHow = ({ lightPath, microscope, rig, mr, ct }: PanelAnchorFragment) => !!(lightPath || microscope || rig || mr || ct);
-
-const NO_ANCHORS: readonly PanelAnchorFragment[] = [];
 
 /** A dataset's Recording tab (orkestrator's Acquisition tab): what its recording says, then what older anchors say. */
 export function DatasetRecording({ dataset, lens }: { dataset: string; lens?: string | null }) {
