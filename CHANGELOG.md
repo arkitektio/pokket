@@ -1,3 +1,21 @@
+# [3.39.0](https://github.com/arkitektio/pokket/compare/v3.38.0...v3.39.0) (2026-12-25)
+
+
+### Bug Fixes
+
+* **rekuest:** a task started here is followed to its end, over its own topic ([c164a02](https://github.com/arkitektio/pokket/commit/c164a02ad4c9a4e43fe9d85bf562acc77624a6b3))
+* **rekuest:** forms follow the new server, which has no port effects or groups any more ([c507315](https://github.com/arkitektio/pokket/commit/c5073158f81f73b53379ea74ece67e82319ec9a9))
+
+
+### Features
+
+* **mikro:** a dataset says when its source was compressed, an anchor what its values are of ([bc4c95f](https://github.com/arkitektio/pokket/commit/bc4c95f3aaa9548a5d8377fdd7f466de48d913e6))
+* **mikro:** a table an instrument recorded shows how ([595551c](https://github.com/arkitektio/pokket/commit/595551c96204a8c97fe2af6d35b7e3c5ceb50301))
+* **mikro:** find datasets and tables by how they were recorded ([d902cdd](https://github.com/arkitektio/pokket/commit/d902cdd7828d8d893a5c757abcc8e2cf23b855cc))
+* **mikro:** show how a dataset was recorded: parts, timing, where the time went, and as code ([ba174b1](https://github.com/arkitektio/pokket/commit/ba174b1e8c79bc150635a5c22c96448005474e1c))
+* **rekuest:** pick who a workflow works with before it runs ([88f8c94](https://github.com/arkitektio/pokket/commit/88f8c949bea60d4aff91dfa56042c28a084c48c8))
+* **rekuest:** say what a workflow's routes will do, and have a missing one taught ([4d79b93](https://github.com/arkitektio/pokket/commit/4d79b937abd3e2c9e304ee47fdad6c69e45faf78))
+
 # [3.38.0](https://github.com/arkitektio/pokket/compare/v3.37.2...v3.38.0) (2026-12-21)
 
 
