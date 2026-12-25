@@ -12,11 +12,11 @@ import {useMikroClient} from '@/lib/mikro/media/useMediaUrl';
 import {useThemeColors} from '@/lib/theme/BrandProvider';
 import {AnnotationStage, showing} from './annotations';
 import {MeshStage} from './meshes';
-import {AnchorSheet} from './AnchorSheet';
 import {LayerSheet} from './LayerSheet';
 import {lookedLayers, storedLooks, type Look, type Looks} from './looks';
 import {sceneModel, worldToThree, type ChannelLenses, type SceneModel, type ViewerLayer} from './model';
 import {sceneBounds, type Position} from './plan';
+import {RecordingSheet} from './RecordingSheet';
 import {TileStage} from './tiles';
 
 /**
@@ -113,7 +113,7 @@ export function ImageViewer({
               onPress={() => setInfo(true)}
               hitSlop={6}
               accessibilityRole="button"
-              accessibilityLabel="What was recorded about what is showing"
+              accessibilityLabel="How what is showing was recorded"
               className="flex-row items-center gap-1.5 self-end rounded-full border border-border bg-card px-3 py-1.5 active:opacity-70"
             >
               <Info size={14} color={colors.foreground} />
@@ -133,7 +133,7 @@ export function ImageViewer({
             <Pressable
               onPress={() => setInfo(true)}
               accessibilityRole="button"
-              accessibilityLabel="What was recorded about what is showing"
+              accessibilityLabel="How what is showing was recorded"
               className="flex-1 flex-row items-center justify-center gap-2 rounded-full border border-border bg-card py-2.5 active:opacity-70"
             >
               <Info size={16} color={colors.foreground} />
@@ -145,7 +145,7 @@ export function ImageViewer({
       {compact ? null : (
         <LayerSheet open={sheet} onClose={() => setSheet(false)} scene={scene} model={model} looks={looks} onLook={onLook} />
       )}
-      <AnchorSheet open={info} onClose={() => setInfo(false)} layers={layers} position={position} />
+      <RecordingSheet open={info} onClose={() => setInfo(false)} layers={layers} position={position} />
     </View>
   );
 }

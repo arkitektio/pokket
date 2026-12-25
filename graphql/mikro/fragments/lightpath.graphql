@@ -272,25 +272,3 @@ fragment EdgeBeam on EdgeBeam {
   power
   polarization
 }
-
-# The light path at an anchor: the instrument's engaged part, how it was set,
-# and the models its elements name.
-fragment MicroscopePath on OptikitState {
-  id
-  path {
-    ...LightpathGraph
-  }
-  instrument {
-    id
-    ref
-    name
-  }
-  state {
-    elements {
-      ...ElementState
-    }
-    beams {
-      ...EdgeBeam
-    }
-  }
-}

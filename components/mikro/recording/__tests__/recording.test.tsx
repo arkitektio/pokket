@@ -23,7 +23,7 @@ import { CodeButton } from '@/components/mikro/recording/RecordingCode';
 import { momentText } from '@/lib/mikro/recording/moment';
 import * as fixtures from '@/lib/mikro/recording/recorded.fixtures';
 import { shownAt, wholePositions } from '@/lib/mikro/recording/recordedGroups';
-import { channelsToPick, isAbout } from '@/lib/mikro/recording/oneChannel';
+import { channelsToPick } from '@/lib/mikro/recording/oneChannel';
 import { recordingAt, type RecordedLike } from '@/lib/mikro/recording/recordingAt';
 /* eslint-enable import/first */
 
@@ -103,7 +103,7 @@ describe('a recording on the phone', () => {
 
   it('shows the drawing of one channel, and the rest where asked', async () => {
     const dataset = fixtures.CONFOCAL as RecordedLike;
-    expect(channelsToPick(wholePositions(dataset), [], null).length).toBeGreaterThan(1);
+    expect(channelsToPick(wholePositions(dataset)).length).toBeGreaterThan(1);
     const renderer = await draw(<Whole dataset={dataset} />);
     const drawings = () => renderer.root.findAll((node) => typeof node.type === 'string' && String(node.props.accessibilityLabel).startsWith('Light path:'));
     expect(drawings()).toHaveLength(1);
@@ -120,14 +120,9 @@ describe('a recording on the phone', () => {
     expect(textOf(renderer.root)).not.toBe(first);
   });
 
-  it('knows which channel an anchor is about', () => {
-    expect(isAbout({ coordinates: { c: 1 } }, 'c', 1)).toBe(true);
-    expect(isAbout({ coordinates: { c: 1 } }, 'c', 0)).toBe(false);
-    expect(isAbout({ coordinates: { t: 4 } }, 'c', 0)).toBe(true);
+  it('calls the channels to pick by their names', () => {
     const named = { axis: 'c', names: new Map([[0, 'DAPI'], [1, 'GFP']]) };
-    expect(channelsToPick([], [{ coordinates: { c: 1 } }, { coordinates: { c: 0 } }, { coordinates: {} }], named)).toEqual([
-      { index: 0, label: 'DAPI' },
-      { index: 1, label: 'GFP' },
-    ]);
+    const [first, second] = channelsToPick(wholePositions(fixtures.CONFOCAL as RecordedLike, named));
+    expect([first.label, second.label]).toEqual(['DAPI', 'GFP']);
   });
 });

@@ -3,7 +3,6 @@ import * as React from 'react';
 import {Path, Text as SvgText} from 'react-native-svg';
 import {act, create, type ReactTestInstance, type ReactTestRenderer} from 'react-test-renderer';
 
-jest.mock('@/lib/mikro/recording/useRecording', () => ({ useRecordingAt: () => [], useDatasetRecording: () => ({ recorded: undefined, loading: false }) }));
 jest.mock('@/lib/mikro/funcs', () => ({}));
 jest.mock('sonner-native', () => ({toast: {info: jest.fn(), error: jest.fn(), success: jest.fn()}}));
 jest.mock('expo-clipboard', () => ({setStringAsync: jest.fn(async () => true)}));
@@ -19,8 +18,6 @@ import {brightfield, confocal, widefield} from '../lightpath/lightPath.fixtures'
 import {fromGraph} from '../lightpath/lightPathModel';
 import {LightPathSchematic} from '../lightpath/LightPathSchematic';
 import {MrSchematic} from '../MrSchematic';
-import {AnchorCard} from '@/lib/mikro/viewer/AnchorSheet';
-import type {PanelAnchorFragment} from '@/lib/mikro/api/graphql';
 /* eslint-enable import/first */
 
 const draw = async (element: React.ReactElement) => {
@@ -84,28 +81,5 @@ describe('the hardware drawings', () => {
     expect(svgText(renderer).length).toBeGreaterThan(0);
     const paints = renderer.root.findAllByType(Path).flatMap(node => [node.props.fill, node.props.stroke]);
     expect(paints.filter(paint => paint === 'energy' || paint === 'warm' || paint === 'cool' || paint === 'currentColor' || String(paint).startsWith('var('))).toEqual([]);
-  });
-});
-
-describe("the Info sheet's anchor card", () => {
-  it('draws the light path and the scanners an anchor carries', async () => {
-    const instrument = {id: 'i', name: 'Stand', ref: 'stand'};
-    const anchor = {
-      id: 'a',
-      coordinates: {},
-      lightPath: {id: 'm', path: confocal, instrument, state: {elements: [], beams: []}},
-      microscope: {id: 'm', instrument, state: {stage: null, focus: null, temperature: null, humidity: null, co2: null, devices: []}},
-      rig: {id: 'r', instrument, state: {...RIG_VOLTAGE_CLAMP, devices: []}},
-      mr: {id: 'mr', instrument, state: {...MR_DWI, devices: []}},
-      ct: {id: 'ct', instrument, state: {...CT_SPIRAL, devices: []}},
-      phasorCalibrations: [],
-      phasorHistograms: [],
-    } as unknown as PanelAnchorFragment;
-    const renderer = await draw(<AnchorCard anchor={anchor} />);
-    const text = textOf(renderer.root);
-    expect(text).toContain('Light path');
-    // A microscope state that only names its instrument is the light path's header.
-    expect(text).not.toContain('Microscope');
-    expect(svgText(renderer).length).toBeGreaterThan(confocal.elements.length);
   });
 });
