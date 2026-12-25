@@ -2,6 +2,7 @@ import * as Crypto from "expo-crypto";
 import * as React from "react";
 import { assignTask } from "../session/calls";
 import { useRekuestSession } from "../session/hooks";
+import type { Pin } from "./places";
 
 export type Assigned = { id: string; reference?: string | null };
 
@@ -41,6 +42,7 @@ export const useAssign = () => {
       args: Record<string, unknown>,
       reference: string = Crypto.randomUUID(),
       schedule?: AssignSchedule,
+      dependencies?: Pin[],
     ): Promise<Assigned> => {
       setAssigning((count) => count + 1);
       try {
@@ -50,6 +52,7 @@ export const useAssign = () => {
           reference,
           capture: false,
           hooks: [],
+          ...(dependencies ? { dependencies } : {}),
           // `durationSeconds` and `remindBeforeSeconds` are newer than this app's schema copy; the wire takes them as `duration_seconds` and `remind_before_seconds`.
           ...(schedule
             ? ({

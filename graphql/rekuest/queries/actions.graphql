@@ -31,6 +31,23 @@ query ActionImplementations($hash: ActionHash!) {
   }
 }
 
+# Who or what can fill one of a workflow's places.
+query DependencyAgents($dependency: ID!, $search: String) {
+  agents(filters: { dependency: $dependency, search: $search }, pagination: { limit: 30 }) {
+    id
+    name
+    connected
+    kind
+    app {
+      identifier
+    }
+    thing {
+      id
+      label
+    }
+  }
+}
+
 query ActionSearch($search: String!, $limit: Int!) {
   actions(filters: { search: $search }, pagination: { limit: $limit }) {
     id
