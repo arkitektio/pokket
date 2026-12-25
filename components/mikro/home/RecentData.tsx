@@ -130,7 +130,9 @@ export function RecentData({ header, shown }: { header: React.ReactNode; shown: 
       ))}
     </View>
   ) : recent.error ? null : home.active ? (
-    <HomeEmpty title="Nothing matches these filters">Drop one, or clear them all.</HomeEmpty>
+    <HomeEmpty title="Nothing matches these filters">
+      {home.recorded ? 'Data whose recording nobody described is not found. ' : ''}Drop one, or clear them all.
+    </HomeEmpty>
   ) : (
     <HomeEmpty title="No data yet">Acquire or upload data from the desktop and it shows up here.</HomeEmpty>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
-import { ArrayDatasetSpec, LineageNodeKind, type HomeRootDetailsQuery, type HomeRootsQuery } from '@/lib/mikro/api/graphql';
+import { ArrayDatasetSpec, InstrumentElementKind, LineageNodeKind, type HomeRootDetailsQuery, type HomeRootsQuery } from '@/lib/mikro/api/graphql';
 import { cardsOf, detailVariables, homeRootFilter, joinPages, NO_FILTERS, rowsOf, type HomeCard } from '../roots';
 
 jest.mock('@/lib/mikro/funcs', () => ({}));
@@ -67,6 +67,11 @@ describe('the filters', () => {
     const start = new Date(2026, 11, 15).toISOString();
     expect(homeRootFilter({ ...NO_FILTERS, span: 'week' }, today)).toEqual({ acquiredAfter: start });
     expect(homeRootFilter({ ...NO_FILTERS, span: 'week', time: 'created' }, today)).toEqual({ createdAfter: start });
+  });
+
+  it('say how it was recorded', () => {
+    const read = { parts: [{ kind: InstrumentElementKind.Laser }] };
+    expect(homeRootFilter(NO_FILTERS, today, read)).toEqual({ read });
   });
 
   it('say who, what and of what', () => {

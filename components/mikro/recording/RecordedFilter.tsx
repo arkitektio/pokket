@@ -143,13 +143,16 @@ export function RecordedRows({ value, onChange }: { value: RecordedSought; onCha
  * pill): which laser, objective or magnet, and how it was set. The list asks
  * again when the sheet closes, not on every letter.
  */
-export const useRecordedFilter = (): { read: ReadFilterInput | undefined; filter: DockFilter; sheet: React.ReactElement } => {
+export const useRecordedFilter = (): { read: ReadFilterInput | undefined; label: string | null; clear: () => void; filter: DockFilter; sheet: React.ReactElement } => {
   const [value, setValue] = React.useState<RecordedSought>([]);
   const [draft, setDraft] = React.useState<RecordedSought | null>(null);
   const read = React.useMemo(() => readFilter(value), [value]);
+  const label = read ? recordedLabel(value) : null;
   return {
     read,
-    filter: { kind: 'sheet', key: 'recorded', label: 'Recorded with', value: read ? recordedLabel(value) : null, onOpen: () => setDraft(value) },
+    label,
+    clear: () => setValue([]),
+    filter: { kind: 'sheet', key: 'recorded', label: 'Recorded with', value: label, onOpen: () => setDraft(value) },
     sheet: (
       <PickerSheet
         visible={draft !== null}

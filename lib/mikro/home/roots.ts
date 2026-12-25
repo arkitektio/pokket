@@ -1,4 +1,4 @@
-import { ArrayDatasetSpec, LineageNodeKind, type HomeRootDetailsQuery, type HomeRootsQuery, type HomeTileFragment, type MeasuredRootFilter } from '@/lib/mikro/api/graphql';
+import { ArrayDatasetSpec, LineageNodeKind, type HomeRootDetailsQuery, type HomeRootsQuery, type HomeTileFragment, type MeasuredRootFilter, type ReadFilterInput } from '@/lib/mikro/api/graphql';
 import { bytesLabel, shapeLabel } from '@/lib/mikro/format';
 
 /**
@@ -142,8 +142,11 @@ export const spanStart = (span: HomeFilterState['span'], today: Date): Date | nu
   return null;
 };
 
-/** The filters as the server takes them. What does not narrow is left out, never sent as null. */
-export const homeRootFilter = (state: HomeFilterState, today: Date): MeasuredRootFilter => {
+/**
+ * The filters as the server takes them. What does not narrow is left out, never
+ * sent as null. `read` is how it was recorded, as the "Recorded with" sheet asks.
+ */
+export const homeRootFilter = (state: HomeFilterState, today: Date, read?: ReadFilterInput): MeasuredRootFilter => {
   const search = state.search.trim();
   const after = spanStart(state.span, today)?.toISOString();
   return {
@@ -154,6 +157,7 @@ export const homeRootFilter = (state: HomeFilterState, today: Date): MeasuredRoo
     ...(state.spec === 'any' ? {} : { spec: [state.spec] }),
     // What it is part of counts: a cell of a brain slice is from a brain slice.
     ...(state.specimen ? { about: { withinKinds: [state.specimen.value] } } : {}),
+    ...(read ? { read } : {}),
     ...(after ? (state.time === 'acquired' ? { acquiredAfter: after } : { createdAfter: after }) : {}),
   };
 };

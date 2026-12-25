@@ -26,7 +26,17 @@ jest.mock('expo-router', () => {
   return { useFocusEffect: (effect: () => void) => useEffect(effect, [effect]) };
 });
 jest.mock('@/lib/navigation', () => ({ showDetail: jest.fn(), showPage: jest.fn() }));
-jest.mock('@/lib/dock', () => ({ useDockFilters: () => undefined }));
+type Tray = { key: string; onOpen?: () => void }[];
+let mockTray: Tray = [];
+jest.mock('@/lib/dock', () => ({
+  useDockFilters: (filters: Tray | null) => {
+    mockTray = filters ?? [];
+  },
+}));
+jest.mock('@/components/bank/PickerSheet', () => ({
+  PickerSheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? children : null),
+  PickerRow: () => null,
+}));
 jest.mock('@/lib/theme/BrandProvider', () => ({ useThemeColors: () => ({}) }));
 jest.mock('@/components/navigation/DockSpacer', () => ({ DockSpacer: () => null }));
 jest.mock('@/components/navigation/ModuleHome', () => ({ HomeEmpty: () => null, HomeError: () => null, HomeSectionHeading: () => null }));
@@ -101,5 +111,16 @@ describe('Mikro’s home', () => {
       { offset: 0, filters: { search: 'brain' } },
     ]);
     expect(shown(tree)).toBe(12);
+  });
+
+  it('asks how it was recorded once the sheet closes', async () => {
+    const tree = await show();
+    await act(async () => mockTray.find((one) => one.key === 'recorded')?.onOpen?.());
+    const { PickerRow, PickerSheet } = jest.requireMock<Record<'PickerRow' | 'PickerSheet', React.ComponentType<any>>>('@/components/bank/PickerSheet');
+    await act(async () => tree.root.findAllByType(PickerRow).find((row) => row.props.title === 'Laser')?.props.onPress());
+    expect(mockAsked).toHaveLength(1);
+    await act(async () => tree.root.findAllByType(PickerSheet).find((sheet) => sheet.props.visible)?.props.onClose());
+    await settle();
+    expect(mockAsked.slice(1)).toEqual([{ offset: 0, filters: { read: { parts: [{ kind: 'LASER' }] } } }]);
   });
 });

@@ -14321,6 +14321,8 @@ export type MeasuredRootFilter = {
   derived?: InputMaybe<Array<LineageStepInput>>;
   /** Only what this user created, by their subject ID. Kinds that record no creator drop out */
   owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Only what was recorded like this, as `ArrayDatasetFilter.read` and `TableDatasetFilter.read` read it. A file is judged by the series converted out of it, as for `spec`. Array and table datasets answer; the other kinds drop out, and so does what nobody recorded */
+  read?: InputMaybe<ReadFilterInput>;
   /** Only what is named with this text, anywhere in the name, ignoring case, or (array and table datasets) whose name and description mean something close to it. A file also matches by the name of a series converted out of it. An unnamed mesh or network collection never matches. Ranked instead of newest first: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning */
   search?: InputMaybe<Scalars['String']['input']>;
   /** Only data satisfying every one of these specs, as `ArrayDatasetFilter.spec` reads them, e.g. [VOLUME, TIMESERIES]. A file is judged by the series converted out of it, and matches only when one series meets both this and the acquisition window; kinds that are not array data drop out */
@@ -24163,6 +24165,8 @@ export type RootFilter = {
   derived?: InputMaybe<Array<LineageStepInput>>;
   /** Only what this user created, by their subject ID. Kinds that record no creator drop out */
   owner?: InputMaybe<Scalars['ID']['input']>;
+  /** Only what was recorded like this, as `ArrayDatasetFilter.read` and `TableDatasetFilter.read` read it. A file is judged by the series converted out of it, as for `spec`. Array and table datasets answer; the other kinds drop out, and so does what nobody recorded */
+  read?: InputMaybe<ReadFilterInput>;
   /** Only what is named with this text, anywhere in the name, ignoring case, or (array and table datasets) whose name and description mean something close to it. A file also matches by the name of a series converted out of it. An unnamed mesh or network collection never matches. Ranked instead of newest first: an exact match, then a prefix, then other textual matches by trigram similarity, then by meaning */
   search?: InputMaybe<Scalars['String']['input']>;
   /** Only data satisfying every one of these specs, as `ArrayDatasetFilter.spec` reads them, e.g. [VOLUME, TIMESERIES]. A file is judged by the series converted out of it, and matches only when one series meets both this and the acquisition window; kinds that are not array data drop out */
