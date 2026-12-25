@@ -1,3 +1,11 @@
+# [3.40.0](https://github.com/arkitektio/pokket/compare/v3.39.0...v3.40.0) (2026-12-25)
+
+
+### Features
+
+* **mikro:** the home page finds data by how it was recorded ([a667ecb](https://github.com/arkitektio/pokket/commit/a667ecbec70ccdc0732e1bd1108fe49a0165bd18))
+* **mikro:** the home page lists files, images and tables twelve at a time ([05ebdb1](https://github.com/arkitektio/pokket/commit/05ebdb173b60304f67d2b89adc39dd92197e0f59))
+
 # [3.39.0](https://github.com/arkitektio/pokket/compare/v3.38.0...v3.39.0) (2026-12-25)
 
 
