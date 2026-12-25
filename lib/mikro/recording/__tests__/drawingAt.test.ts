@@ -65,9 +65,9 @@ describe("a light path from its recording", () => {
       recording: recording(hold([of("LASER", "sted", { power: "1 milliwatt" })], {}, [read("camera")])),
     }).path;
     expect(elements[0].details).toEqual([
+      { label: "power", value: "1 mW" },
       { label: "sold as", value: "775 nm" },
       { label: "pulse length", value: "650 ps · assumed: an application note" },
-      { label: "power", value: "1 mW" },
     ]);
   });
 
@@ -82,8 +82,8 @@ describe("a light path from its recording", () => {
       recording: recording(hold([of("LASER", "wll", { wavelength: "488 nanometer" })], {}, [read("camera")])),
     }).path;
     expect(elements[0].details).toEqual([
-      { label: "can be tuned over", value: "470 nm – 670 nm · assumed: the maker's flyer" },
       { label: "wavelength", value: "488 nm" },
+      { label: "can be tuned over", value: "470 nm – 670 nm · assumed: the maker's flyer" },
     ]);
   });
 

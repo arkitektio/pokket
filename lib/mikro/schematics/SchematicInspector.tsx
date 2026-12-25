@@ -37,7 +37,10 @@ export const PartDetails = ({hover}: {hover: SchematicHover}) => (
   </View>
 );
 
-/** Every section the drawing was made from, folded until asked for. */
+/** Whether a drawing lists what it was made from. Not where its host has the same as text. */
+export const ListsFields = React.createContext(true);
+
+/** Every section the drawing was made from, folded until asked for; what a tap does, where it is not listed. */
 export function SchematicInspector({
   inspection,
   selected,
@@ -50,7 +53,10 @@ export function SchematicInspector({
   const colors = useThemeColors();
   const [open, setOpen] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
+  const lists = React.useContext(ListsFields);
   const Chevron = open ? ChevronDown : ChevronRight;
+
+  if (!lists) return selected === null ? <Text className="text-[11px] text-muted-foreground">Tap a part to see how it was set.</Text> : null;
 
   return (
     <View className="gap-1">

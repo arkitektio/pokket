@@ -1,8 +1,8 @@
 import { RecordedDrawings } from '@/components/mikro/recording/RecordedDrawings';
-import { Heading, Row } from '@/components/mikro/recording/Rows';
+import { Fold, Heading, Row } from '@/components/mikro/recording/Rows';
 import { TimingDiagram } from '@/components/mikro/recording/Timing';
 import { Text } from '@/components/ui/text';
-import { boxesOf } from '@/lib/mikro/recording/oneChannel';
+import { ofChannel } from '@/lib/mikro/recording/oneChannel';
 import { momentText } from '@/lib/mikro/recording/moment';
 import type { Relation } from '@/lib/mikro/recording/reading';
 import { recordedParts } from '@/lib/mikro/recording/recorded';
@@ -31,10 +31,10 @@ import * as React from 'react';
 import { View } from 'react-native';
 
 /**
- * What a dataset's recording says at these positions, as boxes (orkestrator's
- * `RecordedBoxes`): what recorded it, drawn as it was set there, when that was
- * and how each part was set. Of several channels one is told about, and what
- * all of them share is said once.
+ * What a dataset's recording says at these positions, of one channel
+ * (orkestrator's `RecordedBoxes`): what recorded it, drawn as it was set there.
+ * A tap on a part says how it was set; the timing and all of it as text are
+ * folded away.
  */
 
 /** Nothing is said of what was held while the read ran, or nobody knows. */
@@ -118,23 +118,13 @@ const Reads = ({ read: { recordedBy, start, after, duration, repeats, combined, 
 const isBare = ({ settings, stated, duration, untilRead, relation, role }: PartReading) =>
   !settings.length && !stated.length && !duration && !untilRead && !RELATION[relation] && !role;
 
-function Box({ group, names }: { group: RecordedGroup<null>; names: ReadonlyMap<string, string> }) {
+/** All that is said in a box, in words. */
+function AsText({ group }: { group: RecordedGroup<null> }) {
   const told = group.parts.filter((part) => !isBare(part));
   const said = new Set(told.map(({ name }) => name));
   const bare = [...new Set(group.parts.filter(isBare).map(({ name }) => name))].filter((name) => !said.has(name));
   return (
-    <View className="gap-2 rounded-xl border border-border bg-background/60 p-3">
-      {group.channels.length > 0 ? (
-        <View className="flex-row flex-wrap gap-1">
-          {group.channels.map((channel) => (
-            <View key={channel.index} className="rounded-full bg-primary/15 px-2.5 py-0.5">
-              <Text className="text-xs font-semibold text-foreground">{channel.label ?? `channel ${channel.index}`}</Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
-      {group.drawings.length > 0 ? <RecordedDrawings drawings={group.drawings} /> : null}
-      {group.timing ? <TimingDiagram timing={group.timing} names={names} /> : null}
+    <View className="gap-2">
       {group.reads.map((read, place) => (
         <Reads key={place} read={read} />
       ))}
@@ -158,26 +148,51 @@ function Box({ group, names }: { group: RecordedGroup<null>; names: ReadonlyMap<
   );
 }
 
-const About = ({ children }: { children: string }) => <Text className="px-1 text-xs font-medium text-muted-foreground">{children}</Text>;
+const hasText = ({ reads, parts, routines, stated, unused }: RecordedGroup<null>) => [reads, parts, routines, stated, unused].some((said) => said.length > 0);
 
-/** `channel`: the only one told about, of several. Without it there is nothing to choose between. */
+/** `channel`: the only one told about, of several; its name stands above already. */
 export function RecordedBoxes({ dataset, positions, channel = null }: { dataset: RecordedLike; positions: readonly RecordedPosition<null>[]; channel?: number | null }) {
-  const at = React.useMemo(() => positions.map((position) => position.at), [positions]);
+  const [timed, setTimed] = React.useState(false);
+  const [worded, setWorded] = React.useState<boolean | null>(null);
+  const told = React.useMemo(() => ofChannel(positions, channel), [positions, channel]);
+  const at = React.useMemo(() => told.map((position) => position.at), [told]);
   const answers = useRecordingAt(dataset, at);
   const names = React.useMemo(() => new Map(recordedParts(dataset.recordedWith).map(({ id, name }) => [id, name])), [dataset]);
-  const { own, shared } = React.useMemo(() => {
-    const shown = positions.map((position, index) => shownAt(dataset, position.at, answers[index] ?? []));
-    const groups = groupRecorded(positions, shown);
-    return channel === null ? { own: groups, shared: [] } : boxesOf(groups, positions, shown, channel);
-  }, [positions, answers, dataset, channel]);
+  const groups = React.useMemo(() => {
+    const all = groupRecorded(
+      told,
+      told.map((position, index) => shownAt(dataset, position.at, answers[index] ?? [])),
+    );
+    // A picture first; what several of them share has none of its own.
+    return all.sort((a, b) => Number(b.drawings.length > 0) - Number(a.drawings.length > 0));
+  }, [told, answers, dataset]);
+  // Without a picture the words are all there is.
+  const isWorded = worded ?? !groups.some(({ drawings }) => drawings.length > 0);
   return (
     <View className="gap-3">
-      {own.map((group, index) => (
-        <Box key={index} group={group} names={names} />
-      ))}
-      {shared.length > 0 ? <About>{own.length > 0 ? 'The same in every channel' : 'Every channel was recorded like this'}</About> : null}
-      {shared.map((group, index) => (
-        <Box key={`shared:${index}`} group={group} names={names} />
+      {groups.map((group, index) => (
+        <View key={index} className="gap-2 rounded-xl border border-border bg-background/60 p-3">
+          {channel === null && group.channels.length > 0 ? (
+            <View className="flex-row flex-wrap gap-1">
+              {group.channels.map((one) => (
+                <View key={one.index} className="rounded-full bg-primary/15 px-2.5 py-0.5">
+                  <Text className="text-xs font-semibold text-foreground">{one.label ?? `channel ${one.index}`}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+          {group.drawings.length > 0 ? <RecordedDrawings drawings={group.drawings} /> : null}
+          {group.timing ? (
+            <Fold title="Timing" open={timed} onOpenChange={setTimed}>
+              <TimingDiagram timing={group.timing} names={names} />
+            </Fold>
+          ) : null}
+          {hasText(group) ? (
+            <Fold title="As text" open={isWorded} onOpenChange={setWorded}>
+              <AsText group={group} />
+            </Fold>
+          ) : null}
+        </View>
       ))}
       {saysMore(dataset) ? (
         <Text className="text-xs text-muted-foreground">There is something in this recording that this version cannot show. Update to see all of it.</Text>

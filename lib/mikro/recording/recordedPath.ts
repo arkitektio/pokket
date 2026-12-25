@@ -2,6 +2,7 @@ import { formatDisplay } from "../schematics/quantities";
 import { fieldRows, type InspectRow } from "../schematics/inspection";
 import {
   answerText,
+  combinedText,
   guessText,
   knownText,
   settingName,
@@ -112,11 +113,26 @@ const bandOf = (piece: PieceLike, said: ReadonlyMap<string, Answer> | undefined)
   return bands.length === 1 ? middle(toNanometers(bands[0].min), toNanometers(bands[0].max)) : null;
 };
 
+/** Of the part that recorded: for how long, and how often. */
+const readDetails = ({ duration, repeats, combined }: PositionReading): ElementDetail[] => [
+  ...(duration
+    ? [
+        {
+          label: "recorded for",
+          value: [answerText({ name: "duration", answer: duration }), guessText(duration)].filter(Boolean).join(" · "),
+        },
+      ]
+    : []),
+  ...(repeats > 1 ? [{ label: "repeated", value: `${repeats} times` }] : []),
+  ...(combined.length > 0 ? [{ label: "reads", value: combinedText(combined) }] : []),
+];
+
 const drawnElement = (
   { id, place, acting, slot }: RoutedElement,
-  { said: during, ever, stated }: PositionReading,
+  reading: PositionReading,
   when: string | null,
 ): DrawnElement => {
+  const { said: during, ever, stated } = reading;
   const settings = when ? ever : during;
   const said = settings.get(acting.id);
   const around: ElementDetail[] = [];
@@ -132,6 +148,7 @@ const drawnElement = (
     });
   }
   if (place.holds) around.push({ label: "carries", value: place.holds.label || place.holds.id });
+  if (!when && reading.readout?.part === acting.id) around.push(...readDetails(reading));
   const claimed = claimRows(statedOf(stated, acting.id));
   const nm = nanometres(said?.get("wavelength")) ?? toNanometers(acting.nominal?.wavelength);
   const name = acting.label || acting.id;
@@ -142,11 +159,12 @@ const drawnElement = (
     nm,
     band: bandOf(acting, said),
     pose: acting.pose ?? place.pose,
+    // How it was set before what it is sold as.
     details: [
       ...around,
-      ...nominalDetails(acting),
       ...settingDetails(said, IN_THE_PICTURE),
       ...claimed.map(({ label, value }) => ({ label, value: value ?? "" })),
+      ...nominalDetails(acting),
     ],
     rows: [
       ...around,

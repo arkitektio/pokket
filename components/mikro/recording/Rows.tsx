@@ -25,14 +25,15 @@ export const Row = ({ label, value, note, why }: { label: string; value: React.R
   </View>
 );
 
-/** Something few people look for, one tap away. */
-export function Fold({ title, children }: { title: string; children: React.ReactNode }) {
+/** Something few people look for, one tap away. Its host may hold whether it is open, to keep several alike. */
+export function Fold({ title, open: held, onOpenChange, children }: { title: string; open?: boolean; onOpenChange?: (open: boolean) => void; children: React.ReactNode }) {
   const colors = useThemeColors();
-  const [open, setOpen] = React.useState(false);
+  const [own, setOwn] = React.useState(false);
+  const open = held ?? own;
   const Chevron = open ? ChevronDown : ChevronRight;
   return (
     <View className="gap-1">
-      <Pressable onPress={() => setOpen((was) => !was)} hitSlop={8} accessibilityRole="button" accessibilityState={{ expanded: open }} className="flex-row items-center gap-1 self-start py-1 active:opacity-60">
+      <Pressable onPress={() => (onOpenChange ?? setOwn)(!open)} hitSlop={8} accessibilityRole="button" accessibilityState={{ expanded: open }} className="flex-row items-center gap-1 self-start py-1 active:opacity-60">
         <Chevron size={14} color={colors.mutedForeground} />
         <Text className="text-xs text-muted-foreground">{title}</Text>
       </Pressable>

@@ -1,6 +1,7 @@
 import type { Drawing } from '@/lib/mikro/recording/drawingAt';
 import { CtSchematic, EmSchematic, ProbeSchematic, RigSchematic } from '@/lib/mikro/schematics/HardwareSchematics';
 import { LightPathSchematic } from '@/lib/mikro/schematics/lightpath/LightPathSchematic';
+import { ListsFields } from '@/lib/mikro/schematics/SchematicInspector';
 import { MrSchematic } from '@/lib/mikro/schematics/MrSchematic';
 import { Heading } from '@/components/mikro/recording/Rows';
 import * as React from 'react';
@@ -38,7 +39,7 @@ const MACHINE: Record<Drawing['kind'], string> = {
  * did nothing for this fainter.
  */
 export const RecordedDrawings = ({ drawings }: { drawings: readonly Drawing[] }) => (
-  <>
+  <ListsFields.Provider value={false}>
     {drawings.map((one) => (
       <View key={one.kind} className="gap-1">
         <Heading about={one.idle ? 'not used for this' : null}>{MACHINE[one.kind]}</Heading>
@@ -47,5 +48,5 @@ export const RecordedDrawings = ({ drawings }: { drawings: readonly Drawing[] })
         </View>
       </View>
     ))}
-  </>
+  </ListsFields.Provider>
 );
