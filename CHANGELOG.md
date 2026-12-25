@@ -1,3 +1,10 @@
+# [3.43.0](https://github.com/arkitektio/pokket/compare/v3.42.0...v3.43.0) (2026-12-25)
+
+
+### Features
+
+* **mikro:** a layer says what its channel is by what is on record ([babad3d](https://github.com/arkitektio/pokket/commit/babad3d85458c4671c4094aeb9d329565309d122))
+
 # [3.42.0](https://github.com/arkitektio/pokket/compare/v3.41.0...v3.42.0) (2026-12-25)
 
 
