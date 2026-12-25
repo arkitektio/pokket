@@ -214,6 +214,7 @@
       "FabriksStore",
       "File",
       "FileLink",
+      "FileMetadata",
       "Fixture",
       "FixtureLayer",
       "FixtureLens",

@@ -2,6 +2,10 @@ import {Slider} from '@/components/ports/fields/SliderField';
 import {Text} from '@/components/ui/text';
 import type {ViewerSceneFragment} from '@/lib/mikro/api/graphql';
 import {humanize} from '@/lib/mikro/format';
+import {channelLight} from '@/lib/mikro/recording/channelLight';
+import {lightText} from '@/lib/mikro/recording/channelName';
+import {useDatasetRecording} from '@/lib/mikro/recording/useRecording';
+import {valuesText} from '@/lib/mikro/valuesText';
 import {useThemeColors} from '@/lib/theme/BrandProvider';
 import {Eye, EyeOff, Plus, X} from 'lucide-react-native';
 import * as React from 'react';
@@ -43,6 +47,20 @@ function Chip({label, on, onPress}: {label: string; on: boolean; onPress: () => 
 
 type Layer = ViewerSceneFragment['layers'][number];
 
+/** What the layer's channel is by what is on record: what its values are of, else the light it was recorded with. */
+const useWorkedOutName = (layer: Layer): string | null => {
+  const lens = 'lens' in layer && layer.lens && 'activeAnchors' in layer.lens ? layer.lens : null;
+  const {recorded} = useDatasetRecording(lens?.dataset.id);
+  return React.useMemo(() => {
+    if (!lens) return null;
+    const pins = lens.slices.flatMap(({axis, start, stop}) => (start != null && stop === start + 1 ? [{axis, value: start}] : []));
+    const channel = pins.find(({axis}) => axis === 'c')?.value ?? null;
+    // Of several channels at once there is no one light.
+    const several = channel === null && lens.axisNames.includes('c');
+    return valuesText(lens.activeAnchors, pins) ?? (several ? null : lightText(channelLight(recorded, channel)));
+  }, [lens, recorded]);
+};
+
 function LayerRow({
   layer,
   look,
@@ -56,7 +74,9 @@ function LayerRow({
   onLook: (patch: Partial<Look>) => void;
 }) {
   const colors = useThemeColors();
-  const name = layer.name ?? humanize(layer.kind);
+  const name = layer.name ?? ('lens' in layer ? layer.lens?.name : null) ?? humanize(layer.kind);
+  const workedOut = useWorkedOutName(layer);
+  const kind = [KIND[layer.__typename] ?? humanize(layer.kind), workedOut === name ? null : workedOut].filter(Boolean).join(' · ');
   const Icon = look.visible ? Eye : EyeOff;
   return (
     <View className="gap-2 border-b border-border px-4 py-3">
@@ -66,7 +86,7 @@ function LayerRow({
             {name}
           </Text>
           <Text numberOfLines={2} className="text-xs text-muted-foreground">
-            {why ? `${KIND[layer.__typename] ?? humanize(layer.kind)} · not drawn on the phone: ${why}` : (KIND[layer.__typename] ?? humanize(layer.kind))}
+            {why ? `${kind} · not drawn on the phone: ${why}` : kind}
           </Text>
         </View>
         {why ? null : (

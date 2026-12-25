@@ -26708,7 +26708,7 @@
       {
         "kind": "OBJECT",
         "name": "CoordinateAnchor",
-        "description": "The axis-agnostic hub that pins metadata spokes (microscope, rig, MRI and CT scanner and electron microscope state, OME and acquisition metadata, value histograms, channel labels, light paths, phasor distributions and calibrations) to specific coordinates of an array, table or sparse dataset. Exactly one of `dataset`, `table` and `sparse` is set",
+        "description": "Describes the values at specific coordinates of an array, table or sparse dataset: what they are called, what they are of, whether they are a segmentation, how they are distributed. How they came to be is said by the dataset's `recording`; the microscope and scanner states and the metadata of older data still hang here. Exactly one of `dataset`, `table` and `sparse` is set",
         "isOneOf": null,
         "fields": [
           {
@@ -27246,7 +27246,7 @@
       {
         "kind": "INPUT_OBJECT",
         "name": "CoordinateAnchorInput",
-        "description": "Input type for a coordinate anchor, which specifies a list of dimension anchors to anchor to",
+        "description": "Describes the values at some coordinates: what they are called, what they are of, whether they are a segmentation, how they are distributed. How they came to be is no anchor's: what happened is the dataset's `recording`, what they were computed from its `derivedFrom`",
         "isOneOf": false,
         "fields": null,
         "inputFields": [
@@ -64243,6 +64243,30 @@
             "deprecationReason": null
           },
           {
+            "name": "metadata",
+            "description": "What this file says of itself, as apps read it out: one entry per part read (the images of a LIF), and one of the whole file where that was read. Ask for `metadata` inside only where it is shown: a header can be large",
+            "args": [],
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "name": null,
+                "kind": "LIST",
+                "ofType": {
+                  "name": null,
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "FileMetadata",
+                    "kind": "OBJECT",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
             "name": "name",
             "description": null,
             "args": [],
@@ -64656,7 +64680,7 @@
           },
           {
             "name": "hasMetadata",
-            "description": "Filter by whether any unstructured metadata has been attached to the file",
+            "description": "Filter by whether anybody read out what the file says of itself, or attached metadata to it",
             "type": {
               "kind": "SCALAR",
               "name": "Boolean",
@@ -65032,6 +65056,18 @@
                 "kind": "SCALAR",
                 "ofType": null
               }
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "metadata",
+            "description": "What the file says of the part this link concerns: how a dataset reaches the header it was converted from. Null: nobody read it out",
+            "args": [],
+            "type": {
+              "kind": "OBJECT",
+              "name": "FileMetadata",
+              "ofType": null
             },
             "isDeprecated": false,
             "deprecationReason": null
@@ -65548,6 +65584,158 @@
           }
         ],
         "interfaces": null,
+        "enumValues": null,
+        "possibleTypes": null
+      },
+      {
+        "kind": "OBJECT",
+        "name": "FileMetadata",
+        "description": "What a file says of itself, as an app read it out: Leica's XML, a DICOM header, an OME document. Kept once with the bytes, however many datasets were made of them",
+        "isOneOf": null,
+        "fields": [
+          {
+            "name": "assigner",
+            "description": "Who assigned that task: who asked for it",
+            "args": [],
+            "type": {
+              "kind": "OBJECT",
+              "name": "User",
+              "ofType": null
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "createdThrough",
+            "description": "The task it was read through, if any",
+            "args": [],
+            "type": {
+              "kind": "OBJECT",
+              "name": "Task",
+              "ofType": null
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "creator",
+            "description": "Who read it last",
+            "args": [],
+            "type": {
+              "kind": "OBJECT",
+              "name": "User",
+              "ofType": null
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "creatorClient",
+            "description": "The client (one login of an app) it was read through: its app, release and device",
+            "args": [],
+            "type": {
+              "kind": "OBJECT",
+              "name": "Client",
+              "ofType": null
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "file",
+            "description": "The file that says it",
+            "args": [],
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "name": "File",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "format",
+            "description": "The format it was read from, e.g. 'leica-lif'",
+            "args": [],
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "id",
+            "description": null,
+            "args": [],
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "metadata",
+            "description": "What it says, as a JSON object",
+            "args": [],
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "name": "Any",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "readAt",
+            "description": "When it was last read out of the file",
+            "args": [],
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "name": "DateTime",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "seriesIdentifier",
+            "description": "The part of the file it is of, as `FileLink.seriesIdentifier` names it. Empty: the whole file",
+            "args": [],
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          }
+        ],
+        "inputFields": null,
+        "interfaces": [],
         "enumValues": null,
         "possibleTypes": null
       },
@@ -87753,7 +87941,7 @@
           },
           {
             "name": "repetitionRate",
-            "description": "(LASER, LAMP) How often a laser pulses that knows only one rate, e.g. '80 MHz'",
+            "description": "(LASER, LAMP) How often it pulsed, e.g. '80 MHz': the clock a fluorescence lifetime is read against",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "RangeInput",
@@ -88699,7 +88887,7 @@
           },
           {
             "name": "repetitionRate",
-            "description": "(LASER, LAMP) How often a laser pulses that knows only one rate, e.g. '80 MHz'",
+            "description": "(LASER, LAMP) How often it pulsed, e.g. '80 MHz': the clock a fluorescence lifetime is read against",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "RangeInput",
@@ -88996,6 +89184,18 @@
           {
             "name": "power",
             "description": "(LASER, LAMP) Its power. At zero it gave no light",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "AxisValueInput",
+              "ofType": null
+            },
+            "defaultValue": "null",
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "repetitionRate",
+            "description": "(LASER) How often it pulsed, e.g. '80 MHz': the clock a fluorescence lifetime is read against",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "AxisValueInput",
@@ -111226,7 +111426,7 @@
           },
           {
             "name": "attachUnstructuredMeta",
-            "description": "Attach unstructured metadata to a file",
+            "description": "Attach free-form metadata to a file. For what the file says of itself, use `setFileMetadata`",
             "args": [
               {
                 "name": "input",
@@ -118741,6 +118941,39 @@
               "name": null,
               "ofType": {
                 "name": "ArrayDataset",
+                "kind": "OBJECT",
+                "ofType": null
+              }
+            },
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "setFileMetadata",
+            "description": "Keep what a file, or one image in it, says of itself beside its bytes. Read again, it is replaced",
+            "args": [
+              {
+                "name": "input",
+                "description": null,
+                "type": {
+                  "kind": "NON_NULL",
+                  "name": null,
+                  "ofType": {
+                    "name": "SetFileMetadataInput",
+                    "kind": "INPUT_OBJECT",
+                    "ofType": null
+                  }
+                },
+                "defaultValue": null,
+                "isDeprecated": false,
+                "deprecationReason": null
+              }
+            ],
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "name": "FileMetadata",
                 "kind": "OBJECT",
                 "ofType": null
               }
@@ -135605,7 +135838,7 @@
       {
         "kind": "OBJECT",
         "name": "PhasorContext",
-        "description": "Everything needed to reduce one axis of a lens to a phasor, at one harmonic. Derived from the dataset's physical space, its lightpath and its phasor spokes; nothing here is stored on the lens. A phasor render node states *which* axis and harmonic to reduce, and reads the rest from here -- the instrument is an acquisition fact, so two layers over one dataset cannot disagree about it",
+        "description": "Everything needed to reduce one axis of a lens to a phasor, at one harmonic. Derived from the dataset's physical space, its recording and its phasor spokes; nothing here is stored on the lens. A phasor render node states *which* axis and harmonic to reduce, and reads the rest from here -- the instrument is an acquisition fact, so two layers over one dataset cannot disagree about it",
         "isOneOf": null,
         "fields": [
           {
@@ -135698,7 +135931,7 @@
           },
           {
             "name": "laserFrequency",
-            "description": "The repetition rate of the pulsed source, read from the lightpath graph anchored to this data: the clock a FLIM phasor runs on, and what makes a phase an absolute lifetime. Prefer it over `window` for a lifetime, and note the two diverge on a lens that crops its microtime axis. Null for a spectrum axis, or when no lightpath states a rate",
+            "description": "How often the laser pulsed, as the recording says: the clock a FLIM phasor runs on, and what makes a phase an absolute lifetime. Prefer it over `window` for a lifetime, and note the two diverge on a lens that crops its microtime axis. Null when nobody said, or when lasers that were on pulsed differently",
             "args": [],
             "type": {
               "kind": "SCALAR",
@@ -160853,7 +161086,7 @@
           },
           {
             "name": "repetitionRate",
-            "description": "(LASER, LAMP) How often a laser pulses that knows only one rate, e.g. '80 MHz'",
+            "description": "(LASER, LAMP) How often it pulsed, e.g. '80 MHz': the clock a fluorescence lifetime is read against",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "RangeInput",
@@ -173405,6 +173638,74 @@
       },
       {
         "kind": "INPUT_OBJECT",
+        "name": "SetFileMetadataInput",
+        "description": "Input for keeping what a file says of itself (Leica's XML, a DICOM header, an OME document) beside its bytes",
+        "isOneOf": false,
+        "fields": null,
+        "inputFields": [
+          {
+            "name": "file",
+            "description": "The ID of the file that says it",
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "name": "ID",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "defaultValue": null,
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "format",
+            "description": "The format it was read from, e.g. 'leica-lif', 'nikon-nd2', 'dicom'",
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
+            },
+            "defaultValue": "null",
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "metadataString",
+            "description": "What it says, as a JSON string. Must be a JSON object. Replaces what was read of this part before",
+            "type": {
+              "kind": "NON_NULL",
+              "name": null,
+              "ofType": {
+                "name": "String",
+                "kind": "SCALAR",
+                "ofType": null
+              }
+            },
+            "defaultValue": null,
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "seriesIdentifier",
+            "description": "The part of the file it is of: the `seriesIdentifier` its datasets name in `sourceFiles`. Omit for the whole file",
+            "type": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
+            },
+            "defaultValue": "null",
+            "isDeprecated": false,
+            "deprecationReason": null
+          }
+        ],
+        "interfaces": null,
+        "enumValues": null,
+        "possibleTypes": null
+      },
+      {
+        "kind": "INPUT_OBJECT",
         "name": "SetIdentityInput",
         "description": "Store who an IDENTIFIABLE entity is (a custodian, where the server stores identities); a field left out stays, a null clears it",
         "isOneOf": false,
@@ -174945,6 +175246,18 @@
           {
             "name": "referenceVoltage",
             "description": "(COIL) What it was calibrated to need for a standard pulse, e.g. '213.4 V'",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "AxisValueInput",
+              "ofType": null
+            },
+            "defaultValue": "null",
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
+            "name": "repetitionRate",
+            "description": "(LASER) How often it pulsed, e.g. '80 MHz': the clock a fluorescence lifetime is read against",
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "AxisValueInput",
@@ -198975,6 +199288,12 @@
             "deprecationReason": null
           },
           {
+            "name": "DISTANCE",
+            "description": "How far each point is from something: a distance map. The label says from what.",
+            "isDeprecated": false,
+            "deprecationReason": null
+          },
+          {
             "name": "FIELD_MAP",
             "description": "How far the static field was off, as a frequency.",
             "isDeprecated": false,
@@ -202772,6 +203091,11 @@
           {
             "kind": "OBJECT",
             "name": "FileLink",
+            "ofType": null
+          },
+          {
+            "kind": "OBJECT",
+            "name": "FileMetadata",
             "ofType": null
           },
           {

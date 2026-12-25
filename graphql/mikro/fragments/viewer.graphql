@@ -27,6 +27,13 @@ fragment ViewerLens on ArrayLens {
   }
   activeAnchors {
     id
+    coordinates
+    # What the values are of, where they are not how much light there was.
+    meaning {
+      id
+      quantity
+      unit
+    }
     valueHistogram {
       id
       min
