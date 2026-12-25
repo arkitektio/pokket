@@ -18,12 +18,13 @@ export type AssignSchedule = { notBefore: string; durationSeconds?: number; remi
  */
 export type AssignTarget =
   | { action: string; implementation?: string | null }
+  | { implementation: string }
   | { agent: string; interface: string };
 
 const targetInput = (target: AssignTarget) => {
   if ("agent" in target) return { agent: target.agent, interface: target.interface };
   // One or the other: naming an implementation is how an agent is chosen.
-  return target.implementation ? { implementation: target.implementation } : { action: target.action };
+  return target.implementation ? { implementation: target.implementation } : "action" in target ? { action: target.action } : {};
 };
 
 /**

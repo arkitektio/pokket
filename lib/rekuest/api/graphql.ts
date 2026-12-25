@@ -9372,6 +9372,13 @@ export type SearchMemoryDrawerQueryVariables = Exact<{
 
 export type SearchMemoryDrawerQuery = { __typename?: 'Query', options: Array<{ __typename?: 'MemoryDrawer', label: string, value: string }> };
 
+export type RouteForecastQueryVariables = Exact<{
+  input: DependencyTreeInput;
+}>;
+
+
+export type RouteForecastQuery = { __typename?: 'Query', dependencyTree: { __typename?: 'DependencyTree', routes: Array<{ __typename?: 'RouteForecast', key: string, mover: string, source: string, target: string, multi: boolean, missing: boolean, total: number, usable: number, unmet: Array<string>, teach: Array<{ __typename?: 'RouteTeach', mover: string, implementation: string, port: string, fromSlot: string, toSlot: string, source: string, target: string }> }> } };
+
 export type RunTaskQueryVariables = Exact<{
   id: Scalars['ID']['input'];
 }>;
@@ -12319,6 +12326,60 @@ export function useSearchMemoryDrawerLazyQuery(baseOptions?: ApolloReactHooks.La
 export type SearchMemoryDrawerQueryHookResult = ReturnType<typeof useSearchMemoryDrawerQuery>;
 export type SearchMemoryDrawerLazyQueryHookResult = ReturnType<typeof useSearchMemoryDrawerLazyQuery>;
 export type SearchMemoryDrawerQueryResult = Apollo.QueryResult<SearchMemoryDrawerQuery, SearchMemoryDrawerQueryVariables>;
+export const RouteForecastDocument = gql`
+    query RouteForecast($input: DependencyTreeInput!) {
+  dependencyTree(input: $input) {
+    routes {
+      key
+      mover
+      source
+      target
+      multi
+      missing
+      total
+      usable
+      unmet
+      teach {
+        mover
+        implementation
+        port
+        fromSlot
+        toSlot
+        source
+        target
+      }
+    }
+  }
+}
+    `;
+
+/**
+ * __useRouteForecastQuery__
+ *
+ * To run a query within a React component, call `useRouteForecastQuery` and pass it any options that fit your needs.
+ * When your component renders, `useRouteForecastQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useRouteForecastQuery({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useRouteForecastQuery(baseOptions: ApolloReactHooks.QueryHookOptions<RouteForecastQuery, RouteForecastQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return ApolloReactHooks.useQuery<RouteForecastQuery, RouteForecastQueryVariables>(RouteForecastDocument, options);
+      }
+export function useRouteForecastLazyQuery(baseOptions?: ApolloReactHooks.LazyQueryHookOptions<RouteForecastQuery, RouteForecastQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return ApolloReactHooks.useLazyQuery<RouteForecastQuery, RouteForecastQueryVariables>(RouteForecastDocument, options);
+        }
+export type RouteForecastQueryHookResult = ReturnType<typeof useRouteForecastQuery>;
+export type RouteForecastLazyQueryHookResult = ReturnType<typeof useRouteForecastLazyQuery>;
+export type RouteForecastQueryResult = Apollo.QueryResult<RouteForecastQuery, RouteForecastQueryVariables>;
 export const RunTaskDocument = gql`
     query RunTask($id: ID!) {
   task(id: $id) {

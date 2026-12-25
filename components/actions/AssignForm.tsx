@@ -2,6 +2,7 @@ import { ActionForm } from '@/components/actions/ActionForm';
 import { FitGuard, type FitDecision } from '@/components/actions/FitGuard';
 import { type ChosenImplementation, RunOnRow } from '@/components/actions/RunOnRow';
 import { RunWhenRow } from '@/components/actions/RunWhenRow';
+import { RouteForecast, useRouteForecast } from '@/components/actions/RouteForecast';
 import { RunsWith } from '@/components/actions/RunsWith';
 import { showDetail } from '@/lib/navigation';
 import { prefill } from '@/lib/ports/prefill';
@@ -96,6 +97,7 @@ export function AssignForm({
   const [picked, setPicked] = React.useState<{ of: string; pins: Pin[] } | null>(null);
   // Picks are one implementation's: another one asks anew.
   const pins = picked && picked.of === named?.id ? picked.pins : starting;
+  const routes = useRouteForecast(named, dependencies, pinsSent(dependencies, pins));
   const { run, assigning } = useAssign();
 
   const submit = async (args: Record<string, unknown>) => {
@@ -111,6 +113,11 @@ export function AssignForm({
     const open = unfilled(dependencies, pins);
     if (open) {
       setError(open);
+      return;
+    }
+    // Only what starts now has to have its routes: a later run may still be taught.
+    if (when.kind === 'now' && routes.some((route) => route.missing)) {
+      setError('A route has to be taught first.');
       return;
     }
     if (when.kind === 'later' && !isAhead(when.at, new Date())) {
@@ -182,6 +189,7 @@ export function AssignForm({
       {!target && refusedText ? <Text className="text-sm text-destructive">{refusedText}</Text> : null}
       {pinned ? <Text className="text-xs text-muted-foreground">Runs on {pinned.agent.name}: not every agent can take what is picked.</Text> : null}
       {named ? <RunsWith dependencies={dependencies} pins={pins} onChange={(next) => setPicked({ of: named.id, pins: next })} /> : null}
+      <RouteForecast routes={routes} />
       <RunWhenRow when={when} onChange={setWhen} />
     </ActionForm>
   );

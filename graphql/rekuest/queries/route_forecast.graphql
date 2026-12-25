@@ -1,0 +1,25 @@
+# What each route of a workflow will do under the picks (orkestrator's RouteForecast).
+query RouteForecast($input: DependencyTreeInput!) {
+  dependencyTree(input: $input) {
+    routes {
+      key
+      mover
+      source
+      target
+      multi
+      missing
+      total
+      usable
+      unmet
+      teach {
+        mover
+        implementation
+        port
+        fromSlot
+        toSlot
+        source
+        target
+      }
+    }
+  }
+}
