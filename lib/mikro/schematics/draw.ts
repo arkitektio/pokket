@@ -1,4 +1,4 @@
-import type {Face, Point} from './iso';
+import {LABEL_WIDTH, type Face, type Frame, type Point} from './iso';
 
 /**
  * Scene units to drawing pixels. orkestrator draws in scene units and keeps
@@ -10,8 +10,6 @@ import type {Face, Point} from './iso';
 /** Canvas width: a sheet's card on a phone, so 1 unit here is about 1 px on screen. */
 export const CANVAS = 320;
 
-export type Frame = {x: number; y: number; width: number; height: number};
-
 export type Fit = {
   width: number;
   height: number;
@@ -22,7 +20,8 @@ export type Fit = {
   at: (point: Point) => {left: `${number}%`; top: `${number}%`};
 };
 
-export const fitFrame = (frame: Frame): Fit => {
+/** A frame (`iso.ts`) laid on the canvas. */
+export const onCanvas = (frame: Frame): Fit => {
   const k = CANVAS / frame.width;
   const px = ([u, v]: Point): Point => [(u - frame.x) * k, (v - frame.y) * k];
   const path = (points: Point[], closed = true) =>
@@ -45,5 +44,8 @@ export const fitFrame = (frame: Frame): Fit => {
   };
 };
 
-/** A label cut to what fits under its part: the details card has it whole. */
-export const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+/** Characters of the 9px mono that fit in `LABEL_WIDTH`, which the frame has kept room for. */
+const LABEL_CHARACTERS = Math.floor(LABEL_WIDTH / 5.45);
+
+/** A name cut to the room it has: the details card has it whole. */
+export const clip = (text: string) => (text.length > LABEL_CHARACTERS ? `${text.slice(0, LABEL_CHARACTERS - 1)}…` : text);

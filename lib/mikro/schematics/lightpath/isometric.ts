@@ -1,4 +1,4 @@
-import { boxSize, partCenter, type Axis, type ElementPart, type LayoutNode, type Vec3 } from "./lightPathLayout";
+import { boxSize, partCenter, type Axis, type ElementPart, type LayoutNode, type MirrorPlane, type Vec3 } from "./lightPathLayout";
 
 import {
   boxFaces,
@@ -64,22 +64,16 @@ export const cylinderFaces = (
   ];
 };
 
-/** The square of a folding element, at 45° between the arm and the optical axis. */
-export const plateFace = ([cx, cy, cz]: Vec3, size: number): Face => {
-  const diagonal = size / 2 / Math.SQRT2;
-  const half = size / 2;
-  const corners: Vec3[] = [
-    [cx - diagonal, cy - diagonal, cz - half],
-    [cx + diagonal, cy + diagonal, cz - half],
-    [cx + diagonal, cy + diagonal, cz + half],
-    [cx - diagonal, cy - diagonal, cz + half],
-  ];
-  return { shade: "flat", points: corners.map(project) };
+/** The square of a folding element, standing as the light turns at it. */
+export const plateFace = (center: Vec3, size: number, { along, across }: MirrorPlane): Face => {
+  const corner = (u: number, v: number) =>
+    center.map((one, axis) => one + (size / 2) * (u * along[axis] + v * across[axis])) as Vec3;
+  return { shade: "flat", points: [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)].map(project) };
 };
 
 /** One solid of an element, as the faces to paint, back to front. */
 export const partFaces = (node: LayoutNode, part: ElementPart): Face[] => {
-  if (part.shape === "plate") return [plateFace(node.position, part.size)];
+  if (part.shape === "plate") return [plateFace(node.position, part.size, node.mirror)];
   const center = partCenter(node, part.offset);
   if (part.shape === "box") return boxFaces(center, boxSize(node.axis, part.along, part.height, part.depth));
   return cylinderFaces(center, node.axis, node.direction, part.radius, part.radiusEnd ?? part.radius, part.length);

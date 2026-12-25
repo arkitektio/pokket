@@ -1,23 +1,24 @@
-import type { MrStateLike } from "./mrScene";
+import type { MrStateLike, MrStepLike } from "./mrScene";
 import { angleText, degrees, millis, shown } from "./quantity";
 
 /**
  * The pulse-sequence diagram of one MR acquisition, laid out for a panel:
- * the RF line (inversion, excitation, refocusing), the diffusion gradients
- * when there are any, and the signal (FID, the echo or an echo train), with
- * TI / TE / TR as brackets under them.
+ * the RF line (preparations, excitation, refocusing), the gradients that
+ * weight or spoil when there are any, and the signal (FID, the echoes or an
+ * echo train), with TI / TE / TR as brackets under them.
  *
  * TR is tens to thousands of times TE, so time is not drawn to one scale:
  * each interval gets its own stretch of the axis, and the long wait to the
  * next excitation is broken (//). The brackets carry the real values.
  *
- * Only what was recorded is drawn: no TI, no inversion pulse; no TR, no
- * second excitation; no diffusion, no gradient row.
+ * What is drawn is the steps that were played. A record that lists none has
+ * them worked out from its times and families (`stepsOf`): no TI, no inversion
+ * pulse; no TR, no second excitation; no diffusion, no gradient row.
  */
 
 export type SeqTone = "rf" | "signal" | "grad" | "axis";
 export type SeqPath = { id: string; points: [number, number][]; tone: SeqTone; faint?: boolean; closed?: boolean };
-export type SeqText = { id: string; x: number; y: number; text: string; anchor: "start" | "middle" | "end"; tone?: SeqTone };
+export type SeqText = { id: string; x: number; y: number; text: string; anchor: "start" | "middle" | "end"; tone?: SeqTone; faint?: boolean };
 export type SeqSpan = { id: string; x0: number; x1: number; y: number; text: string; breakAt?: number };
 export type SeqRow = { id: "rf" | "grad" | "signal"; y: number; label: string };
 
@@ -38,6 +39,10 @@ const SPAN_H = 6.5;
 /** Stretches of the axis per interval (not to one scale; see above). */
 const W_TI = 20;
 const W_TE = 30;
+/** A preparation whose time before the excitation nobody stated. */
+const W_PREP = 11;
+/** From one readout to the next. */
+const W_NEXT = 14;
 const W_TAIL = 9;
 const BREAK_GAP = 5;
 
@@ -67,23 +72,62 @@ const trapezoid = (x0: number, y0: number, width: number, amp: number): [number,
   ];
 };
 
-export const buildSequenceLayout = (state: MrStateLike): SequenceLayout | null => {
-  const families = new Set(state.sequence ?? []);
-  const tr = millis(state.repetitionTime);
-  const te = millis(state.echoTime);
-  const ti = millis(state.inversionTime);
-  const flip = degrees(state.flipAngle);
-  const diffusion = state.diffusion ?? null;
-  const spinEcho = families.has("SPIN_ECHO") || Boolean(diffusion);
-  const epi = families.has("ECHO_PLANAR");
-  const inversion = ti != null;
-  const echoKnown = te != null || spinEcho || families.has("GRADIENT_RECALLED") || epi;
+/** What a preparation is written as over its pulse. */
+const PREPARATION: Record<string, string> = {
+  INVERSION: "180°",
+  SATURATION_RECOVERY: "sat",
+  T2_PREPARATION: "T2",
+  FAT_SUPPRESSION: "fat",
+  WATER_SUPPRESSION: "water",
+  MAGNETIZATION_TRANSFER: "MT",
+  SPATIAL_SATURATION: "band",
+  TAGGING: "tag",
+  LABELLING: "label",
+};
 
-  if (tr == null && te == null && ti == null && flip == null && !diffusion && families.size === 0) return null;
+/** The steps that were played: those listed, or what the times and families say there were. */
+export const stepsOf = (state: MrStateLike): MrStepLike[] => {
+  if (state.steps?.length) return [...state.steps];
+  const { sequence, repetitionTime, echoTime, inversionTime, flipAngle, diffusion } = state;
+  const families = new Set(sequence ?? []);
+  const timed = [repetitionTime, echoTime, inversionTime].some((time) => millis(time) != null);
+  if (!timed && degrees(flipAngle) == null && !diffusion && families.size === 0) return [];
+  const refocused = families.has("SPIN_ECHO") || Boolean(diffusion);
+  const read =
+    millis(echoTime) != null ||
+    refocused ||
+    families.has("GRADIENT_RECALLED") ||
+    families.has("ECHO_PLANAR");
+  const steps: MrStepLike[] = [{ id: "excite", kind: "EXCITE", flipAngle }];
+  if (millis(inversionTime) != null) {
+    steps.unshift({ id: "inversion", kind: "PREPARE", preparation: "INVERSION" });
+  }
+  if (refocused) steps.push({ id: "refocus", kind: "REFOCUS" });
+  if (diffusion) steps.push({ id: "diff", kind: "DIFFUSE", bValue: diffusion.bValue });
+  if (read) steps.push({ id: "echo", kind: "READ", at: echoTime });
+  return steps;
+};
+
+/** Pulses of a train are drawn, not counted: more than this read as a hatch. */
+const TRAIN = 5;
+
+export const buildSequenceLayout = (state: MrStateLike): SequenceLayout | null => {
+  const steps = stepsOf(state);
+  if (steps.length === 0) return null;
+  const of = (kind: MrStepLike["kind"]) => steps.filter((step) => step.kind === kind);
+  const prepared = of("PREPARE");
+  const [excite] = of("EXCITE");
+  const refocused = of("REFOCUS");
+  const [diffusion] = of("DIFFUSE");
+  const reads = of("READ");
+  const spoiled = of("SPOIL").find((step) => step.spoiling?.includes("GRADIENT"));
+  const tr = millis(state.repetitionTime);
+  const ti = millis(state.inversionTime);
+  const epi = new Set(state.sequence ?? []).has("ECHO_PLANAR");
 
   // --- Rows, top to bottom.
   const rows: SeqRow[] = [{ id: "rf", y: ROW_H * 0.75, label: "RF" }];
-  if (diffusion) rows.push({ id: "grad", y: rows[rows.length - 1].y + ROW_H, label: "G" });
+  if (diffusion || spoiled) rows.push({ id: "grad", y: rows[rows.length - 1].y + ROW_H, label: "G" });
   rows.push({ id: "signal", y: rows[rows.length - 1].y + ROW_H, label: "signal" });
   const rowY = (id: SeqRow["id"]) => rows.find((row) => row.id === id)!.y;
 
@@ -91,17 +135,28 @@ export const buildSequenceLayout = (state: MrStateLike): SequenceLayout | null =
   //     the width the panel has, so a short sequence is not a stub.
   const start = LABEL_W + 4;
   const fixed = 4 + (tr != null ? BREAK_GAP + 4 : 0) + 2;
-  const natural = (inversion ? W_TI : 0) + (echoKnown ? W_TE : 0) + W_TAIL;
-  const k = Math.max(1, (SEQ_WIDTH - start - fixed) / natural);
+  const widthOf = (step: MrStepLike) =>
+    step.preparation === "INVERSION" && ti != null ? W_TI : W_PREP;
+  const natural =
+    prepared.reduce((sum, step) => sum + widthOf(step), 0) +
+    (reads.length > 0 ? W_TE + (reads.length - 1) * W_NEXT : 0) +
+    W_TAIL;
+  const k = (SEQ_WIDTH - start - fixed) / natural;
   let x = start;
-  const xInversion = inversion ? x : null;
-  if (inversion) x += W_TI * k;
+  const preparedAt = prepared.map((step) => {
+    const at = x;
+    x += widthOf(step) * k;
+    return at;
+  });
   const xExcite = x;
-  const xEcho = echoKnown ? xExcite + W_TE * k : null;
-  const afterEcho = (xEcho ?? xExcite) + W_TAIL * k;
+  const readAt = reads.map((_, index) => xExcite + (W_TE + index * W_NEXT) * k);
+  const xEcho = readAt.length > 0 ? readAt[0] : null;
+  const afterEcho = (readAt[readAt.length - 1] ?? xExcite) + W_TAIL * k;
   const xBreak = tr != null ? afterEcho : null;
   const xNext = xBreak != null ? xBreak + BREAK_GAP + 4 : null;
   const end = (xNext ?? afterEcho) + 4;
+  /** Pulses narrow when many share the axis. */
+  const pulse = Math.min(6, 9 * k);
 
   const paths: SeqPath[] = [];
   const texts: SeqText[] = [];
@@ -117,61 +172,87 @@ export const buildSequenceLayout = (state: MrStateLike): SequenceLayout | null =
     }
   }
 
-  // --- RF.
+  // --- RF. A pulse is as tall as it turns the magnetisation.
   const rf = rowY("rf");
-  const exciteAmp = AMP * Math.max(0.3, Math.min(1, (flip ?? 90) / 180) * 1.6);
-  if (xInversion != null) {
-    paths.push({ id: "inversion", tone: "rf", points: sinc(xInversion, rf, 6, AMP) });
-    texts.push({ id: "inversion", x: xInversion, y: rf - AMP - 1.2, text: "180°", anchor: "middle", tone: "rf" });
+  const heightOf = (flip: number | null, otherwise: number) =>
+    Math.min(AMP, AMP * Math.max(0.3, Math.min(1, (flip ?? otherwise) / 180) * 1.6));
+  const play = (id: string, at: number, height: number, text: string | null, inferred?: boolean | null) => {
+    const faint = Boolean(inferred);
+    paths.push({ id, tone: "rf", faint, points: sinc(at, rf, pulse, height) });
+    if (text) texts.push({ id, x: at, y: rf - height - 1.2, text, anchor: "middle", tone: "rf", faint });
+  };
+  prepared.forEach((step, index) => {
+    const full = step.preparation === "INVERSION";
+    const text = angleText(step.flipAngle) ?? PREPARATION[step.preparation ?? ""] ?? "prep";
+    play(step.id, preparedAt[index], heightOf(degrees(step.flipAngle), full ? 180 : 60), text, step.inferred);
+  });
+  const flip = degrees(excite?.flipAngle);
+  const exciteHeight = heightOf(flip, 90);
+  const flipText = flip != null ? `α ${angleText(excite?.flipAngle)}` : refocused.length > 0 ? "90°" : "α";
+  // Every other time is counted from it, so it is there even when no step says so.
+  play(excite?.id ?? "excite", xExcite, exciteHeight, flipText, excite ? excite.inferred : true);
+  if (xEcho != null) {
+    refocused.forEach((step, index) => {
+      const at = xExcite + ((xEcho - xExcite) * (2 * index + 1)) / (2 * refocused.length);
+      const text = angleText(step.flipAngle) ?? "180°";
+      play(step.id, at, heightOf(degrees(step.flipAngle), 180), text, step.inferred);
+    });
   }
-  paths.push({ id: "excite", tone: "rf", points: sinc(xExcite, rf, 6, Math.min(AMP, exciteAmp)) });
-  const flipText = flip != null ? `α ${angleText(state.flipAngle)}` : spinEcho ? "90°" : "α";
-  texts.push({ id: "excite", x: xExcite, y: rf - Math.min(AMP, exciteAmp) - 1.2, text: flipText, anchor: "middle", tone: "rf" });
-  if (spinEcho && xEcho != null) {
-    const xRefocus = (xExcite + xEcho) / 2;
-    paths.push({ id: "refocus", tone: "rf", points: sinc(xRefocus, rf, 6, AMP) });
-    texts.push({ id: "refocus", x: xRefocus, y: rf - AMP - 1.2, text: "180°", anchor: "middle", tone: "rf" });
-  }
-  if (xNext != null) {
-    paths.push({ id: "next", tone: "rf", faint: true, points: sinc(xNext, rf, 6, Math.min(AMP, exciteAmp)) });
-  }
+  if (xNext != null) paths.push({ id: "next", tone: "rf", faint: true, points: sinc(xNext, rf, pulse, exciteHeight) });
 
-  // --- Diffusion gradients, either side of the refocusing pulse.
+  // --- Gradients: diffusion either side of the refocusing pulse, a spoiler at the end.
   if (diffusion && xEcho != null) {
     const g = rowY("grad");
-    const lobe = (xEcho - xExcite) * 0.3;
-    paths.push({ id: "diff-1", tone: "grad", closed: true, points: trapezoid(xExcite + (xEcho - xExcite) * 0.27, g, lobe, AMP * 0.8) });
-    paths.push({ id: "diff-2", tone: "grad", closed: true, points: trapezoid(xExcite + (xEcho - xExcite) * 0.73, g, lobe, AMP * 0.8) });
-    texts.push({ id: "bvalue", x: xEcho + 2, y: g - AMP * 0.25, text: `b ${shown(diffusion.bValue)}`, anchor: "start", tone: "grad" });
-  }
-
-  // --- Signal: the FID, then the echo (or a train of them).
-  const signal = rowY("signal");
-  paths.push({ id: "fid", tone: "signal", faint: true, points: echo(xExcite + 3.2, signal, 5, AMP * 0.55, true) });
-  if (xEcho != null) {
-    if (epi) {
-      const count = 5;
-      for (let index = 0; index < count; index++) {
-        const offset = (index - (count - 1) / 2) * 3.6;
-        const amp = AMP * 0.8 * Math.exp(-Math.abs(offset) / 9);
-        paths.push({ id: `echo-${index}`, tone: "signal", points: echo(xEcho + offset, signal, 3.2, amp) });
-      }
-    } else {
-      paths.push({ id: "echo", tone: "signal", points: echo(xEcho, signal, 8, AMP * 0.8) });
+    const faint = Boolean(diffusion.inferred);
+    const te = xEcho - xExcite;
+    for (const [index, share] of [0.27, 0.73].entries()) {
+      paths.push({ id: `${diffusion.id}-${index + 1}`, tone: "grad", closed: true, faint, points: trapezoid(xExcite + te * share, g, te * 0.3, AMP * 0.8) });
     }
+    const b = shown(diffusion.bValue);
+    if (b) texts.push({ id: "bvalue", x: xExcite + te / 2, y: g - AMP * 0.8 - 1.2, text: `b ${b}`, anchor: "middle", tone: "grad", faint });
+  }
+  if (spoiled) {
+    paths.push({ id: spoiled.id, tone: "grad", closed: true, faint: Boolean(spoiled.inferred), points: trapezoid(afterEcho - W_TAIL * k * 0.4, rowY("grad"), W_TAIL * k * 0.5, AMP * 0.6) });
   }
 
-  // --- Brackets with the real values.
-  const spanY1 = signal + SPAN_H;
-  const spanY2 = spanY1 + SPAN_H;
-  if (xInversion != null) {
-    spans.push({ id: "ti", x0: xInversion, x1: xExcite, y: spanY1, text: `TI ${shown(state.inversionTime)}` });
+  // --- Signal: the FID, then what was read, each an echo or a train of them.
+  const signal = rowY("signal");
+  paths.push({ id: "fid", tone: "signal", faint: true, points: echo(xExcite + pulse / 2, signal, Math.min(5, 8 * k), AMP * 0.55, true) });
+  reads.forEach((step, index) => {
+    const faint = Boolean(step.inferred);
+    const train = step.echoTrainLength ?? 0;
+    const room = (reads.length > 1 ? W_NEXT * k : 18) * 0.95;
+    const count = train > 1 ? Math.min(TRAIN, train) : epi ? TRAIN : 1;
+    if (count === 1) {
+      paths.push({ id: step.id, tone: "signal", faint, points: echo(readAt[index], signal, Math.min(8, room), AMP * 0.8) });
+      return;
+    }
+    const pitch = room / TRAIN;
+    for (let one = 0; one < count; one++) {
+      const offset = (one - (count - 1) / 2) * pitch;
+      const amp = AMP * 0.8 * Math.exp(-Math.abs(offset) / (room / 2));
+      paths.push({ id: `${step.id}-${one}`, tone: "signal", faint, points: echo(readAt[index] + offset, signal, pitch * 0.9, amp) });
+    }
+    if (train > 1) texts.push({ id: `${step.id}-train`, x: readAt[index], y: signal - AMP * 0.8 - 1, text: `×${train}`, anchor: "middle", tone: "signal", faint });
+  });
+
+  // --- Brackets with the real values, a line each where they would overlap.
+  let line = signal + SPAN_H;
+  const inversion = prepared.findIndex((step) => step.preparation === "INVERSION");
+  if (inversion >= 0 && ti != null) {
+    spans.push({ id: "ti", x0: preparedAt[inversion], x1: xExcite, y: line, text: `TI ${shown(state.inversionTime)}` });
   }
-  if (te != null && xEcho != null) {
-    spans.push({ id: "te", x0: xExcite, x1: xEcho, y: spanY1, text: `TE ${shown(state.echoTime)}` });
-  }
+  const timed = reads.flatMap((step, index) => {
+    const te = shown(step.at);
+    return te !== null && millis(step.at) != null ? [{ index, te }] : [];
+  });
+  timed.forEach(({ index, te }, nth) => {
+    if (nth > 0) line += SPAN_H;
+    const many = reads.length > 1 ? `TE${index + 1}` : "TE";
+    spans.push({ id: reads.length > 1 ? `te-${index + 1}` : "te", x0: xExcite, x1: readAt[index], y: line, text: `${many} ${te}` });
+  });
   if (tr != null && xNext != null) {
-    spans.push({ id: "tr", x0: xExcite, x1: xNext, y: spanY2, text: `TR ${shown(state.repetitionTime)}`, breakAt: xBreak ?? undefined });
+    spans.push({ id: "tr", x0: xExcite, x1: xNext, y: line + SPAN_H, text: `TR ${shown(state.repetitionTime)}`, breakAt: xBreak ?? undefined });
   }
 
   const bottom = spans.length === 0 ? signal + AMP + 1 : Math.max(...spans.map((span) => span.y)) + 4.5;

@@ -258,6 +258,13 @@ fragment KindBehaviour on KindBehaviour {
   target {
     ...BehaviourKindRef
   }
+  # ENCODES: what is in front of it, and what has to be there before anything is made.
+  promoter {
+    ...BehaviourKindRef
+  }
+  needs {
+    ...BehaviourKindRef
+  }
   relation {
     id
     label

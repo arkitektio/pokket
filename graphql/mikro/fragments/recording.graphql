@@ -1,0 +1,359 @@
+# What a setting was, over the axes. GraphQL cannot spell a value inside a value to any depth,
+# so each level has a fragment of its own.
+fragment PlainAxisValue on AxisValue {
+  ... on ConstantValue {
+    knownBy
+    reason
+    quantity
+    number
+    text
+    flag
+  }
+  ... on LinearValue {
+    knownBy
+    reason
+    axis
+    start
+    stop
+    step
+  }
+  ... on ListValue {
+    knownBy
+    reason
+    axes
+    numbers
+    unit
+    texts
+    flags
+  }
+  ... on LookupValue {
+    knownBy
+    reason
+    dataset
+    axes
+    unit
+    low
+    high
+  }
+}
+
+# What a SUM adds: no sum in it again.
+fragment AddedAxisValue on AxisValue {
+  ...PlainAxisValue
+  ... on PiecesValue {
+    knownBy
+    reason
+    pieces {
+      where {
+        axis
+        start
+        stop
+      }
+      value {
+        ...PlainAxisValue
+      }
+    }
+  }
+}
+
+# What a piece holds: no pieces in it again.
+fragment PieceAxisValue on AxisValue {
+  ...PlainAxisValue
+  ... on SumValue {
+    knownBy
+    reason
+    values {
+      ...AddedAxisValue
+    }
+  }
+}
+
+fragment AxisValue on AxisValue {
+  ...PlainAxisValue
+  ... on SumValue {
+    knownBy
+    reason
+    values {
+      ...AddedAxisValue
+    }
+  }
+  ... on PiecesValue {
+    knownBy
+    reason
+    pieces {
+      where {
+        axis
+        start
+        stop
+      }
+      value {
+        ...PieceAxisValue
+      }
+    }
+  }
+}
+
+fragment StatedSettings on HeldSettings {
+  part
+  kind
+  settings {
+    name
+    value {
+      ...AxisValue
+    }
+  }
+}
+
+# What the machine says came of the settings: of the block it stands on, or of the whole recording.
+fragment RecordedClaim on Claim {
+  kind
+  name
+  of
+  part
+  value {
+    ...AxisValue
+  }
+}
+
+fragment KeptPositions on Slice {
+  axis
+  start
+  stop
+  step
+}
+
+# An axis of what was read, of which the data only has what was calculated from it.
+fragment RawAxis on RawAxis {
+  name
+  size
+  becomes
+  by
+  centerIndex
+  reversed
+  oversampling
+  acceleration
+  referenceLines
+  fraction
+}
+
+# One block of a recording: a tree, by `parent`. One this version has no words for still says
+# where it is, and the client says that there is something it cannot show.
+fragment RecordedBlock on RecordedBlock {
+  index
+  parent
+  kind
+  where {
+    ...KeptPositions
+  }
+  at {
+    ...AxisValue
+  }
+  ... on RecordedLoop {
+    how
+    combined
+    over {
+      ...KeptPositions
+    }
+    name
+    times
+    ordered
+    triggeredBy
+    every {
+      ...AxisValue
+    }
+    starts {
+      ...AxisValue
+    }
+  }
+  ... on RecordedHold {
+    how
+    combined
+    role
+    settings {
+      ...StatedSettings
+    }
+    stated {
+      ...RecordedClaim
+    }
+    duration {
+      ...AxisValue
+    }
+  }
+  ... on RecordedRead {
+    part
+    gives
+    into {
+      ...KeptPositions
+    }
+    settings {
+      ...StatedSettings
+    }
+    stated {
+      ...RecordedClaim
+    }
+    duration {
+      ...AxisValue
+    }
+    measuredAt {
+      ...AxisValue
+    }
+  }
+  ... on RecordedGroup {
+    how
+    combined
+  }
+  ... on RecordedReconstruction {
+    how
+    axes {
+      ...RawAxis
+    }
+    method
+    kernel
+    corrections
+  }
+  ... on RecordedRoutine {
+    how
+    name
+    parts
+    steps
+    description
+    found {
+      ...StatedSettings
+    }
+    duration {
+      ...AxisValue
+    }
+  }
+}
+
+# How a dataset was recorded, once and over its axes.
+fragment Recording on Recording {
+  id
+  startedAt
+  endedAt
+  stated {
+    ...RecordedClaim
+  }
+  blocks {
+    ...RecordedBlock
+  }
+}
+
+# How one of a part's values is known, where nobody read it off the part.
+fragment NominalBasis on NominalBasis {
+  of
+  knownBy
+  reason
+}
+
+# What a part is sold as, whatever sort of part: how it was set, the recording says.
+fragment PartNominal on Nominal {
+  wavelength
+  bandwidth
+  pulseWidth
+  repetitionRate
+  tunable {
+    min
+    max
+  }
+  lampType
+  focalLength
+  numericalAperture
+  magnification
+  immersion
+  workingDistance
+  bands {
+    min
+    max
+  }
+  reflects
+  pixelSize
+  width
+  height
+  modes
+  detectorType
+  rows
+  material
+  thickness
+  diameter
+  column
+  emitter
+  energySpread
+  sphericalAberration
+  chromaticAberration
+  corrects
+  inColumn
+  species
+  fieldStrength
+  bore
+  maxAmplitude
+  maxSlewRate
+  coilType
+  transmits
+  receives
+  channels
+  nuclei
+  electrodeType
+  resistance
+  contacts
+  filling
+  bits
+  maxTilt
+  cryo
+  specs {
+    name
+    quantity
+    number
+    text
+    flag
+  }
+  basis {
+    ...NominalBasis
+  }
+}
+
+fragment InstrumentPart on InstrumentElement {
+  id
+  kind
+  label
+  customKind
+  manufacturer
+  model
+  identifiers {
+    value
+  }
+  pose {
+    position {
+      x
+      y
+      z
+    }
+  }
+  holds
+  slots {
+    name
+    holds
+  }
+  nominal {
+    ...PartNominal
+  }
+}
+
+# What a dataset was recorded with: one instrument, as its parts and what goes between them.
+fragment RecordedInstrument on Instrument {
+  id
+  name
+  elements {
+    ...InstrumentPart
+  }
+  edges {
+    source
+    target
+    kind
+    roles
+    photons
+    via
+    sourcePort
+    targetPort
+  }
+}

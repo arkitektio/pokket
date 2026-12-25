@@ -9,11 +9,29 @@ import type { InspectSection } from "./inspection";
  * the isocenter what was excited — one slice (2D encoding) or a slab (3D).
  * The timing lives beside it, in the sequence diagram (`mrSequence.ts`).
  */
+export type MrStepLike = {
+  id: string;
+  kind: "PREPARE" | "EXCITE" | "REFOCUS" | "DIFFUSE" | "READ" | "SPOIL";
+  /** Nobody stated it: it follows from what kind of sequence this is. Drawn faint. */
+  inferred?: boolean | null;
+  /** What a PREPARE was for. */
+  preparation?: string | null;
+  /** From the excitation; before it is negative. */
+  at?: string | null;
+  flipAngle?: string | null;
+  bValue?: string | null;
+  echoTrainLength?: number | null;
+  spoiling?: string | null;
+};
+
 export type MrStateLike = {
+  /** What was played, in order. Null: worked out from the times and the families. */
+  steps?: readonly MrStepLike[] | null;
   fieldStrength?: string | null;
   imagingFrequency?: string | null;
   sequence?: readonly string[] | null;
   sequenceName?: string | null;
+  contrastAgent?: string | null;
   acquisition?: string | null;
   repetitionTime?: string | null;
   echoTime?: string | null;
@@ -200,6 +218,7 @@ export const inspectMr = (state: MrStateLike): InspectSection[] => [
         label: "acquisition",
         value: state.acquisition === "TWO_D" ? "2D (slice by slice)" : state.acquisition === "THREE_D" ? "3D (volume)" : (state.acquisition ?? null),
       },
+      { label: "contrast agent", value: state.contrastAgent ?? null },
       { label: "phase encoding", value: encodingText(state.phaseEncoding) },
       { label: "slice encoding", value: encodingText(state.sliceEncoding) },
       { label: "total readout", value: shown(state.totalReadoutTime) },

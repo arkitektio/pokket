@@ -9,8 +9,18 @@ import type { InspectSection } from "./inspection";
  * bore, the fan of X-rays between them — and the path the focal spot took
  * around the patient: a helix at the recorded pitch for a spiral scan, one
  * ring per position for a sequenced one. A recorded gantry tilt tilts the
- * ring.
+ * ring. A scanner with a second tube has it a quarter turn on: nobody records
+ * where, and that is about where they are built.
  */
+export type CtTubeLike = {
+  name: string;
+  voltage?: string | null;
+  current?: string | null;
+  focalSpot?: string | null;
+  /** It shone while this was recorded. */
+  used: boolean;
+};
+
 export type CtStateLike = {
   tubeVoltage?: string | null;
   tubeCurrent?: string | null;
@@ -19,6 +29,10 @@ export type CtStateLike = {
   acquisition?: string | null;
   pitch?: number | null;
   gantryTilt?: string | null;
+  /** Where the tube stood on its way round; none: a whole turn, or not said. */
+  gantryAngle?: string | null;
+  /** What filtered the beam, e.g. "Al 2.5 mm". */
+  filtration?: string | null;
   sliceThickness?: string | null;
   convolutionKernel?: string | null;
   focalSpot?: string | null;
@@ -27,6 +41,10 @@ export type CtStateLike = {
   projections?: number | null;
   doseIndex?: string | null;
   contrastAgent?: string | null;
+  /** The name of the tube, where there are more. */
+  tubeName?: string | null;
+  /** The tubes that did not make this picture. */
+  otherTubes?: readonly CtTubeLike[];
 };
 
 export const CT_ACQUISITION: Record<string, string> = {
@@ -92,8 +110,11 @@ export const buildCtScene = (state: CtStateLike): IsoScene => {
   const sod = shown(state.sourceToIsocenter);
   const tiltText = angleText(state.gantryTilt);
   const tilt = ((degrees(state.gantryTilt) ?? 0) * Math.PI) / 180;
+  const angleTextOf = angleText(state.gantryAngle);
+  /** The tube stands at the top of the ring unless it says otherwise. */
+  const tubeAngle = Math.PI / 2 - ((degrees(state.gantryAngle) ?? 0) * Math.PI) / 180;
   const acquisition = state.acquisition ? (CT_ACQUISITION[state.acquisition] ?? state.acquisition.toLowerCase()) : null;
-  const tubeRecorded = Boolean(kv || ma || state.exposureTime || state.exposure || state.focalSpot);
+  const tubeRecorded = Boolean(kv || ma || state.exposureTime || state.exposure || state.focalSpot || state.filtration);
 
   // The ring's normal, tilted about x; "up" and "right" in its plane.
   const axis: Vec3 = [0, Math.sin(tilt), Math.cos(tilt)];
@@ -113,28 +134,38 @@ export const buildCtScene = (state: CtStateLike): IsoScene => {
   shapes.push({ type: "solid", id: "bore", part: "gantry", faces: [{ shade: "flat", points: gantry.farCap }], style: "hole" });
 
   // --- The fan of X-rays from the focal spot onto the detector arc.
-  const focal = inRing(ORBIT - 0.25, Math.PI / 2);
-  const detectorArc = Array.from({ length: 17 }, (_, index) =>
-    inRing(ORBIT, -Math.PI / 2 - 0.55 + (1.1 * index) / 16),
-  );
-  if (tubeRecorded || sid || sod) {
+  const focal = inRing(ORBIT - 0.25, tubeAngle);
+  const across = tubeAngle - Math.PI;
+  const arcAcross = (angle: number) =>
+    Array.from({ length: 17 }, (_, index) => inRing(ORBIT, angle - Math.PI - 0.55 + (1.1 * index) / 16));
+  const detectorArc = arcAcross(tubeAngle);
+  const fan = (id: string, part: string, angle: number, faint: boolean) =>
     shapes.push({
       type: "line",
-      id: "fan",
-      part: "beam",
-      points: [focal, ...detectorArc].map(project),
+      id,
+      part,
+      points: [inRing(ORBIT - 0.25, angle), ...arcAcross(angle)].map(project),
       closed: true,
       color: ENERGY,
       width: 0.8,
-      opacity: 0.7,
+      opacity: faint ? 0.4 : 0.7,
+      dashed: faint,
       fill: ENERGY,
-      fillOpacity: 0.16,
+      fillOpacity: faint ? 0.05 : 0.16,
     });
+  const others = (state.otherTubes ?? []).map((tube, index, all) => ({
+    ...tube,
+    part: `tube-${index + 2}`,
+    angle: tubeAngle - ((index + 1) * Math.PI) / (all.length + 1),
+  }));
+  for (const { part, angle, used } of others) if (used) fan(`${part}-fan`, part, angle, true);
+  if (tubeRecorded || sid || sod) {
+    fan("fan", "beam", tubeAngle, false);
     shapes.push({
       type: "line",
       id: "central-ray",
       part: "beam",
-      points: [focal, inRing(ORBIT, -Math.PI / 2)].map(project),
+      points: [focal, inRing(ORBIT, across)].map(project),
       color: ENERGY,
       width: 0.8,
       dashed: true,
@@ -145,14 +176,31 @@ export const buildCtScene = (state: CtStateLike): IsoScene => {
   shapes.push({ type: "solid", id: "gantry-face", part: "gantry", faces: [gantry.cap], style: "ghost" });
 
   // --- Tube and detector, in front of the face (they are what was recorded).
-  const tubeCenter = inRing(ORBIT + 0.05, Math.PI / 2);
-  shapes.push({
-    type: "solid",
-    id: "tube",
-    part: "tube",
-    faces: boxFaces(add(tubeCenter, scale(axis, DEPTH * 0.6)), [0.75, 0.34, 0.42]),
-    style: tubeRecorded ? "solid" : "ghost",
-  });
+  const tubeCenter = inRing(ORBIT + 0.05, tubeAngle);
+  const housing = (id: string, angle: number, used: boolean) =>
+    shapes.push({
+      type: "solid",
+      id,
+      part: id,
+      faces: boxFaces(
+        add(inRing(ORBIT + 0.05, angle), scale(axis, DEPTH * 0.6)),
+        // It lies along the ring: upright where the ring is.
+        Math.abs(Math.sin(angle)) >= Math.SQRT1_2 ? [0.75, 0.34, 0.42] : [0.34, 0.75, 0.42],
+      ),
+      style: used ? "solid" : "ghost",
+    });
+  for (const { part, angle, used } of others) {
+    housing(part, angle, used);
+    shapes.push({
+      type: "line",
+      id: `${part}-detector`,
+      part,
+      points: arcAcross(angle).map((point) => project(add(point, scale(axis, DEPTH * 0.6)))),
+      width: 3.2,
+      opacity: 0.35,
+    });
+  }
+  housing("tube", tubeAngle, tubeRecorded);
   shapes.push({
     type: "line",
     id: "detector",
@@ -184,10 +232,17 @@ export const buildCtScene = (state: CtStateLike): IsoScene => {
   if (kv || ma) {
     labels.push({ id: "tube", part: "tube", at: tubeTop, place: "above", text: [kv, ma].filter(Boolean).join(" · ") });
   }
+  for (const { part, angle, used, voltage, current } of others) {
+    const text = [shown(voltage), shown(current)].filter(Boolean).join(" · ");
+    if (!used || !text) continue;
+    const right = Math.cos(angle) >= 0;
+    const at = add(inRing(ORBIT + 0.05, angle), add([right ? 0.2 : -0.2, 0, 0], scale(axis, DEPTH * 0.6)));
+    labels.push({ id: part, part, at: project(at), place: right ? "right" : "left", text });
+  }
   if (sid) {
     // Off the detector's far end, clear of the trajectory label under the table.
-    const detectorEnd = project(add(inRing(ORBIT, -Math.PI / 2 + 0.6), scale(axis, DEPTH * 0.6)));
-    labels.push({ id: "sid", part: "detector", at: detectorEnd, place: "right", text: `SID ${sid}` });
+    const detectorEnd = project(add(inRing(ORBIT, across + 0.6), scale(axis, DEPTH * 0.6)));
+    labels.push({ id: "sid", part: "detector", at: detectorEnd, place: Math.cos(across + 0.6) < 0 ? "left" : "right", text: `SID ${sid}` });
   }
   if (paths.length > 0) {
     const pitch = plain(state.pitch);
@@ -212,19 +267,35 @@ export const buildCtScene = (state: CtStateLike): IsoScene => {
     part: "tube",
     at: project(tubeCenter),
     hover: {
-      title: "X-ray tube",
+      title: state.tubeName ?? "X-ray tube",
       details: details([
         ["voltage", kv],
         ["current", ma],
         ["exposure time", shown(state.exposureTime)],
         ["exposure", shown(state.exposure)],
         ["focal spot", shown(state.focalSpot)],
+        ["filter", state.filtration ?? null],
       ]),
     },
   });
+  for (const { part, angle, name, used, voltage, current, focalSpot } of others) {
+    hotspots.push({
+      part,
+      at: project(inRing(ORBIT + 0.05, angle)),
+      hover: {
+        title: name,
+        kind: used ? "shone alongside" : "did not shine",
+        details: details([
+          ["voltage", shown(voltage)],
+          ["current", shown(current)],
+          ["focal spot", shown(focalSpot)],
+        ]),
+      },
+    });
+  }
   hotspots.push({
     part: "detector",
-    at: project(inRing(ORBIT, -Math.PI / 2)),
+    at: project(inRing(ORBIT, across)),
     hover: {
       title: "Detector",
       details: details([
@@ -244,6 +315,7 @@ export const buildCtScene = (state: CtStateLike): IsoScene => {
         ["acquisition", acquisition],
         ["pitch", plain(state.pitch)],
         ["tilt", tiltText],
+        ["angle", angleTextOf],
       ]),
     },
   });
@@ -262,13 +334,14 @@ export const inspectCt = (state: CtStateLike): InspectSection[] => [
   {
     id: "tube",
     part: "tube",
-    title: "X-ray tube",
+    title: state.tubeName ?? "X-ray tube",
     rows: [
       { label: "tube voltage", value: shown(state.tubeVoltage) },
       { label: "tube current", value: shown(state.tubeCurrent) },
       { label: "exposure time", value: shown(state.exposureTime) },
       { label: "exposure", value: shown(state.exposure) },
       { label: "focal spot", value: shown(state.focalSpot) },
+      { label: "filter", value: state.filtration ?? null },
     ],
   },
   {
@@ -289,6 +362,7 @@ export const inspectCt = (state: CtStateLike): InspectSection[] => [
       { label: "acquisition", value: state.acquisition ? (CT_ACQUISITION[state.acquisition] ?? state.acquisition) : null },
       { label: "pitch", value: plain(state.pitch) },
       { label: "tilt", value: angleText(state.gantryTilt) },
+      { label: "angle", value: angleText(state.gantryAngle) },
     ],
   },
   {

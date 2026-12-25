@@ -1,0 +1,39 @@
+# How a dataset was recorded, once and over its axes: the client works out what held at a position
+# itself (`mikro/lib/recording`), so probing asks the server nothing.
+query GetDatasetRecording($id: ID!) {
+  arrayDataset(id: $id) {
+    id
+    axisNames
+    shape
+    # Of which kind each axis is: what one turn of a loop is called.
+    intrinsicSystem {
+      id
+      axes {
+        id
+        name
+        type
+      }
+    }
+    recordedWith {
+      ...RecordedInstrument
+    }
+    recording {
+      ...Recording
+    }
+  }
+}
+
+# Where the numbers of a LOOKUP are: the array it names.
+query GetLookupArray($id: ID!) {
+  arrayDataset(id: $id) {
+    id
+    axisNames
+    dataArrays {
+      id
+      level
+      store {
+        ...ViewerStore
+      }
+    }
+  }
+}

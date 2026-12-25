@@ -3,6 +3,7 @@ import * as React from 'react';
 import {Path, Text as SvgText} from 'react-native-svg';
 import {act, create, type ReactTestInstance, type ReactTestRenderer} from 'react-test-renderer';
 
+jest.mock('@/lib/mikro/recording/useRecording', () => ({ useRecordingAt: () => [], useDatasetRecording: () => ({ recorded: undefined, loading: false }) }));
 jest.mock('@/lib/mikro/funcs', () => ({}));
 jest.mock('sonner-native', () => ({toast: {info: jest.fn(), error: jest.fn(), success: jest.fn()}}));
 jest.mock('expo-clipboard', () => ({setStringAsync: jest.fn(async () => true)}));
@@ -15,6 +16,7 @@ jest.mock('@rn-primitives/slot', () => {
 import {CT_SPIRAL, MR_DWI, RIG_VOLTAGE_CLAMP} from '../fixtures';
 import {CtSchematic, RigSchematic} from '../HardwareSchematics';
 import {brightfield, confocal, widefield} from '../lightpath/lightPath.fixtures';
+import {fromGraph} from '../lightpath/lightPathModel';
 import {LightPathSchematic} from '../lightpath/LightPathSchematic';
 import {MrSchematic} from '../MrSchematic';
 import {AnchorCard} from '@/lib/mikro/viewer/AnchorSheet';
@@ -49,20 +51,20 @@ describe('the light path drawing', () => {
     ['confocal', confocal],
     ['brightfield', brightfield],
   ])('labels every element of %s and gives each a tap target', async (_name, graph) => {
-    const renderer = await draw(<LightPathSchematic graph={graph} />);
+    const renderer = await draw(<LightPathSchematic path={fromGraph(graph)} />);
     const labels = svgText(renderer);
     for (const element of graph.elements) expect(labels.some(label => element.label.startsWith(label.replace('…', '')))).toBe(true);
     for (const element of graph.elements) expect(targets(renderer).has(element.label)).toBe(true);
   });
 
   it('draws in pixel units, so strokes stay thin whatever the scene size', async () => {
-    const renderer = await draw(<LightPathSchematic graph={confocal} />);
+    const renderer = await draw(<LightPathSchematic path={fromGraph(confocal)} />);
     const widths = renderer.root.findAllByType(Path).map(node => node.props.strokeWidth as number | undefined);
     expect(widths.every(width => width === undefined || width <= 5)).toBe(true);
   });
 
   it("shows a tapped element's card under the picture", async () => {
-    const renderer = await draw(<LightPathSchematic graph={widefield} />);
+    const renderer = await draw(<LightPathSchematic path={fromGraph(widefield)} />);
     const label = widefield.elements[0].label;
     const before = textOf(renderer.root);
     await act(async () => targets(renderer).get(label)!.props.onPress());
@@ -81,7 +83,7 @@ describe('the hardware drawings', () => {
     const renderer = await draw(element);
     expect(svgText(renderer).length).toBeGreaterThan(0);
     const paints = renderer.root.findAllByType(Path).flatMap(node => [node.props.fill, node.props.stroke]);
-    expect(paints.filter(paint => paint === 'energy' || paint === 'warm' || paint === 'currentColor' || String(paint).startsWith('var('))).toEqual([]);
+    expect(paints.filter(paint => paint === 'energy' || paint === 'warm' || paint === 'cool' || paint === 'currentColor' || String(paint).startsWith('var('))).toEqual([]);
   });
 });
 

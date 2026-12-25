@@ -1,19 +1,22 @@
 import {Text} from '@/components/ui/text';
-import type {LightpathGraphFragment} from '@/lib/mikro/api/graphql';
+import {useThemeColors} from '@/lib/theme/BrandProvider';
+import {Ruler} from 'lucide-react-native';
 import * as React from 'react';
 import {Pressable, View} from 'react-native';
 import Svg, {G, Path, Text as SvgText} from 'react-native-svg';
-import {clip, fitFrame, type Fit, type Frame} from '../draw';
+import {clip, onCanvas, type Fit} from '../draw';
+import {fitFrame, type Frame} from '../iso';
 import {MONO, useSchematicPalette, type SchematicPalette} from '../palette';
 import {PartDetails, SchematicInspector} from '../SchematicInspector';
 import {boxFaces, depth, partFaces, project, type Face, type Point} from './isometric';
 import {ELEMENT_PARTS, layoutLightPath, type LayoutNode, type LightPathLayout, type PartTone} from './lightPathLayout';
-import {KIND_LABEL, buildLightPath, elementDetails, inspectLightPath, wavelengthToColor, type PathState} from './lightPathModel';
+import {KIND_LABEL, buildLightPath, inspectLightPath, wavelengthToColor, type DrawnPath} from './lightPathModel';
 
 /**
  * orkestrator-next's `LightPathSchematic` for react-native-svg: the stand in
  * faint outline, the recorded elements standing on it, and the beam running
- * through them in its own colour. Without the 3D view (the phone's 3D is
+ * through them in its own colour. Light that was on at another moment than the
+ * picture's, and what only that met, is there as well: faintly. Without the 3D view (the phone's 3D is
  * WebGPU-only, not worth a GPU context per anchor); a tap on an element
  * lights it and shows its card under the picture instead of a hover card.
  */
@@ -28,35 +31,55 @@ const MAX_ASPECT = 2.6;
 const PADDING = 0.3;
 const LABEL_SIZE = 9;
 
-const frameOf = (layout: LightPathLayout): Frame => {
-  const points: Point[] = [
-    ...layout.ghost.flatMap(part => boxFaces(part.center, part.size).flatMap(face => face.points)),
-    ...layout.nodes.flatMap(node => ELEMENT_PARTS[node.entry.kind].flatMap(part => partFaces(node, part).flatMap(face => face.points))),
-    ...layout.beams.flatMap(beam => beam.points.map(project)),
-  ];
-  if (points.length === 0) return {x: 0, y: 0, width: 1, height: 1};
-  let x = Math.min(...points.map(point => point[0])) - PADDING;
-  let y = Math.min(...points.map(point => point[1])) - PADDING;
-  let width = Math.max(...points.map(point => point[0])) + PADDING - x;
-  // Arm labels hang under their element.
-  let height = Math.max(...points.map(point => point[1])) + PADDING * 2 - y;
-  // Pad to the allowed shape rather than letterbox.
-  if (width / height < MIN_ASPECT) {
-    const wider = height * MIN_ASPECT;
-    x -= (wider - width) / 2;
-    width = wider;
-  } else if (width / height > MAX_ASPECT) {
-    const taller = width / MAX_ASPECT;
-    y -= (taller - height) / 2;
-    height = taller;
+const nameOf = ({entry}: LayoutNode) => entry.element.label || KIND_LABEL[entry.kind];
+
+type NamePlace = 'right' | 'left' | 'above' | 'below';
+const ANCHOR: Record<NamePlace, 'start' | 'end' | 'middle'> = {right: 'start', left: 'end', above: 'middle', below: 'middle'};
+/** From the point a name is written at to its baseline, in label sizes. */
+const BASELINE: Record<NamePlace, number> = {right: 0.35, left: 0.35, above: 0, below: 0.75};
+
+/** Under its part, or beside it on the stand's axis, where the next one is right below: wherever no other part stands. */
+const namePlace = (node: LayoutNode, {nodes}: LightPathLayout): NamePlace => {
+  const [u, v] = project(node.position);
+  const others = nodes
+    .filter(other => other !== node)
+    .map(other => project(other.position))
+    .map(([otherU, otherV]) => [otherU - u, otherV - v]);
+  if (node.axis === 'y' && node.entry.arm !== 'side') {
+    return others.some(([right, down]) => right > 0.3 && right < 1.6 && Math.abs(down) < 0.6) ? 'left' : 'right';
   }
-  return {x, y, width, height};
+  // Right under it, or in the lane before it.
+  return others.some(([right, down]) => down > 0 && (Math.abs(right) < 0.1 ? down < 1.2 : right < 0 && right > -1 && down < 0.5)) ? 'above' : 'below';
 };
+
+const nameAt = (node: LayoutNode, place: NamePlace): Point => {
+  const [u, v] = project(node.position);
+  if (place === 'right') return [u + 0.62, v];
+  if (place === 'left') return [u - 0.62, v];
+  return [u, place === 'above' ? v - 0.55 : v + 0.5];
+};
+
+const frameOf = (layout: LightPathLayout): Frame =>
+  fitFrame(
+    [
+      ...layout.ghost.flatMap(part => boxFaces(part.center, part.size).flatMap(face => face.points)),
+      ...layout.nodes.flatMap(node => ELEMENT_PARTS[node.entry.kind].flatMap(part => partFaces(node, part).flatMap(face => face.points))),
+      ...layout.beams.flatMap(beam => beam.points.map(project)),
+    ],
+    layout.nodes.map(node => {
+      const place = namePlace(node, layout);
+      return {at: nameAt(node, place), text: nameOf(node), side: place === 'right' || place === 'left' ? place : 'middle'};
+    }),
+    {minAspect: MIN_ASPECT, maxAspect: MAX_ASPECT, padding: PADDING},
+  );
+
+/** How much of itself is left of what was not on for the picture. */
+const FAINT = 0.5;
 
 const nodeColor = (node: LayoutNode, palette: SchematicPalette) => (node.nm === null ? undefined : palette.resolve(wavelengthToColor(node.nm)));
 
 const ElementSolid = ({node, lit, fit, palette}: {node: LayoutNode; lit: boolean; fit: Fit; palette: SchematicPalette}) => (
-  <G>
+  <G opacity={node.entry.element.when && !lit ? FAINT : 1}>
     {ELEMENT_PARTS[node.entry.kind].map((part, partIndex) =>
       partFaces(node, part).map((face, faceIndex) => {
         // A filter, a dichroic and the sample take the colour of their light.
@@ -78,20 +101,15 @@ const ElementSolid = ({node, lit, fit, palette}: {node: LayoutNode; lit: boolean
   </G>
 );
 
-export function LightPathSchematic({
-  graph,
-  state,
-}: {
-  graph: LightpathGraphFragment;
-  /** How the instrument was set: beam colours and element settings. */
-  state?: PathState;
-}) {
+export function LightPathSchematic({path}: {path: DrawnPath}) {
   const palette = useSchematicPalette();
-  const layout = React.useMemo(() => layoutLightPath(buildLightPath(graph, state)), [graph, state]);
+  const colors = useThemeColors();
+  const [byPose, setByPose] = React.useState(false);
+  const layout = React.useMemo(() => layoutLightPath(buildLightPath(path), {byPose}), [path, byPose]);
   const frame = React.useMemo(() => frameOf(layout), [layout]);
-  const fit = React.useMemo(() => fitFrame(frame), [frame]);
+  const fit = React.useMemo(() => onCanvas(frame), [frame]);
   const [selected, setSelected] = React.useState<string | null>(null);
-  const inspection = React.useMemo(() => ({title: 'Light path', sections: inspectLightPath(graph, state), raw: graph}), [graph, state]);
+  const inspection = React.useMemo(() => ({title: 'Light path', sections: inspectLightPath(path), raw: path.raw}), [path]);
   // Far to near, so a part in front covers the one behind it.
   const nodes = React.useMemo(() => [...layout.nodes].sort((a, b) => depth(a.position) - depth(b.position)), [layout]);
   const picked = nodes.find(node => node.id === selected);
@@ -102,7 +120,7 @@ export function LightPathSchematic({
     <View className="w-full gap-1.5">
       <View
         style={{width: '100%', aspectRatio: frame.width / frame.height}}
-        accessibilityLabel={`Light path: ${nodes.map(node => node.entry.element.label).join(', ')}`}
+        accessibilityLabel={`Light path: ${nodes.map(nameOf).join(', ')}`}
       >
         <Svg width="100%" height="100%" viewBox={`0 0 ${fit.width} ${fit.height}`}>
           <G>
@@ -125,7 +143,7 @@ export function LightPathSchematic({
             const d = fit.path(beam.points.map(project), false);
             const color = beam.nm === null ? palette.ink : palette.resolve(wavelengthToColor(beam.nm));
             return (
-              <G key={beam.id}>
+              <G key={beam.id} opacity={beam.beam.faint ? FAINT : 1}>
                 {beam.nm !== null ? <Path d={d} fill="none" stroke={color} strokeOpacity={0.28} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" /> : null}
                 <Path
                   d={d}
@@ -145,21 +163,20 @@ export function LightPathSchematic({
             <ElementSolid key={node.id} node={node} lit={selected === node.id} fit={fit} palette={palette} />
           ))}
           {nodes.map(node => {
-            const [u, v] = project(node.position);
-            const beside = node.axis === 'y';
-            const [x, y] = fit.px(beside ? [u + 0.62, v] : [u, v + 0.5]);
+            const place = namePlace(node, layout);
+            const [x, y] = fit.px(nameAt(node, place));
             return (
               <SvgText
                 key={node.id}
                 x={x}
-                y={y + (beside ? LABEL_SIZE * 0.35 : LABEL_SIZE * 0.75)}
+                y={y + LABEL_SIZE * BASELINE[place]}
                 fontSize={LABEL_SIZE}
                 fontFamily={MONO}
-                textAnchor={beside ? 'start' : 'middle'}
+                textAnchor={ANCHOR[place]}
                 fill={palette.ink}
-                fillOpacity={selected === node.id ? 1 : 0.6}
+                fillOpacity={selected === node.id ? 1 : node.entry.element.when ? 0.4 : 0.6}
               >
-                {clip(node.entry.element.label || KIND_LABEL[node.entry.kind], 12)}
+                {clip(nameOf(node))}
               </SvgText>
             );
           })}
@@ -168,17 +185,29 @@ export function LightPathSchematic({
           <Pressable
             key={node.id}
             onPress={() => setSelected(current => (current === node.id ? null : node.id))}
-            accessibilityLabel={node.entry.element.label || KIND_LABEL[node.entry.kind]}
+            accessibilityLabel={nameOf(node)}
             style={{position: 'absolute', ...fit.at(project(node.position)), width: 28, height: 28, marginLeft: -14, marginTop: -14, borderRadius: 14}}
           />
         ))}
+        {layout.canBePosed ? (
+          <Pressable
+            onPress={() => setByPose(on => !on)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Show the parts where they really stood"
+            accessibilityState={{selected: layout.posed}}
+            style={{position: 'absolute', right: 0, top: 0, padding: 4, opacity: layout.posed ? 1 : 0.5}}
+          >
+            <Ruler size={14} color={colors.foreground} />
+          </Pressable>
+        ) : null}
       </View>
       {picked ? (
         <PartDetails
           hover={{
-            title: picked.entry.element.label || KIND_LABEL[picked.entry.kind],
+            title: nameOf(picked),
             kind: KIND_LABEL[picked.entry.kind],
-            details: elementDetails(picked.entry.element, picked.entry.state),
+            details: picked.entry.element.details,
           }}
         />
       ) : null}

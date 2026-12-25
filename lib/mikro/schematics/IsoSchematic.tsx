@@ -1,16 +1,16 @@
 import * as React from 'react';
 import {Pressable, View} from 'react-native';
 import Svg, {ClipPath, Defs, G, Path, Text as SvgText} from 'react-native-svg';
-import {clip, fitFrame, type Fit} from './draw';
+import {clip, onCanvas, type Fit} from './draw';
 import type {SchematicInspection} from './inspection';
 import {SHADE, type Point} from './iso';
 import {MONO, useSchematicPalette, type SchematicPalette} from './palette';
-import {ENERGY, frameOf, type IsoScene, type SchematicLabel, type SchematicLine, type SchematicSolid} from './scene';
+import {ENERGY, LABEL_OFFSET, frameOf, type IsoScene, type SchematicLabel, type SchematicLine, type SchematicSolid} from './scene';
 import {PartDetails, SchematicInspector} from './SchematicInspector';
 
 /**
  * orkestrator-next's `IsoSchematic` for react-native-svg: the drawing the rig,
- * MR and CT spokes share. Hover becomes a tap: a tapped part lights up and its
+ * MR, CT, EM and probe spokes share. Hover becomes a tap: a tapped part lights up and its
  * card opens under the picture, where the hover card stood.
  */
 
@@ -90,13 +90,6 @@ const Line = ({shape, lit, clipId, fit, palette}: {shape: SchematicLine; lit: bo
   );
 };
 
-const OFFSET: Record<SchematicLabel['place'], Point> = {
-  below: [0, 0.28],
-  above: [0, -0.22],
-  right: [0.25, 0],
-  left: [-0.25, 0],
-};
-
 const ANCHOR: Record<SchematicLabel['place'], 'middle' | 'start' | 'end'> = {below: 'middle', above: 'middle', right: 'start', left: 'end'};
 
 /** From the point a label hangs off to its baseline, in pixels: below hangs under, the sides centre on it. */
@@ -120,7 +113,7 @@ export function IsoSchematic({
 }) {
   const palette = useSchematicPalette();
   const frame = React.useMemo(() => frameOf(scene, minAspect, maxAspect), [scene, minAspect, maxAspect]);
-  const fit = React.useMemo(() => fitFrame(frame), [frame]);
+  const fit = React.useMemo(() => onCanvas(frame), [frame]);
   const [selected, setSelected] = React.useState<string | null>(null);
   // Clip ids are document-wide: one sheet lists several schematics.
   const uid = React.useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -150,7 +143,7 @@ export function IsoSchematic({
             );
           })}
           {scene.labels.map(label => {
-            const [du, dv] = OFFSET[label.place];
+            const [du, dv] = LABEL_OFFSET[label.place];
             const [x, y] = fit.px([label.at[0] + du, label.at[1] + dv]);
             const lit = label.part !== undefined && label.part === selected;
             return (
@@ -164,7 +157,7 @@ export function IsoSchematic({
                 fill={label.energy ? palette.resolve(ENERGY) : palette.ink}
                 fillOpacity={lit ? 1 : selected === null ? 0.8 : 0.45}
               >
-                {clip(label.text, 18)}
+                {clip(label.text)}
               </SvgText>
             );
           })}

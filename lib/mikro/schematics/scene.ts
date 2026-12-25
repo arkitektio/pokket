@@ -1,4 +1,4 @@
-import type { Face, Point } from "./iso";
+import { fitFrame, type Face, type Frame, type Point } from "./iso";
 
 /**
  * The scene every hardware schematic is drawn from, as orkestrator-next's
@@ -17,6 +17,9 @@ export const ENERGY = "energy";
 
 /** A warm tint (a heated bath): orkestrator's `var(--chart-1)`, resolved the same way. */
 export const WARM = "warm";
+
+/** A specimen in a column: orkestrator's `var(--chart-2)`, resolved the same way. */
+export const COOL = "cool";
 
 export type SchematicDetail = { label: string; value: string };
 
@@ -91,30 +94,27 @@ export type IsoScene = {
   aria: string;
 };
 
-type Frame = { x: number; y: number; width: number; height: number };
-
 const PADDING = 0.35;
 
-/** The scene's extent, padded to an allowed shape rather than letterboxed. */
-export const frameOf = (scene: IsoScene, minAspect = 1.35, maxAspect = 2.6): Frame => {
-  const points: Point[] = [
-    ...scene.shapes.flatMap((shape) => (shape.type === "solid" ? shape.faces.flatMap((face) => face.points) : shape.points)),
-    ...scene.labels.map((label) => label.at),
-  ];
-  if (points.length === 0) return { x: 0, y: 0, width: 1, height: 1 };
-  let x = Math.min(...points.map((point) => point[0])) - PADDING;
-  let y = Math.min(...points.map((point) => point[1])) - PADDING;
-  let width = Math.max(...points.map((point) => point[0])) + PADDING - x;
-  // Labels hang under their part.
-  let height = Math.max(...points.map((point) => point[1])) + PADDING * 2 - y;
-  if (width / height < minAspect) {
-    const wider = height * minAspect;
-    x -= (wider - width) / 2;
-    width = wider;
-  } else if (width / height > maxAspect) {
-    const taller = width / maxAspect;
-    y -= (taller - height) / 2;
-    height = taller;
-  }
-  return { x, y, width, height };
+/** How far a label stands off what it names. */
+export const LABEL_OFFSET: Record<SchematicLabel["place"], Point> = {
+  below: [0, 0.28],
+  above: [0, -0.22],
+  right: [0.25, 0],
+  left: [-0.25, 0],
 };
+
+/** The scene's extent and that of its labels, padded to an allowed shape rather than letterboxed. */
+export const frameOf = (scene: IsoScene, minAspect = 1.35, maxAspect = 2.6): Frame =>
+  fitFrame(
+    [
+      ...scene.shapes.flatMap((shape) => (shape.type === "solid" ? shape.faces.flatMap((face) => face.points) : shape.points)),
+      ...scene.labels.map((label) => label.at),
+    ],
+    scene.labels.map(({ at, place, text }) => ({
+      at: [at[0] + LABEL_OFFSET[place][0], at[1] + LABEL_OFFSET[place][1]],
+      text,
+      side: place === "left" || place === "right" ? place : "middle",
+    })),
+    { minAspect, maxAspect, padding: PADDING },
+  );

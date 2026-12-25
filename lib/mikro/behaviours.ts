@@ -1,6 +1,6 @@
 import {
-
   CalendarClock,
+  Dna,
   Droplet,
   Fingerprint,
   Link2,
@@ -23,6 +23,7 @@ export const BEHAVIOUR_LABEL: Record<BehaviourType, string> = {
   [BehaviourType.Stains]: "Stains",
   [BehaviourType.Binds]: "Binds",
   [BehaviourType.Bears]: "Carries",
+  [BehaviourType.Encodes]: "Codes for",
   [BehaviourType.Expires]: "Expires",
   [BehaviourType.Relates]: "Relates",
   [BehaviourType.Storable]: "Stored",
@@ -37,6 +38,7 @@ export const BEHAVIOUR_ICON: Record<BehaviourType, LucideIcon> = {
   [BehaviourType.Stains]: Droplet,
   [BehaviourType.Binds]: Magnet,
   [BehaviourType.Bears]: Link2,
+  [BehaviourType.Encodes]: Dna,
   [BehaviourType.Expires]: CalendarClock,
   [BehaviourType.Relates]: Waypoints,
   [BehaviourType.Storable]: Refrigerator,
@@ -52,6 +54,7 @@ const ORDER: BehaviourType[] = [
   BehaviourType.Stains,
   BehaviourType.Binds,
   BehaviourType.Bears,
+  BehaviourType.Encodes,
   BehaviourType.Relates,
   BehaviourType.Storable,
   BehaviourType.Expires,

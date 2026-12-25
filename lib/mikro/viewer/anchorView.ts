@@ -1,3 +1,5 @@
+import type {InView} from '@/lib/mikro/recording/inView';
+import type {ChannelNames, RecordedPosition} from '@/lib/mikro/recording/recordedGroups';
 import type {ViewerLayer} from './model';
 import {stepIndex, type Position} from './plan';
 
@@ -85,4 +87,36 @@ export const partitionAnchors = <A extends {coordinates?: unknown}>(anchors: rea
     else hidden.push({anchor, why: whyNot(match.pins)});
   }
   return {active, hidden};
+};
+
+/** Every place of a dataset the layers show, one per channel; an axis shown whole is left open. */
+export const recordingPlaces = (
+  coverages: readonly Coverage[],
+  named: {axis: string; names: ChannelNames} | null,
+): RecordedPosition<null>[] => {
+  const places = new Map<string, RecordedPosition<null>>();
+  for (const {fixed} of coverages) {
+    let positions: Record<string, number>[] = [{}];
+    for (const [axis, indices] of fixed) positions = positions.flatMap(at => [...indices].map(index => ({...at, [axis]: index})));
+    for (const at of positions) {
+      const channel = named ? (at[named.axis] ?? null) : null;
+      places.set(JSON.stringify(Object.entries(at).sort()), {
+        reading: null,
+        // Without names, what tells the layers of a lens apart is an axis called c.
+        channel: channel ?? at.c ?? null,
+        label: channel === null ? null : named?.names.get(channel),
+        at,
+      });
+    }
+  }
+  return [...places.values()].sort((a, b) => (a.channel ?? 0) - (b.channel ?? 0));
+};
+
+/** The same as one thing looked at: along each axis every index some layer reads. */
+export const recordingView = (coverages: readonly Coverage[]): InView => {
+  const only = new Map<string, Set<number>>();
+  for (const {fixed} of coverages) {
+    for (const [axis, indices] of fixed) only.set(axis, new Set([...(only.get(axis) ?? []), ...indices]));
+  }
+  return Object.fromEntries([...only].map(([axis, indices]) => [axis, {only: [...indices].sort((a, b) => a - b)}]));
 };

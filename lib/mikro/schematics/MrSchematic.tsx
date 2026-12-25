@@ -2,7 +2,7 @@ import * as React from 'react';
 import {View} from 'react-native';
 import Svg, {G, Path, Text as SvgText} from 'react-native-svg';
 import {CANVAS} from './draw';
-import {deviceSections, type DeviceLike} from './inspection';
+import {deviceSections, type DeviceLike, type InspectSection} from './inspection';
 import {IsoSchematic} from './IsoSchematic';
 import {buildMrScene, inspectMr, type MrStateLike} from './mrScene';
 import {buildSequenceLayout, type SeqTone, type SequenceLayout} from './mrSequence';
@@ -69,7 +69,7 @@ export function MrSequenceDiagram({layout}: {layout: SequenceLayout}) {
             fontSize={FONT}
             fontFamily={MONO}
             fill={text.tone === 'rf' ? energy : palette.ink}
-            fillOpacity={text.tone === 'rf' ? 1 : 0.8}
+            fillOpacity={(text.tone === 'rf' ? 1 : 0.8) * (text.faint ? 0.55 : 1)}
           >
             {text.text}
           </SvgText>
@@ -115,12 +115,19 @@ export function MrSequenceDiagram({layout}: {layout: SequenceLayout}) {
 }
 
 /** A recorded MR scanner state: the magnet (`mrScene.ts`) over its sequence timing. */
-export function MrSchematic({state}: {state: MrStateLike & {devices?: readonly DeviceLike[] | null}}) {
+export function MrSchematic({
+  state,
+  parts,
+}: {
+  state: MrStateLike & {devices?: readonly DeviceLike[] | null};
+  /** Each part it was recorded with and how that was set, for the inspector. */
+  parts?: readonly InspectSection[];
+}) {
   const scene = React.useMemo(() => buildMrScene(state), [state]);
   const sequence = React.useMemo(() => buildSequenceLayout(state), [state]);
   const inspection = React.useMemo(
-    () => ({title: 'MR scanner', sections: [...inspectMr(state), ...deviceSections(state.devices)], raw: state}),
-    [state],
+    () => ({title: 'MR scanner', sections: [...inspectMr(state), ...deviceSections(state.devices), ...(parts ?? [])], raw: state}),
+    [state, parts],
   );
   return (
     <IsoSchematic scene={scene} minAspect={1.5} inspection={inspection}>

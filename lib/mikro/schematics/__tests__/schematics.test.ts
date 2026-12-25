@@ -1,12 +1,18 @@
-import { describe, expect, it } from "@jest/globals";
+import { describe, expect, it, jest } from "@jest/globals";
+
+jest.mock("@/lib/mikro/funcs", () => ({}));
+
+/* eslint-disable import/first */
 import { CT_SEQUENCED_TILTED, CT_SPIRAL, MR_DWI, MR_MPRAGE, RIG_VOLTAGE_CLAMP } from "../fixtures";
 import { buildCtScene, trajectoryOf } from "../ctScene";
-import { project, sphereOutline, type Vec3 } from "../iso";
+import { fitFrame, project, sphereOutline, type Vec3 } from "../iso";
 import { buildMrScene } from "../mrScene";
 import { buildSequenceLayout } from "../mrSequence";
 import { angleText, celsius, degrees, millis } from "../quantity";
+import { buildProbeScene } from "../probeScene";
 import { buildRigScene, holdingOf } from "../rigScene";
 import type { IsoScene } from "../scene";
+/* eslint-enable import/first */
 
 const ids = (scene: IsoScene) => scene.shapes.map((shape) => shape.id);
 const labelTexts = (scene: IsoScene) => scene.labels.map((label) => label.text);
@@ -54,7 +60,52 @@ describe("iso", () => {
   });
 });
 
+describe("the frame", () => {
+  const wide = (text: string, side: "left" | "right" | "middle") =>
+    fitFrame([[0, 0], [4, 3]], [{ at: [side === "left" ? 0 : 4, 1], text, side }], { minAspect: 1, maxAspect: 3, padding: 0.3 });
+
+  it("makes room for a name on either side, in a narrow panel", () => {
+    const text = "diffraction · 0.48 ms";
+    const [left, right] = [wide(text, "left"), wide(text, "right")];
+    const needed = (frame: { width: number }) => (text.length * 5.45 * frame.width) / 264;
+    expect(-left.x).toBeGreaterThanOrEqual(needed(left) - 0.05);
+    expect(right.x + right.width - 4).toBeGreaterThanOrEqual(needed(right) - 0.05);
+  });
+
+  it("stays as it is where names fit", () => {
+    expect(wide("Cm", "middle")).toEqual(fitFrame([[0, 0], [4, 3]], [], { minAspect: 1, maxAspect: 3, padding: 0.3 }));
+  });
+});
+
+describe("probe", () => {
+  it("shows the probe that recorded this, and counts its contacts", () => {
+    const probe = (id: string, read: boolean) => ({ id, name: id, contacts: 384, read, details: [] });
+    const scene = buildProbeScene({
+      probes: [probe("a", false), probe("b", true)],
+      stimulators: [{ id: "s", name: "Stimulator", caption: "50 µA", details: [] }],
+    });
+    expect(styleOf(scene, "a")).toBe("ghost");
+    expect(styleOf(scene, "b")).toBe("solid");
+    expect(labelTexts(scene)).toEqual(["384 contacts", "Stimulator · 50 µA"]);
+    expect(ids(scene).filter((id) => id.startsWith("b-contact"))).toHaveLength(26);
+  });
+
+  it("draws as many contacts as there are, and none nobody counted", () => {
+    const drawn = (contacts: number | null) =>
+      ids(buildProbeScene({ probes: [{ id: "p", name: "p", contacts, read: true, details: [] }] })).filter((id) => id.includes("contact"));
+    expect(drawn(16)).toHaveLength(16);
+    expect(drawn(null)).toEqual([]);
+  });
+});
+
 describe("rig", () => {
+  it("draws up to four cells, and says how many more there were", () => {
+    const cell = { name: "Pipette", mode: "CURRENT_CLAMP", holdingCurrent: "0 pA" };
+    const scene = buildRigScene({ ...RIG_VOLTAGE_CLAMP, name: "Read", others: Array.from({ length: 7 }, () => cell) });
+    expect(ids(scene).filter((id) => id.startsWith("cell"))).toEqual(["cell", "cell-2", "cell-3", "cell-4"]);
+    expect(labelTexts(scene)).toContain("and 4 more");
+  });
+
   it("hangs every recorded value where it was measured", () => {
     const scene = buildRigScene(RIG_VOLTAGE_CLAMP);
     expect(labelTexts(scene)).toEqual(["VC · -70 mV", "Rs 12 MΩ", "Cm 25 pF", "34 °C"]);

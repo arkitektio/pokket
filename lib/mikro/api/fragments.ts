@@ -6,12 +6,34 @@
       }
       const result: PossibleTypesResultData = {
   "possibleTypes": {
+    "AxisValue": [
+      "ConstantValue",
+      "LinearValue",
+      "ListValue",
+      "LookupValue",
+      "PiecesValue",
+      "SumValue"
+    ],
     "ChartLayer": [
       "AnnotationChartLayer",
       "DistributionChartLayer",
       "PointsChartLayer",
       "SeriesChartLayer",
       "TraceChartLayer"
+    ],
+    "EmComponent": [
+      "EmAperture",
+      "EmCorrector",
+      "EmCustomComponent",
+      "EmDetector",
+      "EmEnergyFilter",
+      "EmIonColumn",
+      "EmLens",
+      "EmMicroscope",
+      "EmMonochromator",
+      "EmPhasePlate",
+      "EmSource",
+      "EmStage"
     ],
     "FileLinkContainer": [
       "AnnotationCollection",
@@ -69,6 +91,21 @@
       "SparseLens",
       "TableLens"
     ],
+    "MrComponent": [
+      "MrCoil",
+      "MrCustomComponent",
+      "MrGradient",
+      "MrMagnet",
+      "MrScanner"
+    ],
+    "MrStep": [
+      "MrDiffuseStep",
+      "MrExciteStep",
+      "MrPrepareStep",
+      "MrReadStep",
+      "MrRefocusStep",
+      "MrSpoilStep"
+    ],
     "OpticalElement": [
       "ApertureElement",
       "BeamSplitterElement",
@@ -88,6 +125,14 @@
       "SampleElement",
       "ShutterElement",
       "WaveplateElement"
+    ],
+    "RecordedBlock": [
+      "RecordedGroup",
+      "RecordedHold",
+      "RecordedLoop",
+      "RecordedRead",
+      "RecordedReconstruction",
+      "RecordedRoutine"
     ],
     "Resident": [
       "AnnotationCollection",
@@ -162,6 +207,7 @@
       "DefaultDisplay",
       "DerivationConflict",
       "DistributionChartLayer",
+      "EmState",
       "Entity",
       "EntityKind",
       "Event",
@@ -228,6 +274,7 @@
       "SeriesChartLayer",
       "Setup",
       "SetupBlock",
+      "SetupPart",
       "SparseArray",
       "SparseAxisReference",
       "SparseDataset",
@@ -247,6 +294,7 @@
       "UnmappableTransformation",
       "User",
       "ValueHistogram",
+      "ValueMeaning",
       "VectorLayer",
       "ZarrStore"
     ]

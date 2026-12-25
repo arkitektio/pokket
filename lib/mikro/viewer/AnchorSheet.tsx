@@ -1,6 +1,9 @@
+import {RecordedBoxes} from '@/components/mikro/recording/RecordedBoxes';
+import {CodeButton} from '@/components/mikro/recording/RecordingCode';
 import {Text} from '@/components/ui/text';
 import {useGetLensAnchorsQuery, type PanelAnchorFragment} from '@/lib/mikro/api/graphql';
 import {CtSchematic, RigSchematic} from '@/lib/mikro/schematics/HardwareSchematics';
+import {fromGraph} from '@/lib/mikro/schematics/lightpath/lightPathModel';
 import {LightPathSchematic} from '@/lib/mikro/schematics/lightpath/LightPathSchematic';
 import {encodingText, MR_SEQUENCE} from '@/lib/mikro/schematics/mrScene';
 import {MrSchematic} from '@/lib/mikro/schematics/MrSchematic';
@@ -10,7 +13,10 @@ import {X} from 'lucide-react-native';
 import * as React from 'react';
 import {ActivityIndicator, Modal, Pressable, ScrollView, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {layerCoverage, partitionAnchors, type Coverage} from './anchorView';
+import {channelNames, type ChannelNames} from '@/lib/mikro/recording/recordedGroups';
+import type {RecordedLike} from '@/lib/mikro/recording/recordingAt';
+import {useDatasetRecording} from '@/lib/mikro/recording/useRecording';
+import {layerCoverage, partitionAnchors, recordingPlaces, recordingView, type Coverage} from './anchorView';
 import type {ViewerLayer} from './model';
 import type {Position} from './plan';
 
@@ -113,7 +119,8 @@ const sequenceText = (mr: {sequenceName?: string | null; sequence?: readonly str
 
 /** One anchor about what is shown: whichever of its parts it carries. */
 export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
-  const path = anchor.lightPath?.path;
+  const {lightPath} = anchor;
+  const path = React.useMemo(() => (lightPath?.path ? fromGraph(lightPath.path, lightPath.state) : null), [lightPath]);
   const microscope = anchor.microscope?.state;
   const stage = microscope?.stage ? [microscope.stage.x, microscope.stage.y, microscope.stage.z].map(show).filter(Boolean).join(' / ') : null;
   // A state that only names its instrument is the light path's header, as in orkestrator.
@@ -146,7 +153,7 @@ export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
       {path ? (
         <View className="gap-1">
           <Instrument title="Light path" instrument={anchor.lightPath?.instrument} />
-          <LightPathSchematic graph={path} state={anchor.lightPath?.state} />
+          <LightPathSchematic path={path} />
         </View>
       ) : null}
       {anchor.microscope && (microscopeRows || !path) ? (
@@ -231,12 +238,26 @@ export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
   );
 }
 
+/** How what is on screen was recorded, worked out anew as z, t and the layers change. */
+function RecordedHere({dataset, coverages, named}: {dataset: RecordedLike; coverages: readonly Coverage[]; named: {axis: string; names: ChannelNames} | null}) {
+  const positions = React.useMemo(() => recordingPlaces(coverages, named), [coverages, named]);
+  const view = React.useMemo(() => recordingView(coverages), [coverages]);
+  return (
+    <>
+      <RecordedBoxes dataset={dataset} positions={positions} />
+      {dataset.recording?.blocks.length ? <CodeButton dataset={dataset} view={view} /> : null}
+    </>
+  );
+}
+
 /** One lens: its anchors about what is shown, and how many are about something else. */
 function LensAnchors({lensId, name, coverages}: {lensId: string; name: string; coverages: readonly Coverage[]}) {
   const colors = useThemeColors();
   const [others, setOthers] = React.useState(false);
   const {data, loading, error} = useGetLensAnchorsQuery({variables: {id: lensId}, fetchPolicy: 'cache-first'});
   const anchors = data?.lens.activeAnchors;
+  const {recorded} = useDatasetRecording(data?.lens.__typename === 'ArrayLens' ? data.lens.dataset.id : null);
+  const named = React.useMemo(() => channelNames(anchors ?? []), [anchors]);
   const {active, hidden} = React.useMemo(() => partitionAnchors(anchors ?? [], coverages), [anchors, coverages]);
 
   return (
@@ -246,8 +267,9 @@ function LensAnchors({lensId, name, coverages}: {lensId: string; name: string; c
       </Text>
       {loading && !anchors ? <ActivityIndicator color={colors.primary} /> : null}
       {error ? <Text className="text-xs text-destructive">{error.message}</Text> : null}
-      {anchors && !anchors.length ? <Text className="text-xs text-muted-foreground">Nothing was recorded for this dataset.</Text> : null}
-      {anchors?.length && !active.length ? <Text className="text-xs text-muted-foreground">Nothing anchored to what is showing.</Text> : null}
+      {recorded ? <RecordedHere dataset={recorded} coverages={coverages} named={named} /> : null}
+      {anchors && !anchors.length && !recorded ? <Text className="text-xs text-muted-foreground">Nothing was recorded for this dataset.</Text> : null}
+      {anchors?.length && !active.length && !recorded ? <Text className="text-xs text-muted-foreground">Nothing anchored to what is showing.</Text> : null}
       {active.map(anchor => (
         <AnchorCard key={anchor.id} anchor={anchor} />
       ))}

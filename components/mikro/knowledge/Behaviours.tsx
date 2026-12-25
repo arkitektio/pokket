@@ -95,6 +95,8 @@ const Each = ({ attribute }: { attribute?: string | null }) => (
 
 type Behaviour = KindBehaviourFragment;
 
+const KindPill = ({ kind }: { kind: NonNullable<Behaviour['target']> }) => <LinkPill href={mikroRoute.entityKind(kind.id)} label={kind.label} kind={kind} />;
+
 /** What one behaviour says, below its name. */
 function Says({ behaviour }: { behaviour: Behaviour }) {
   const colors = useThemeColors();
@@ -127,6 +129,18 @@ function Says({ behaviour }: { behaviour: Behaviour }) {
           <LinkPill href={mikroRoute.entityKind(b.target.id)} label={b.target.label} kind={b.target} />
         </View>
       ) : null;
+    case BehaviourType.Encodes:
+      return (
+        <View className="flex-row flex-wrap items-center gap-1.5">
+          {b.target ? <KindPill kind={b.target} /> : null}
+          {b.promoter ? <Text className="text-sm text-muted-foreground">behind</Text> : null}
+          {b.promoter ? <KindPill kind={b.promoter} /> : null}
+          {b.needs.length ? <Text className="text-sm text-muted-foreground">once there is</Text> : null}
+          {b.needs.map((kind) => (
+            <KindPill key={kind.id} kind={kind} />
+          ))}
+        </View>
+      );
     case BehaviourType.Relates:
       return (
         <View className="flex-row flex-wrap items-center gap-1.5">

@@ -3,7 +3,7 @@ import {useScheme} from '@/lib/theme/appearance';
 import {buildBrandTokens, type ColorScheme} from '@/lib/theme/brandTokens';
 import * as React from 'react';
 import {Platform} from 'react-native';
-import {ENERGY, WARM} from './scene';
+import {COOL, ENERGY, WARM} from './scene';
 
 /**
  * What a schematic paints with. orkestrator's drawings inherit `currentColor`
@@ -39,6 +39,7 @@ export function buildSchematicPalette(ink: string, hue: number, chroma: number, 
   const energy = `hsl(${tokens['--chart-3']})`;
   // chart-1 is pale in both schemes: on a light card a deeper shade reads.
   const warm = `hsl(${tokens[scheme === 'light' ? '--chart-4' : '--chart-1']})`;
+  const cool = `hsl(${tokens['--chart-2']})`;
   return {
     ink,
     hole: 'black',
@@ -46,6 +47,7 @@ export function buildSchematicPalette(ink: string, hue: number, chroma: number, 
       if (!color || color === 'currentColor') return ink;
       if (color === ENERGY) return energy;
       if (color === WARM) return warm;
+      if (color === COOL) return cool;
       return deepen(color, scheme);
     },
   };

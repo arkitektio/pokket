@@ -1,4 +1,5 @@
 import { DetailPage } from '@/components/mikro/Detail';
+import { DatasetRecording } from '@/components/mikro/recording/DatasetRecording';
 import { MikroRow } from '@/components/mikro/MikroRow';
 import { MIKRO_ICONS, describeLens, describeScene } from '@/components/mikro/rows';
 import { SnapshotImage } from '@/components/mikro/SnapshotImage';
@@ -64,12 +65,13 @@ function Tile({ label, value, detail, href }: { label: string; value: string; de
   );
 }
 
-type Tab = 'overview' | 'lenses' | 'scenes' | 'lineage';
+type Tab = 'overview' | 'recording' | 'lenses' | 'scenes' | 'lineage';
 
 /** The tabs under the title: one part of the dataset at a time, its count beside it. */
 function Tabs({ tab, onTab, counts }: { tab: Tab; onTab: (tab: Tab) => void; counts: Record<Tab, number | null> }) {
   const TABS: [Tab, string][] = [
     ['overview', 'Overview'],
+    ['recording', 'Recording'],
     ['lenses', 'Lenses'],
     ['scenes', 'Scenes'],
     ['lineage', 'Lineage'],
@@ -87,7 +89,7 @@ function Tabs({ tab, onTab, counts }: { tab: Tab; onTab: (tab: Tab) => void; cou
             accessibilityState={{ selected: on }}
             className={`h-9 flex-1 items-center justify-center rounded-xl ${on ? 'bg-primary/15' : ''}`}
           >
-            <Text numberOfLines={1} className={`text-[13px] font-semibold ${on ? 'text-foreground' : 'text-muted-foreground'}`}>
+            <Text numberOfLines={1} className={`text-[12px] font-semibold ${on ? 'text-foreground' : 'text-muted-foreground'}`}>
               {count != null ? `${label} ${count}` : label}
             </Text>
           </Pressable>
@@ -173,8 +175,9 @@ function DatasetBody({ dataset }: { dataset: Dataset }) {
         <Text className="text-xs font-semibold uppercase tracking-wider text-primary">{eyebrow}</Text>
         <Text className="mt-1 text-[30px] font-bold leading-9 text-foreground">{dataset.name}</Text>
       </View>
-      <Tabs tab={tab} onTab={setTab} counts={{ overview: null, lenses: dataset.lenses.length, scenes: dataset.scenes.length, lineage: null }} />
+      <Tabs tab={tab} onTab={setTab} counts={{ overview: null, recording: null, lenses: dataset.lenses.length, scenes: dataset.scenes.length, lineage: null }} />
       {tab === 'overview' ? <Overview dataset={dataset} /> : null}
+      {tab === 'recording' ? <DatasetRecording dataset={dataset.id} lens={dataset.fullLens?.id} /> : null}
       {tab === 'lenses' ? (
         dataset.lenses.length ? (
           <View className="mt-3">{dataset.lenses.map((lens) => <MikroRow key={lens.id} {...describeLens(lens)} />)}</View>

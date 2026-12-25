@@ -176,3 +176,55 @@ export const toPath = (points: Point[], closed = true): string =>
 /** A face's outline and holes as one even-odd path. */
 export const facePath = (face: Face): string =>
   [toPath(face.points), ...(face.holes ?? []).map((hole) => toPath(hole))].join(" ");
+
+export type Frame = { x: number; y: number; width: number; height: number };
+
+/** A name in a drawing: written from `at` to the right, up to it from the left, or around it. */
+export type FramedText = { at: Point; text: string; side: "left" | "right" | "middle" };
+
+/** The narrowest a drawing usually gets, in pixels: the metadata panel of a viewer. */
+const PANEL_WIDTH = 264;
+/** Of the 9px mono every name is written in. */
+const CHARACTER = 5.45;
+/** Longer names are cut with an ellipsis. */
+export const LABEL_WIDTH = 150;
+
+/**
+ * What of a drawing's space to show: all of its points and, as text keeps its
+ * size however small the drawing gets, as much beside them as the names need.
+ * Padded to an allowed shape rather than letterboxed, so a place in the frame
+ * is the same fraction of the element on screen.
+ */
+export const fitFrame = (
+  points: readonly Point[],
+  texts: readonly FramedText[],
+  { minAspect, maxAspect, padding }: { minAspect: number; maxAspect: number; padding: number },
+): Frame => {
+  if (points.length === 0) return { x: 0, y: 0, width: 1, height: 1 };
+  const top = Math.min(...points.map((point) => point[1])) - padding;
+  // Names hang under their part.
+  const tall = Math.max(...points.map((point) => point[1])) + padding * 2 - top;
+  const left = Math.min(...points.map((point) => point[0])) - padding;
+  const right = Math.max(...points.map((point) => point[0])) + padding;
+  const shaped = (from: number, to: number): Frame => {
+    const width = to - from;
+    if (width / tall < minAspect) {
+      const wider = tall * minAspect;
+      return { x: from - (wider - width) / 2, y: top, width: wider, height: tall };
+    }
+    if (width / tall <= maxAspect) return { x: from, y: top, width, height: tall };
+    const taller = width / maxAspect;
+    return { x: from, y: top - (taller - tall) / 2, width, height: taller };
+  };
+  // A wider frame makes a name wider in it: a few rounds settle that.
+  let frame = shaped(left, right);
+  for (let round = 0; round < 8; round += 1) {
+    const spans = texts.map(({ at, text, side }) => {
+      const wide = (Math.min(text.length * CHARACTER, LABEL_WIDTH) * frame.width) / PANEL_WIDTH;
+      const from = at[0] - (side === "right" ? 0 : side === "left" ? wide : wide / 2);
+      return [from, from + wide];
+    });
+    frame = shaped(Math.min(left, ...spans.map(([from]) => from)), Math.max(right, ...spans.map(([, to]) => to)));
+  }
+  return frame;
+};
