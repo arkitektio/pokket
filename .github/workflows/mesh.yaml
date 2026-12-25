@@ -189,6 +189,8 @@ jobs:
 
   ios:
     name: ios (${{ matrix.variant }})
+    # Off with every other iOS build, unless started by hand (release.yaml).
+    if: vars.IOS_BUILDS == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 100
     strategy:
