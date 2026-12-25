@@ -1,5 +1,5 @@
 import { DockSpacer } from '@/components/navigation/DockSpacer';
-import { hasModuleView, ModuleView } from '@/components/modules/ModuleViews';
+import { hasModuleView, isModuleList, ModuleList, ModuleView } from '@/components/modules/ModuleViews';
 import { SearchPill } from '@/components/navigation/SearchPill';
 import { Aurora } from '@/components/ui/aurora';
 import { PressableScale } from '@/components/ui/pressable-scale';
@@ -48,7 +48,7 @@ function Greeting() {
 }
 
 /** Home's first page — the frontpage: who and where you are, search, and every place, each tile leading to its page here. */
-function Front({ modules, onPick }: { modules: AvailableModule[]; onPick: (index: number) => void }) {
+const Front = React.memo(function Front({ modules, onPick }: { modules: AvailableModule[]; onPick: (index: number) => void }) {
   const colors = useThemeColors();
   return (
     <ScrollView contentContainerClassName="gap-6 px-4 pb-10 pt-4" showsVerticalScrollIndicator={false}>
@@ -83,25 +83,31 @@ function Front({ modules, onPick }: { modules: AvailableModule[]; onPick: (index
       <DockSpacer />
     </ScrollView>
   );
-}
+});
+
+/** Pages shown above a list without an end. */
+const FEW = 4;
 
 /**
  * A module's pages, under what is going on in it: the way on, since its page
  * here is its home. Its own first page (All Inboxes, Overview) comes first
  * when it is a list of its own, and always for a module with nothing else to
- * show here (Settings).
+ * show here (Settings). `few`: above a list without an end only the first
+ * ones, the rest a tap away.
  */
-function ModulePages({ module }: { module: AvailableModule }) {
+function ModulePages({ module, few = false }: { module: AvailableModule; few?: boolean }) {
   const colors = useThemeColors();
+  const [all, setAll] = React.useState(!few);
   const home = module.navLinks.find((link) => link.home);
   const lead = home && (home.label !== module.label || !hasModuleView(module.key)) ? home : null;
   const links = [...(lead ? [{ ...lead, label: lead.label === module.label ? `All of ${module.label}` : lead.label }] : []), ...module.navLinks.filter((link) => !link.home)];
   if (!links.length) return null;
+  const shown = all ? links : links.slice(0, FEW);
   return (
     <View className="gap-2 px-4">
-      <Text className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Pages</Text>
+      {few ? null : <Text className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Pages</Text>}
       <View className="flex-row flex-wrap gap-1.5">
-        {links.map((link) => (
+        {shown.map((link) => (
           <PressableScale
             key={link.route}
             haptic
@@ -113,37 +119,71 @@ function ModulePages({ module }: { module: AvailableModule }) {
             <Text className="text-sm text-foreground">{link.label}</Text>
           </PressableScale>
         ))}
+        {shown.length < links.length ? (
+          <PressableScale
+            haptic
+            onPress={() => setAll(true)}
+            accessibilityRole="button"
+            accessibilityLabel="All pages"
+            className="h-10 justify-center rounded-full border border-dashed border-border/60 px-3.5"
+          >
+            <Text className="text-sm text-muted-foreground">{links.length - shown.length} more</Text>
+          </PressableScale>
+        ) : null}
       </View>
     </View>
   );
 }
 
-/** One module's page of the pager, which is its home: its name, what is going on in it, its pages. */
-function ModulePage({ module }: { module: AvailableModule }) {
+/**
+ * One module's page of the pager, which is its home: its name, what is going
+ * on in it, its pages. Drawn again only when the module changes, not each
+ * time Home moves on to another page.
+ */
+const ModulePage = React.memo(function ModulePage({ module }: { module: AvailableModule }) {
   const colors = useThemeColors();
+  const name = (
+    <View className="flex-row items-center gap-3 px-4">
+      <View className="h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
+        <NamedIcon name={module.icon} size={20} color={colors.primary} />
+      </View>
+      <View className="min-w-0 flex-1">
+        <Text className="text-2xl font-semibold tracking-tight text-foreground">{module.label}</Text>
+        {module.description ? (
+          <Text numberOfLines={2} className="text-sm text-muted-foreground">
+            {module.description}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+  if (isModuleList(module.key)) {
+    return (
+      <ModuleList
+        moduleKey={module.key}
+        header={
+          <>
+            {name}
+            <ModulePages module={module} few />
+          </>
+        }
+      />
+    );
+  }
   return (
     <ScrollView contentContainerClassName="gap-6 pb-10 pt-4" showsVerticalScrollIndicator={false}>
-      <View className="flex-row items-center gap-3 px-4">
-        <View className="h-11 w-11 items-center justify-center rounded-xl bg-primary/10">
-          <NamedIcon name={module.icon} size={20} color={colors.primary} />
-        </View>
-        <View className="min-w-0 flex-1">
-          <Text className="text-2xl font-semibold tracking-tight text-foreground">{module.label}</Text>
-          {module.description ? (
-            <Text numberOfLines={2} className="text-sm text-muted-foreground">
-              {module.description}
-            </Text>
-          ) : null}
-        </View>
-      </View>
+      {name}
       <ModuleView moduleKey={module.key} />
       <ModulePages module={module} />
       <DockSpacer />
     </ScrollView>
   );
-}
+});
 
 type Slot = { x: number; width: number };
+
+/** How many pages to either side of the one on show stay drawn, once seen. */
+const KEPT = 2;
 
 /**
  * Home: the frontpage, then one page for every module this organization
@@ -178,10 +218,12 @@ export function ModulePager() {
       const key = keys[next] ?? null;
       if (next !== index) selectHaptic();
       setOnShow(key);
-      // Its neighbours too, so they stay drawn once swiped away from.
+      // Its neighbours too, so they stay drawn once swiped away from. Those further off are let go of:
+      // each page drawn keeps asking its server, and draws again with every answer.
       setSeen((prev) => {
-        const near = keys.slice(Math.max(0, next - 1), next + 2).filter((k) => !prev.has(k));
-        return near.length ? new Set([...prev, ...near]) : prev;
+        const close = keys.slice(Math.max(0, next - KEPT), next + KEPT + 1);
+        const kept = close.filter((k, i) => prev.has(k) || Math.abs(Math.max(0, next - KEPT) + i - next) <= 1);
+        return kept.length === prev.size && kept.every((k) => prev.has(k)) ? prev : new Set(kept);
       });
       setShownKey(key);
     },
@@ -268,6 +310,13 @@ export function ModulePager() {
     settle(page);
   };
 
+  // The same function for as long as Home is up, so that Home's first page is not drawn again with every swipe.
+  const pick = React.useRef(goTo);
+  React.useEffect(() => {
+    pick.current = goTo;
+  });
+  const onPick = React.useCallback((page: number) => pick.current(page), []);
+
   const measure = (i: number) => (event: LayoutChangeEvent) => {
     const { x: left, width: w } = event.nativeEvent.layout;
     slots.modify((all) => {
@@ -333,7 +382,7 @@ export function ModulePager() {
         className="flex-1"
       >
         <View style={{ width }}>
-          <Front modules={modules} onPick={goTo} />
+          <Front modules={modules} onPick={onPick} />
         </View>
         {modules.map((module, i) => (
           <View key={module.key} style={{ width }}>

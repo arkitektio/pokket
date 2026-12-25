@@ -148,10 +148,6 @@ fragment PanelAnchor on CoordinateAnchor {
       }
     }
   }
-  omeMetadata {
-    id
-    metadata
-  }
   phasorCalibrations {
     id
     axis

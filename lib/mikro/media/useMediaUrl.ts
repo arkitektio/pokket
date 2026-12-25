@@ -2,7 +2,7 @@ import type { ApolloClient } from "@apollo/client";
 import * as React from "react";
 import { useService } from "@/lib/arkitekt/hooks";
 import { useDatalayer } from "@/lib/datalayer/useDatalayer";
-import { mediaUrl } from "./access";
+import { mediaUrl, signedMediaUrl } from "./access";
 
 export const useMikroClient = (): ApolloClient<any> => useService("mikro").client as ApolloClient<any>;
 
@@ -15,11 +15,13 @@ export const useMediaUrl = (media: { key: string } | null | undefined): string |
   const client = useMikroClient();
   const datalayer = useDatalayer();
   const key = media?.key;
+  // Signed before: there at once, without drawing the fallback first.
+  const known = key && datalayer ? signedMediaUrl({ key }, client, datalayer) : null;
   // Kept with the object it is for, so a tile reused for another picture never shows the last one.
   const [signed, setSigned] = React.useState<{ key: string; url: string } | null>(null);
 
   React.useEffect(() => {
-    if (!key || !datalayer) return;
+    if (!key || !datalayer || known) return;
     let live = true;
     mediaUrl({ key }, client, datalayer)
       .then((url) => live && setSigned({ key, url }))
@@ -27,7 +29,7 @@ export const useMediaUrl = (media: { key: string } | null | undefined): string |
     return () => {
       live = false;
     };
-  }, [key, client, datalayer]);
+  }, [key, client, datalayer, known]);
 
-  return signed && signed.key === key && datalayer ? signed.url : null;
+  return known ?? (signed && signed.key === key && datalayer ? signed.url : null);
 };

@@ -44,15 +44,6 @@ export const show = (value: unknown): string | null => {
 
 const percent = (value: number | null | undefined) => (value == null ? null : `${Math.round(value * 100)} %`);
 
-/** OME metadata is a whole document: its first scalar entries. */
-export const omeEntries = (metadata: unknown): [string, string][] =>
-  !metadata || typeof metadata !== 'object' || Array.isArray(metadata)
-    ? []
-    : Object.entries(metadata as Record<string, unknown>)
-        .filter(([, value]) => value !== null && value !== undefined && typeof value !== 'object')
-        .slice(0, 8)
-        .map(([key, value]) => [key, String(value)]);
-
 const Header = ({children}: {children: string}) => (
   <Text className="pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{children}</Text>
 );
@@ -130,7 +121,6 @@ export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
   // A state that only names its instrument is the light path's header, as in orkestrator.
   const microscopeRows =
     !!stage || microscope?.focus != null || microscope?.temperature != null || microscope?.humidity != null || microscope?.co2 != null || !!microscope?.devices.length;
-  const ome = omeEntries(anchor.omeMetadata?.metadata);
   const rig = anchor.rig?.state;
   const mr = anchor.mr?.state;
   const ct = anchor.ct?.state;
@@ -143,7 +133,6 @@ export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
     !rig &&
     !mr &&
     !ct &&
-    !ome.length &&
     !anchor.phasorCalibrations.length &&
     !anchor.phasorHistograms.length;
 
@@ -204,14 +193,6 @@ export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
           <Row label="projections" value={show(ct.projections)} />
           <Row label="contrast" value={show(ct.contrastAgent)} />
           <Devices devices={ct.devices} />
-        </View>
-      ) : null}
-      {ome.length ? (
-        <View className="gap-0.5">
-          <Header>OME</Header>
-          {ome.map(([key, value]) => (
-            <Row key={key} label={key} value={value} />
-          ))}
         </View>
       ) : null}
       {anchor.phasorCalibrations.length || anchor.phasorHistograms.length ? (

@@ -8,9 +8,8 @@ import { InviteRow } from '@/components/calls/InviteRow';
 import { ThreadRow } from '@/components/mail/ThreadRow';
 import { CategoryTabs } from '@/components/mikro/knowledge/CategoryTabs';
 import { CardPairs, EntityRow, KindCard } from '@/components/mikro/knowledge/KnowledgeCards';
-import { AcquiredFeed } from '@/components/mikro/AcquiredFeed';
+import { RecentData } from '@/components/mikro/home/RecentData';
 import { MikroRow } from '@/components/mikro/MikroRow';
-import { describeFolder } from '@/components/mikro/rows';
 import { useDockStore } from '@/lib/dock';
 import { useToday } from '@/lib/useToday';
 import { describeElektroDataset, describeExperiment, describeNeuronModel } from '@/components/elektro/rows';
@@ -30,7 +29,7 @@ import { markThreadRead, trashThread, useKuvertClient } from '@/lib/kuvert/mailO
 import { StreamKind, useListCallsQuery, useListStreamsQuery } from '@/lib/lovekit/api/graphql';
 import { useCallInvites } from '@/lib/lovekit/call/invites';
 import { useElektroHomeQuery } from '@/lib/elektro/api/graphql';
-import { KindCategory, Ordering as MikroOrdering, useGetEntitiesQuery, useGetEntityKindsQuery, useMikroAcquiredQuery, useMikroHomeQuery } from '@/lib/mikro/api/graphql';
+import { KindCategory, Ordering as MikroOrdering, useGetEntitiesQuery, useGetEntityKindsQuery } from '@/lib/mikro/api/graphql';
 import { dayLabel } from '@/lib/mikro/format';
 import { CATEGORY_HINT, CATEGORY_PLURAL } from '@/lib/mikro/knowledge';
 import { enterRise, layoutSpring } from '@/lib/motion';
@@ -43,7 +42,7 @@ import { useTaskStream } from '@/lib/rekuest/useTaskStream';
 import { useThemeColors } from '@/lib/theme/BrandProvider';
 import { Activity, Bug, ChevronRight, Mic, Radio, UserPlus } from 'lucide-react-native';
 import * as React from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { toast } from 'sonner-native';
 
@@ -287,27 +286,10 @@ function BankView() {
 
 // --- mikro -------------------------------------------------------------------
 
-/**
- * Mikro on Home: what the instruments acquired (the newest big, the rest by
- * day, the range in the dock's tray while this page is shown), then the
- * pinned folders.
- */
-function MikroView() {
-  const acquired = useMikroAcquiredQuery({ fetchPolicy: 'cache-and-network' });
-  const home = useMikroHomeQuery({ fetchPolicy: 'cache-and-network' });
+/** Mikro on Home: orkestrator's Mikro home, its filters in the dock's tray while this page is shown. */
+function MikroView({ header }: ListProps) {
   const shown = useDockStore((state) => state.shownKey === 'mikro');
-  const today = useToday();
-  const pinned = home.data?.pinned ?? [];
-  return (
-    <>
-      <AcquiredFeed query={acquired} today={today} filters={shown} />
-      {pinned.length ? (
-        <ModuleSection title="Pinned folders" more="/mikro/folders">
-          <Rows items={pinned} keyOf={(f) => f.id} render={(f) => <MikroRow {...describeFolder(f)} />} />
-        </ModuleSection>
-      ) : null}
-    </>
-  );
+  return <RecentData header={header} shown={shown} />;
 }
 
 // --- elektro -----------------------------------------------------------------
@@ -489,25 +471,52 @@ const VIEWS: Record<string, Guarded> = {
   calls: { view: CallsView, guards: [Guard.Lovekit, Guard.Livekit] },
   mail: { view: MailView, guards: [Guard.Kuvert] },
   bank: { view: BankView, guards: [Guard.Bank] },
-  mikro: { view: MikroView, guards: [Guard.Mikro] },
   knowledge: { view: KnowledgeView, guards: [Guard.Mikro] },
   elektro: { view: ElektroView, guards: [Guard.Elektro] },
   team: { view: TeamView, guards: [] },
   streams: { view: StreamsView, guards: [Guard.Lovekit] },
 };
 
+/** What a view that is a list of its own is given: what the page has above it, to scroll along. */
+type ListProps = { header: React.ReactNode };
+
+/**
+ * Views that go on for as long as they are scrolled: they are the page's
+ * scroll themselves, so only what is in sight is drawn.
+ */
+const LISTS: Record<string, { view: React.ComponentType<ListProps>; guards: Guarded['guards'] }> = {
+  mikro: { view: MikroView, guards: [Guard.Mikro] },
+};
+
+export const isModuleList = (moduleKey: string) => moduleKey in LISTS;
+
 /** Whether a module shows what is going on in it on Home (lokate and Settings only have their pages). */
-export const hasModuleView = (moduleKey: string) => moduleKey in VIEWS;
+export const hasModuleView = (moduleKey: string) => moduleKey in VIEWS || isModuleList(moduleKey);
+
+const UNAVAILABLE = <HomeEmpty title="Not connected">This organization’s server for it is not answering. Long-press it in Places for details.</HomeEmpty>;
+
+const inGuards = (guards: Guarded['guards'], fallback: React.ReactNode, view: React.ReactNode) => (
+  <Guard.Lok>{guards.reduceRight<React.ReactNode>((inner, G) => <G fallback={fallback}>{inner}</G>, view)}</Guard.Lok>
+);
 
 /** A module's view, inside its guards; nothing for a module without one (its pages are listed under it). */
 export function ModuleView({ moduleKey }: { moduleKey: string }) {
   const entry = VIEWS[moduleKey];
   if (!entry) return null;
-  const unavailable = <HomeEmpty title="Not connected">This organization’s server for it is not answering. Long-press it in Places for details.</HomeEmpty>;
   const View_ = entry.view;
-  const guarded = entry.guards.reduceRight<React.ReactNode>(
-    (inner, G) => <G fallback={unavailable}>{inner}</G>,
-    <View_ />,
+  return inGuards(entry.guards, UNAVAILABLE, <View_ />);
+}
+
+/** A view that is the page's scroll (`isModuleList`), under `header`. */
+export function ModuleList({ moduleKey, header }: { moduleKey: string } & ListProps) {
+  const entry = LISTS[moduleKey];
+  if (!entry) return null;
+  const View_ = entry.view;
+  const fallback = (
+    <ScrollView contentContainerClassName="gap-6 pb-10 pt-4" showsVerticalScrollIndicator={false}>
+      {header}
+      {UNAVAILABLE}
+    </ScrollView>
   );
-  return <Guard.Lok>{guarded}</Guard.Lok>;
+  return inGuards(entry.guards, fallback, <View_ header={header} />);
 }

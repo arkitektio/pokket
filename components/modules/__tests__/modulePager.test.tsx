@@ -27,7 +27,7 @@ jest.mock('@/components/ui/pressable-scale', () => ({ PressableScale: () => null
 jest.mock('@/lib/modules/useAvailableModules', () => ({ useAvailableModules: () => mockModules }));
 jest.mock('expo-router', () => ({ useIsFocused: () => true, usePathname: () => '/' }));
 jest.mock('@/lib/navigation', () => ({ showPage: jest.fn(), switchPlace: jest.fn() }));
-jest.mock('@/components/modules/ModuleViews', () => ({ hasModuleView: () => true, ModuleView: () => null }));
+jest.mock('@/components/modules/ModuleViews', () => ({ hasModuleView: () => true, isModuleList: () => false, ModuleList: () => null, ModuleView: () => null }));
 jest.mock('@/components/navigation/SearchPill', () => ({ SearchPill: () => null }));
 jest.mock('@/components/navigation/DockSpacer', () => ({ DockSpacer: () => null }));
 jest.mock('@/components/ui/aurora', () => ({ Aurora: () => null }));

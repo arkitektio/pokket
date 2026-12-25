@@ -10,12 +10,14 @@ function FilterBody({
   pinned,
   value,
   anyLabel,
+  none = 'Nothing to pick in this stretch.',
   onChange,
 }: {
   options: readonly FilterOption[];
   pinned?: FilterOption;
   value: string | null;
   anyLabel: string;
+  none?: string;
   onChange: (value: string | null) => void;
 }) {
   const [search, setSearch] = React.useState('');
@@ -30,19 +32,20 @@ function FilterBody({
         {shown.map((option) => (
           <PickerRow key={option.value} title={option.label} detail={option.detail} selected={value === option.value} onPress={() => onChange(option.value)} />
         ))}
-        {options.length === 0 ? <Text className="px-3 py-2 text-sm text-muted-foreground">Nothing to pick in this stretch.</Text> : null}
+        {options.length === 0 ? <Text className="px-3 py-2 text-sm text-muted-foreground">{none}</Text> : null}
       </ScrollView>
     </>
   );
 }
 
-/** One of the calendar's filters (orkestrator's FilterPicker), as a sheet of choices. */
+/** One of a page's filters (orkestrator's FilterPicker), as a sheet of choices. */
 export function FilterSheet({
   visible,
   title,
   anyLabel,
   options,
   pinned,
+  none,
   value,
   onChange,
   onClose,
@@ -53,6 +56,8 @@ export function FilterSheet({
   options: readonly FilterOption[];
   /** A choice above the rest ("All people"). */
   pinned?: FilterOption;
+  /** Said when there is nothing to pick, or it has not come yet. */
+  none?: string;
   value: string | null;
   onChange: (value: string | null) => void;
   onClose: () => void;
@@ -64,6 +69,7 @@ export function FilterSheet({
         pinned={pinned}
         value={value}
         anyLabel={anyLabel}
+        none={none}
         onChange={(next) => {
           onChange(next);
           onClose();

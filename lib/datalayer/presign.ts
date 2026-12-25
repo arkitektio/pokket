@@ -57,11 +57,20 @@ export const splitUrl = (url: string): { origin: string; host: string; path: str
   return { origin: match[1] + match[2], host: match[2], path: match[3] || "/" };
 };
 
-const signingKey = (secretKey: string, day: string, region: string): Uint8Array =>
+const deriveSigningKey = (secretKey: string, day: string, region: string): Uint8Array =>
   ["s3", "aws4_request"].reduce(
     (key, part) => hmac(sha256, key, utf8ToBytes(part)),
     hmac(sha256, hmac(sha256, utf8ToBytes(`AWS4${secretKey}`), utf8ToBytes(day)), utf8ToBytes(region)),
   );
+
+let lastKey: { of: string; key: Uint8Array } | null = null;
+
+/** The key a day's signatures are made with: the same for every object of one grant, so it is derived once. */
+const signingKey = (secretKey: string, day: string, region: string): Uint8Array => {
+  const of = `${secretKey} ${day} ${region}`;
+  if (lastKey?.of !== of) lastKey = { of, key: deriveSigningKey(secretKey, day, region) };
+  return lastKey.key;
+};
 
 /** The object's path and signed query: append it to whichever origin reaches the store. */
 export const presignPathAndQuery = ({ url, credentials, at, expiresSeconds, method = "GET" }: PresignInput): string => {

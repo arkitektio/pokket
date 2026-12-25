@@ -44,20 +44,37 @@ const mediaCredentials = (client: Client): Promise<Credentials> => {
   return entry.pending;
 };
 
+/** Urls signed so far, by client: signing is a dozen hashes in JavaScript, and a page of tiles asks for many at once. */
+const signed = new WeakMap<Client, Map<string, { url: string; until: number }>>();
+
+const signedKey = (media: { key: string }, datalayer: DatalayerEndpoint) => `${datalayer.reached ?? ""} ${datalayer.own}/${media.key}`;
+
+/** A media object's url if it was signed before and still holds, without waiting for anything. */
+export const signedMediaUrl = (media: { key: string }, client: Client, datalayer: DatalayerEndpoint): string | null => {
+  const known = signed.get(client)?.get(signedKey(media, datalayer));
+  return known && Date.now() < known.until ? known.url : null;
+};
+
 /**
  * A url an `<Image>` can load for a media object (a snapshot). Signed from the
- * start of the hour, so the same picture has the same url all hour and the
- * image cache answers every later tile.
+ * start of the hour, so the same picture has the same url all hour; the image
+ * cache goes by the object's key (`SnapshotImage`), so it outlives the hour.
  */
 export const mediaUrl = async (
   media: { key: string },
   client: Client,
   datalayer: DatalayerEndpoint,
 ): Promise<string> => {
+  const known = signedMediaUrl(media, client, datalayer);
+  if (known) return known;
   const credentials = await mediaCredentials(client);
   const { at, expiresSeconds } = signingWindow(Date.now(), credentials.expiresAt);
-  return presignUrl(
+  const url = presignUrl(
     { url: `${datalayer.own}/${credentials.bucket}/${media.key}`, credentials, at, expiresSeconds },
     datalayer.reached,
   );
+  const urls = signed.get(client) ?? new Map<string, { url: string; until: number }>();
+  signed.set(client, urls);
+  urls.set(signedKey(media, datalayer), { url, until: at.getTime() + expiresSeconds * 1000 - REFRESH_SKEW_MS });
+  return url;
 };

@@ -20,12 +20,68 @@ query MikroSearch($search: String!, $limit: Int!) {
   }
 }
 
-# What the instruments acquired, newest first: the home page's feed. Roots
-# only, so derived data (projections, segmentations) stays out of it.
-query MikroAcquired {
-  arrayDatasets(filters: { notDerived: true }, pagination: { limit: 40 }, ordering: [{ createdAt: DESC }]) {
-    ...ListArrayDataset
-    acquisitionStart
+# The home page's recent data (orkestrator's `HomeRoots`): the newest data that came
+# from nowhere else here, a page at a time. Keys only: what a card shows comes from its
+# kind's own list in `HomeRootDetails`. Only the kinds the phone has a page for. `rootId`,
+# not `id`: a file and a dataset may have the same one, and the cache would make them one.
+query HomeRoots($pagination: OffsetPaginationInput, $filters: MeasuredRootFilter) {
+  roots: measuredRoots(kinds: [FILE, DATASET, TABLE_DATASET], pagination: $pagination, filters: $filters) {
+    key
+    kind
+    rootId: id
+    name
     createdAt
+  }
+}
+
+# A picture on a card: only what it draws, there are many.
+fragment HomeTile on ArrayDataset {
+  id
+  name
+  axisNames
+  shape
+  latestSnapshot {
+    ...SceneSnapshot
+  }
+}
+
+# What a page of roots shows, one list per kind. A file brings the first three images
+# converted out of it and how many there are: a file of forty series sends three.
+query HomeRootDetails(
+  $files: [ID!]!
+  $datasets: [ID!]!
+  $tables: [ID!]!
+  $hasFiles: Boolean!
+  $hasDatasets: Boolean!
+  $hasTables: Boolean!
+) {
+  files(filters: { ids: $files }, pagination: { limit: 100 }) @include(if: $hasFiles) {
+    id
+    size
+    derivedContainers(filters: { direction: SOURCE, containerKind: DATASET }, pagination: { limit: 3 }) {
+      id
+      container {
+        __typename
+        ... on ArrayDataset {
+          ...HomeTile
+        }
+      }
+    }
+    seriesCount: derivedContainersCount(kind: DATASET)
+  }
+  arrayDatasets(filters: { ids: $datasets }, pagination: { limit: 100 }) @include(if: $hasDatasets) {
+    ...HomeTile
+  }
+  tableDatasets(filters: { ids: $tables }, pagination: { limit: 100 }) @include(if: $hasTables) {
+    id
+    axisNames
+  }
+}
+
+# The apps the home page's App filter offers, most used first.
+query CreatedWithApps {
+  createdWithApps {
+    identifier
+    count
   }
 }
