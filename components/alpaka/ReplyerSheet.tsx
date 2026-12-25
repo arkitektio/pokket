@@ -48,7 +48,6 @@ function ReplyerSettings({
       {option.description ? <Text className="pb-1 text-sm text-muted-foreground">{option.description}</Text> : null}
       <ActionForm
         ports={ports}
-        groups={option.portGroups}
         start={start}
         submitLabel="Save and use"
         onSubmit={(args) => {

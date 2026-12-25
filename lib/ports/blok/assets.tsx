@@ -13,7 +13,7 @@ import {splitPathSegments, type BlokComponentNode} from '@arkitektio/bsx/runtime
  * unknown, and whatever shows it says so.
  */
 
-export type BlokAssetKind = 'MODEL_3D' | 'IMAGE';
+export type BlokAssetKind = 'MODEL_3D' | 'IMAGE' | 'CAD' | 'FRAME';
 
 /** The bytes of a stored asset, and whether they were already checked against its reference (read from the phone's cache). */
 export type BlokAssetBytes = {bytes: Uint8Array; verified?: boolean; keep?: () => void; discard?: () => void};
@@ -51,7 +51,12 @@ export const BlokAssetHostProvider = BlokAssetHostContext.Provider;
 /** The segment after the dependency that names a file the agent brings instead of one of its states. */
 export const ASSETS_SEGMENT = 'assets';
 
-export const ASSET_KIND_LABELS: Record<BlokAssetKind, string> = {MODEL_3D: '3D model', IMAGE: 'image'};
+export const ASSET_KIND_LABELS: Record<BlokAssetKind, string> = {
+  MODEL_3D: '3D model',
+  IMAGE: 'image',
+  CAD: 'CAD drawing',
+  FRAME: 'frame',
+};
 
 /**
  * The `(dependency, name)` a prop names when it is bound to an agent's asset,

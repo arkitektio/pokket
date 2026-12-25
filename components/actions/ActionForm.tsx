@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { portLabel } from '@/lib/ports/presentation';
 import { blockingPorts } from '@/lib/ports/supported';
-import type { FormPort, PortGroup } from '@/lib/ports/types';
+import type { FormPort } from '@/lib/ports/types';
 import { usePortForm } from '@/lib/ports/usePortForm';
 import { useDockAction } from '@/lib/dock';
 import { Play } from 'lucide-react-native';
@@ -26,7 +26,6 @@ export const useStartRun = () => React.useContext(StartRunContext);
  */
 export function ActionForm({
   ports,
-  groups,
   start,
   hidden,
   submitLabel,
@@ -42,7 +41,6 @@ export function ActionForm({
   onSubmit,
 }: {
   ports: readonly FormPort[];
-  groups?: readonly (PortGroup | null | undefined)[] | null;
   start: Record<string, unknown>;
   hidden?: readonly string[];
   submitLabel: string;
@@ -76,7 +74,7 @@ export function ActionForm({
     <FormProvider {...state.form}>
       <View className="gap-3">
         <StartRunContext.Provider value={send}>
-          <PortForm state={state} ports={ports} groups={groups} hidden={hidden} bound={bound} placed={placed} header={header} />
+          <PortForm state={state} ports={ports} hidden={hidden} bound={bound} placed={placed} header={header} />
         </StartRunContext.Provider>
         {children}
         {blocking.length ? (

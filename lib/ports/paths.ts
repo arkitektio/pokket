@@ -1,5 +1,5 @@
 /**
- * Dependency paths used by validators and effects.
+ * Dependency paths used by validators.
  *
  * A validator's or effect's `dependencies` name other ports. Three spellings:
  *

@@ -38,22 +38,6 @@ export type FormPort = PortablePort & {
   /** The units a quantity may be given in; the reference unit is always one. */
   proposedUnits?: readonly string[] | null;
   widget?: any | null;
-  effects?: readonly PortEffect[] | null;
-};
-
-export type PortEffect = {
-  __typename?: string;
-  kind?: string;
-  call?: unknown;
-  dependencies?: readonly string[] | null;
-};
-
-export type PortGroup = {
-  key: string;
-  title?: string | null;
-  description?: string | null;
-  ports: readonly string[];
-  effects?: readonly PortEffect[] | null;
 };
 
 /** A structure value as rekuest carries it. */

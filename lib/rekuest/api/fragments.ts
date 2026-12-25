@@ -24,11 +24,6 @@
       "StateChoiceAssignWidget",
       "StringAssignWidget"
     ],
-    "Effect": [
-      "CustomEffect",
-      "HideEffect",
-      "MessageEffect"
-    ],
     "LatestTaskSnapshotTaskChangeTaskEventChange": [
       "LatestTaskSnapshot",
       "TaskChange",

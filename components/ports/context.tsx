@@ -1,7 +1,4 @@
 import type { MountedFields } from '@/lib/ports/usePortForm';
-import { dependencyScope, evaluatePortCall, parsePortCall } from '@/lib/ports/calls';
-import { dependencyFieldName } from '@/lib/ports/paths';
-import type { FormPort } from '@/lib/ports/types';
 import { extractErrorMessages, pathToName } from '@/lib/ports/values';
 import * as React from 'react';
 import { useController, useFormContext, useFormState, useWatch } from 'react-hook-form';
@@ -58,39 +55,6 @@ const keyOf = (value: unknown): string => {
   } catch {
     return `unserializable:${++unserializable}`;
   }
-};
-
-/**
- * Is the port on show? Its hide effects are calls over its own value and the
- * fields they depend on; all must say yes. A call that cannot be evaluated
- * keeps the port visible, so a broken rule never hides an input.
- */
-export const usePortShown = (port: FormPort, path: readonly string[]): boolean => {
-  const { control } = useFormContext();
-  const hides = React.useMemo(() => (port.effects ?? []).filter((effect) => effect.__typename === 'HideEffect'), [port.effects]);
-  const pathKey = pathToName([...path]);
-
-  const names = React.useMemo(() => {
-    const own = pathKey.split('.');
-    return [pathKey, ...hides.flatMap((effect) => (effect.dependencies ?? []).map((name) => dependencyFieldName(name, own, [])))];
-  }, [hides, pathKey]);
-  const watched = useWatch({ control, name: names }) as unknown[];
-  const watchedKey = keyOf(watched);
-
-  return React.useMemo(() => {
-    const [value, ...rest] = watched;
-    // Each effect's dependencies follow the previous one's in `rest`.
-    const starts = hides.map((_, index) => hides.slice(0, index).reduce((sum, effect) => sum + (effect.dependencies?.length ?? 0), 0));
-    return hides.every((effect, index) => {
-      const dependencies = effect.dependencies ?? [];
-      const values = rest.slice(starts[index], starts[index] + dependencies.length);
-      const parsed = parsePortCall(effect.call);
-      const result = parsed.ok ? evaluatePortCall(parsed.value, { value, dependencies: dependencyScope(dependencies, values) }) : parsed;
-      return result.ok ? Boolean(result.value) : true;
-    });
-    // `watched` is a new array every render; its content is the key.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hides, watchedKey]);
 };
 
 /**

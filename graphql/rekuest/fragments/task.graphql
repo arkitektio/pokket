@@ -194,9 +194,6 @@ fragment ReplyerAction on Action {
   args {
     ...ArgPort
   }
-  portGroups {
-    ...PortGroup
-  }
   latestTask {
     id
     args

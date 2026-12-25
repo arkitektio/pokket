@@ -124,7 +124,6 @@ export function AssignForm({
   return (
     <ActionForm
       ports={ports}
-      groups={action.portGroups}
       start={start}
       hidden={hidden}
       submitLabel={

@@ -1,4 +1,4 @@
-# An action's ports, their widgets, validators and effects: orkestrator's
+# An action's ports, their widgets and validators: orkestrator's
 # `graphql/rekuest-next/fragments/ports.graphql`, without the props of custom
 # (blok) widgets, which pokket draws by their fallback.
 
@@ -105,7 +105,7 @@ fragment ChoiceAssignWidget on ChoiceAssignWidget {
 }
 
 # Child ports (list items, dict values, union variants, model fields) carry
-# the same effects, validators and defaults as top-level ports; the client
+# the same validators and defaults as top-level ports; the client
 # renders and validates them at every depth. Fragments cannot recurse, so the
 # tree is selected three levels deep; the deepest level keeps enough to render
 # a leaf widget.
@@ -161,9 +161,6 @@ fragment ArgChildPortNested on ArgPort {
   widget {
     ...AssignWidget
   }
-  effects {
-    ...PortEffect
-  }
   validators {
     ...Validator
   }
@@ -186,9 +183,6 @@ fragment ArgChildPort on ArgPort {
   }
   widget {
     ...AssignWidget
-  }
-  effects {
-    ...PortEffect
   }
   validators {
     ...Validator
@@ -254,9 +248,6 @@ fragment ReturnChildPortNested on ReturnPort {
   widget {
     ...ReturnWidget
   }
-  effects {
-    ...PortEffect
-  }
   description
   nullable
 }
@@ -276,9 +267,6 @@ fragment ReturnChildPort on ReturnPort {
   widget {
     ...ReturnWidget
   }
-  effects {
-    ...PortEffect
-  }
   choices {
     value
     label
@@ -286,41 +274,6 @@ fragment ReturnChildPort on ReturnPort {
   }
   nullable
   description
-}
-
-fragment BaseEffect on Effect {
-  __typename
-  kind
-  dependencies
-  source
-  call {
-    ...PortCall
-  }
-}
-
-fragment CustomEffect on CustomEffect {
-  ...BaseEffect
-  __typename
-  kind
-}
-
-fragment MessageEffect on MessageEffect {
-  ...BaseEffect
-  __typename
-  kind
-  message
-}
-
-fragment HideEffect on HideEffect {
-  ...BaseEffect
-  __typename
-  fade
-}
-
-fragment PortEffect on Effect {
-  ...CustomEffect
-  ...MessageEffect
-  ...HideEffect
 }
 
 fragment AssignWidget on AssignWidget {
@@ -351,9 +304,6 @@ fragment ArgPort on ArgPort {
   label
   nullable
   description
-  effects {
-    ...PortEffect
-  }
   widget {
     ...AssignWidget
   }
@@ -388,9 +338,6 @@ fragment ReturnPort on ReturnPort {
   label
   nullable
   description
-  effects {
-    ...PortEffect
-  }
   widget {
     ...ReturnWidget
   }
@@ -434,25 +381,12 @@ fragment ReturnWidget on ReturnWidget {
   ...ChoiceReturnWidget
 }
 
-fragment PortGroup on PortGroup {
-  key
-  title
-  description
-  effects {
-    ...PortEffect
-  }
-  ports
-}
-
 fragment Ports on Action {
   args {
     ...ArgPort
   }
   returns {
     ...ReturnPort
-  }
-  portGroups {
-    ...PortGroup
   }
 }
 

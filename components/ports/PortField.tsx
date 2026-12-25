@@ -4,7 +4,7 @@ import { effectiveWidget, isEditablePort } from '@/lib/ports/supported';
 import type { FormPort } from '@/lib/ports/types';
 import * as React from 'react';
 import { View } from 'react-native';
-import { useFieldError, usePortField, usePortShown } from './context';
+import { useFieldError, usePortField } from './context';
 import { ChoiceField } from './fields/ChoiceField';
 import { DateField } from './fields/DateField';
 import { DictField } from './fields/DictField';
@@ -74,16 +74,10 @@ function ModelFields({ port, path }: { port: FormPort; path: string[] }) {
 }
 
 /**
- * One port of a form: shown or hidden by its effects, labelled, with the
- * control its widget or kind calls for and its error under it.
+ * One port of a form: labelled, with the control its widget or kind calls for
+ * and its error under it.
  */
 export function PortField({ port, path }: { port: FormPort; path: string[] }) {
-  const shown = usePortShown(port, path);
-  // Unmounted when hidden: a field that is not on show is neither validated nor sent.
-  return shown ? <ShownField port={port} path={path} /> : null;
-}
-
-function ShownField({ port, path }: { port: FormPort; path: string[] }) {
   const widget = effectiveWidget(port);
   const error = useFieldError(path);
   const row = { label: portLabel(port), description: portDescription(port, widget), error };

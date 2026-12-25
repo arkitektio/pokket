@@ -9,7 +9,7 @@ import {
 import type { BlokResolved } from "@arkitektio/bsx/renderer/runtime/resolution";
 
 /**
- * Port calls: how hide effects and validators are expressed.
+ * Port calls: how validators are expressed.
  *
  * A port call is a blok `UtilCall` — `{ operation, arguments }` — naming a
  * function of the blok language (`val.is_set`, `list.contains`, `str.matches`,
@@ -17,7 +17,7 @@ import type { BlokResolved } from "@arkitektio/bsx/renderer/runtime/resolution";
  *
  * - `{ "value_path": "value" }` is the port's own value;
  * - `{ "value_path": "<name>" }` is the value of a port listed in the
- *   effect's/validator's `dependencies` (which is also the form subscription
+ *   validator's `dependencies` (which is also the form subscription
  *   list, so an undeclared name resolves to `undefined`);
  * - `value_literal`, nested `util_call`, `value_list`, `value_dict` as in blok.
  *
