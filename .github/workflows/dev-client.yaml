@@ -138,9 +138,10 @@ jobs:
         run: scripts/ci/native-build.sh mark "${{ steps.native.outputs.tag }}"
 
   # Pull requests: Android only (the Mac takes long, and PR previews are tried
-  # on phones). main and manual runs build both.
+  # on phones). main only while iOS builds are on (repository variable IOS_BUILDS,
+  # as in release.yaml); manual runs whenever asked.
   ios-simulator:
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.platform != 'android')
+    if: (github.event_name == 'push' && vars.IOS_BUILDS == 'true') || (github.event_name == 'workflow_dispatch' && inputs.platform != 'android')
     runs-on: macos-latest
     timeout-minutes: 90
     steps:

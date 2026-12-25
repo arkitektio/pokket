@@ -343,10 +343,14 @@ jobs:
   # EXPO_TOKEN is all it needs from GitHub — plus the app's numeric App Store
   # Connect id, which `eas submit` cannot look up without asking (secret
   # ASC_APP_ID).
+  #
+  # Off unless the repository variable IOS_BUILDS is `true`: without a valid
+  # provisioning profile it cannot succeed, and waiting hours for a Mac it held
+  # up every later release (one at a time, above).
   ios:
     name: iOS
     needs: release
-    if: needs.release.outputs.published == 'true'
+    if: needs.release.outputs.published == 'true' && vars.IOS_BUILDS == 'true'
     runs-on: macos-latest
     timeout-minutes: 150
     env:

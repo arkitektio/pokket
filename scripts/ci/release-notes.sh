@@ -32,6 +32,8 @@ if [ "${IOS_RESULT:-}" = "success" ] && [ "${IOS:-}" = "testflight" ]; then
   ios="A new build is on TestFlight. ${invite}"
 elif [ "${IOS_RESULT:-}" = "success" ]; then
   ios="No new build needed: pokket from TestFlight updates itself to this release. ${invite}"
+elif [ "${IOS_RESULT:-}" = "skipped" ]; then
+  ios="Not part of this release: iOS builds are switched off for now."
 else
   ios="⚠️ The iOS build or TestFlight upload of this release failed ([run](${RUN_URL:-$base/actions})). ${invite}"
 fi

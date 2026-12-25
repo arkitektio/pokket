@@ -196,6 +196,10 @@ changed only JS. To force a new binary, delete the tag
 (**Android** or **iOS**) of the latest release run in the Actions tab. Re-running the whole
 workflow does nothing, because semantic-release finds no new version.
 
+iOS builds are switched off for now, in **Release** and, for pushes to `main`, in **Dev client**, so
+iPhones get neither new builds nor over-the-air updates. The repository variable `IOS_BUILDS` set to
+`true` switches them on again.
+
 ### Google Play
 
 Alongside the APK, the release workflow builds the same native side as an app bundle,
