@@ -4,7 +4,7 @@ import { MikroRow } from '@/components/mikro/MikroRow';
 import { MIKRO_ICONS, describeLens, describeScene } from '@/components/mikro/rows';
 import { SnapshotImage } from '@/components/mikro/SnapshotImage';
 import { VisualizeBackdrop } from '@/components/mikro/VisualizeBackdrop';
-import { GetArrayDatasetDocument, type GetArrayDatasetQuery } from '@/lib/mikro/api/graphql';
+import { GetArrayDatasetDocument, type GetArrayDatasetQuery, SourceCompression } from '@/lib/mikro/api/graphql';
 import { compactCount, humanize, mikroRoute, shapeLabel, spatialShape } from '@/lib/mikro/format';
 import { SceneView } from '@/lib/mikro/viewer/SceneView';
 import { usePageContext } from '@/lib/pageContext';
@@ -106,6 +106,12 @@ const originOf = (dataset: Dataset) =>
     ? { value: 'Derived', detail: [...new Set(dataset.derivedFrom.map((step) => humanize(step.kind)))].join(', ') }
     : { value: 'Acquired', detail: 'Start of its lineage' };
 
+/** What compression did to the values before they came here, not how they are stored. */
+const SOURCES: Record<SourceCompression, string> = {
+  [SourceCompression.Lossy]: 'lossy source',
+  [SourceCompression.Lossless]: 'lossless source',
+};
+
 function Overview({ dataset }: { dataset: Dataset }) {
   const shape = spatialShape(dataset.shape, dataset.axisNames);
   const voxels = (dataset.shape ?? []).reduce((a, b) => a * b, 1);
@@ -117,7 +123,7 @@ function Overview({ dataset }: { dataset: Dataset }) {
       <View className="mx-3 mt-4 gap-2">
         <View className="flex-row gap-2">
           <Tile label="Shape" value={shape.main || '—'} detail={shape.detail} />
-          <Tile label="Size" value={`${compactCount(voxels)} voxels`} detail={dataset.multiscale ? 'Multiscale' : 'Single resolution'} />
+          <Tile label="Size" value={`${compactCount(voxels)} voxels`} detail={[dataset.multiscale ? 'Multiscale' : 'Single resolution', dataset.sourceCompression && SOURCES[dataset.sourceCompression]].filter(Boolean).join(' · ')} />
         </View>
         <View className="flex-row gap-2">
           <Tile label="Origin" value={origin.value} detail={origin.detail} />

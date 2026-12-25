@@ -20,6 +20,8 @@ fragment ListArrayDataset on ArrayDataset {
 
 fragment DetailArrayDataset on ArrayDataset {
   ...ListArrayDataset
+  # What compression had done to its values before they came here; null: nobody said.
+  sourceCompression
   # The scene the dataset opens on (orkestrator lands there too).
   defaultScene {
     id

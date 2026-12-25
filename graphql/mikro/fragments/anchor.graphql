@@ -23,6 +23,12 @@ fragment PanelAnchor on CoordinateAnchor {
     id
     label
   }
+  # What its values are of (a velocity, Hounsfield units), where they are not just signal.
+  meaning {
+    id
+    quantity
+    unit
+  }
   valueHistogram {
     id
     bins

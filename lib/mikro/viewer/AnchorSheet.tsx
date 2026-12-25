@@ -117,6 +117,10 @@ const sequenceText = (mr: {sequenceName?: string | null; sequence?: readonly str
   return [mr.sequenceName, families || null].filter(Boolean).join(' · ') || null;
 };
 
+/** "velocity, in cm/s" */
+const meaningText = ({quantity, unit}: NonNullable<PanelAnchorFragment['meaning']>) =>
+  [quantity.toLowerCase().replaceAll('_', ' '), unit && `in ${unit}`].filter(Boolean).join(', ');
+
 /** One anchor about what is shown: whichever of its parts it carries. */
 export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
   const {lightPath} = anchor;
@@ -132,6 +136,7 @@ export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
   const ct = anchor.ct?.state;
   const empty =
     !anchor.channelLabel &&
+    !anchor.meaning &&
     !anchor.valueHistogram &&
     !path &&
     !anchor.microscope &&
@@ -149,6 +154,7 @@ export function AnchorCard({anchor}: {anchor: PanelAnchorFragment}) {
           <Text className="text-xs font-semibold text-foreground">{anchor.channelLabel.label}</Text>
         </View>
       ) : null}
+      {anchor.meaning ? <Row label="values" value={meaningText(anchor.meaning)} /> : null}
       {anchor.valueHistogram ? <Histogram histogram={anchor.valueHistogram} /> : null}
       {path ? (
         <View className="gap-1">
