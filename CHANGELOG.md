@@ -1,3 +1,5 @@
+## [3.43.1](https://github.com/arkitektio/pokket/compare/v3.43.0...v3.43.1) (2026-12-26)
+
 # [3.43.0](https://github.com/arkitektio/pokket/compare/v3.42.0...v3.43.0) (2026-12-25)
 
 
