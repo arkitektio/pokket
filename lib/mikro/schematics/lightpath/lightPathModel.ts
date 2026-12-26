@@ -2,8 +2,6 @@ import { formatDisplay, toBase } from "../quantities";
 import {
   type ElementKind,
   type PathElementKind,
-  type EdgeBeamFragment,
-  type ElementStateFragment,
   type LightpathGraphFragment,
 } from "@/lib/mikro/api/graphql";
 import { fieldRows, type InspectRow, type InspectSection } from "../inspection";
@@ -21,12 +19,6 @@ import { fieldRows, type InspectRow, type InspectSection } from "../inspection";
  */
 
 export type LightElement = LightpathGraphFragment["elements"][number];
-
-/** How the instrument was set where the path was recorded: its element states and beams. */
-export type PathState = {
-  elements: readonly ElementStateFragment[];
-  beams: readonly EdgeBeamFragment[];
-};
 
 export type Phase = "illumination" | "detection";
 
@@ -415,47 +407,6 @@ export const KIND_LABEL: Record<PartKind, string> = {
   WAVEPLATE: "Waveplate",
 };
 
-const flag = (value: boolean | null | undefined, yes: string, no: string) =>
-  value == null ? null : value ? yes : no;
-
-/** What the state says about one element, as rows: only the slots it filled. */
-export const stateDetails = (state?: ElementStateFragment): ElementDetail[] => {
-  if (!state) return [];
-  const rows: [string, string | number | null | undefined][] = [
-    ["Engaged", flag(state.engaged, "yes", "no")],
-    ["On", flag(state.on, "on", "off")],
-    ["Power", state.power && formatDisplay(state.power)],
-    ["Wavelength", state.wavelength && formatDisplay(state.wavelength, "length")],
-    ["Repetition", state.repetitionRate && formatDisplay(state.repetitionRate)],
-    ["Intensity", state.intensity],
-    ["Shutter", flag(state.open, "open", "closed")],
-    ["Transmission", state.transmission],
-    ["Exposure", state.exposure && formatDisplay(state.exposure)],
-    ["Gain", state.gain],
-    ["Offset", state.offset],
-    ["Voltage", state.voltage && formatDisplay(state.voltage)],
-    ["Binning", state.binning],
-    ["Collar", state.correctionCollar && formatDisplay(state.correctionCollar, "length")],
-    ["Iris", state.iris && formatDisplay(state.iris, "length")],
-    ["Focal length", state.focalLength && formatDisplay(state.focalLength, "length")],
-    ["Transmittance", state.transmittance],
-    ["Tilt", [state.tiltX, state.tiltY].some((t) => t != null) ? [state.tiltX, state.tiltY].map((t) => (t == null ? "–" : formatDisplay(t))).join(" / ") : null],
-    ["R fraction", state.rFraction],
-    ["Diameter", state.diameter && formatDisplay(state.diameter, "length")],
-    ["Angle", state.angle && formatDisplay(state.angle)],
-    ["Retardance", state.retardance],
-  ];
-  const out: ElementDetail[] = [];
-  for (const [label, value] of rows) {
-    if (value !== null && value !== undefined && value !== "") out.push({ label, value: String(value) });
-  }
-  for (const setting of state.settings) {
-    const value = setting.quantity != null ? formatDisplay(setting.quantity) : (setting.number ?? setting.text ?? flag(setting.flag, "on", "off"));
-    if (value != null) out.push({ label: setting.name, value: String(value) });
-  }
-  return out;
-};
-
 type SurfaceLike = { material?: string | null; reflects?: boolean | null };
 
 /** A prescription in one line: how many surfaces, and what lies between them. */
@@ -470,7 +421,7 @@ const band = (spectrum: SpectrumLike): string | null =>
   spectrum ? `${formatDisplay(spectrum.min, "length")} – ${formatDisplay(spectrum.max, "length")}` : null;
 
 /** What is recorded about one element, as rows: only what the graph states. */
-export const elementDetails = (element: LightElement, state?: ElementStateFragment): ElementDetail[] => {
+export const elementDetails = (element: LightElement): ElementDetail[] => {
   const details: ElementDetail[] = [];
   const add = (label: string, value: string | number | null | undefined) => {
     if (value !== null && value !== undefined && value !== "") details.push({ label, value: String(value) });
@@ -540,7 +491,6 @@ export const elementDetails = (element: LightElement, state?: ElementStateFragme
   }
 
   if ("surfaces" in element) add("Prescription", prescription(element.surfaces));
-  for (const row of stateDetails(state)) add(row.label, row.value);
 
   // A band stated on a port is the element's as far as a reader is concerned
   // (a converter that knows only "this channel is 525 nm" puts it there).
@@ -553,11 +503,9 @@ export const elementDetails = (element: LightElement, state?: ElementStateFragme
   return details;
 };
 
-/** An instrument's graph, and how it was set where a path was recorded, ready to be drawn. */
-export const fromGraph = (graph: LightpathGraphFragment, state?: PathState): DrawnPath => {
+/** An instrument's graph, ready to be drawn. */
+export const fromGraph = (graph: LightpathGraphFragment): DrawnPath => {
   const byId = new Map(graph.elements.map((element) => [element.id, element]));
-  const settings = new Map((state?.elements ?? []).map((entry) => [entry.element, entry]));
-  const stated = new Map((state?.beams ?? []).map((beam) => [beam.edge, beam.wavelength]));
   return {
     elements: graph.elements.map((element) => ({
       id: element.id,
@@ -568,7 +516,7 @@ export const fromGraph = (graph: LightpathGraphFragment, state?: PathState): Dra
       pose: element.pose,
       asset: element.asset,
       assetPose: element.assetPose,
-      details: elementDetails(element, settings.get(element.id)),
+      details: elementDetails(element),
       rows: [
         ...fieldRows(element, ["id", "label", "kind", "ports"]),
         ...element.ports.map((port) => ({
@@ -577,20 +525,16 @@ export const fromGraph = (graph: LightpathGraphFragment, state?: PathState): Dra
             .filter(Boolean)
             .join(" · "),
         })),
-        ...stateDetails(settings.get(element.id)),
       ],
     })),
     edges: graph.edges.map((edge) => ({
       id: edge.id,
       from: edge.sourceElementId,
       to: edge.targetElementId,
-      nm:
-        toNanometers(stated.get(edge.id)) ??
-        spectrumCenter(portSpectrum(byId.get(edge.sourceElementId), edge.sourcePortId)),
+      nm: spectrumCenter(portSpectrum(byId.get(edge.sourceElementId), edge.sourcePortId)),
       phase: null,
       note:
         [
-          stated.get(edge.id) != null ? formatDisplay(stated.get(edge.id)!, "length") : null,
           edge.medium,
           edge.pathLength != null ? formatDisplay(edge.pathLength, "length") : null,
         ]

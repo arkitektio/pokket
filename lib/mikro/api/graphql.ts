@@ -16,96 +16,44 @@ export type Scalars = {
   Boolean: { input: boolean; output: boolean; }
   Int: { input: number; output: number; }
   Float: { input: number; output: number; }
-  /** A plane angle (``"90 deg"``, ``"1.57 rad"``). */
   Angle: { input: any; output: any; }
-  /** The `Any` scalar any type */
   Any: { input: any; output: any; }
-  /** The `ArrayLike` scalar type represents a reference to a store previously created by the user on a datalayer */
   ArrayLike: { input: any; output: any; }
-  /** A person's date of birth, `YYYY-MM-DD`. Personal data */
   BirthDate: { input: any; output: any; }
-  /** A number of bytes. 64-bit, unlike Int: serialized as a JSON number, and accepted as a number or a numeric string. */
   ByteCount: { input: number; output: number; }
-  /** A capacitance (``"5 pF"``, ``"100 nF"``). */
   Capacitance: { input: any; output: any; }
-  /** Date (isoformat) */
   Date: { input: any; output: any; }
-  /** Date with time (isoformat) */
   DateTime: { input: string; output: string; }
-  /** What the app that made a derived container calls this output: `mask`, `stitched`, `tracks`. Required on every `createDerived*` mutation and only there -- a root carries `root`, which no app may choose. **A literal the app chooses once, never built from data**: not `f"mask_{filename}"`, not a channel name or a count. Together with the app, its release and the action (the made-by columns), the keys an app uses are its vocabulary, and a filter or a lineage step names an output by it. Two outputs of one action differ by key */
   DerivationKey: { input: any; output: any; }
-  /** A quantity of time (``"5 ms"``, ``"2 s"``, ``"1 hour"``). */
   Duration: { input: any; output: any; }
-  /** An electric charge (``"5 pC"``, ``"2 nC"``). */
   ElectricCharge: { input: any; output: any; }
-  /** An electric current (``"5 pA"``, ``"2 nA"``). */
   ElectricCurrent: { input: any; output: any; }
-  /** An electric potential / voltage (``"-70 mV"``, ``"5 V"``). */
   ElectricPotential: { input: any; output: any; }
-  /** An electrical resistance (``"100 MΩ"``, ``"5 GΩ"``). */
   ElectricalResistance: { input: any; output: any; }
-  /** A stored vector, as `<model id>:<comma-separated floats>` -- e.g. `potion-base-8M:0.0123,-0.0456,...`. The model id is part of the value because vectors from different models are not comparable. Null when the row has no vector (it carries no text, or the model was unavailable when it was saved). */
   Embedding: { input: any; output: any; }
-  /** A reference to an uploaded **fabriks store**: one prefix holding `fabriks.json`, both catalogs and every octree level. Request it with `requestFabriksUpload`, write the tree, land the manifest last, then `finishFabriksUpload` -- which reads the manifest and refuses a prefix without one. A collection registered this way declares no grid and no encoding: the server reads them from the artifact, so they cannot be stated wrong */
   FabriksLike: { input: any; output: any; }
-  /** The `FileLike` scalar type represents a reference to a big file storage previously created by the user on a datalayer */
   FileLike: { input: any; output: any; }
-  /** A quantity of frequency (``"50 Hz"``, ``"1 kHz"``). */
   Frequency: { input: any; output: any; }
-  /**
-   * A physical quantity of any dimension (``"0.12 S/cm2"``, ``"-54.3 mV"``, ``"2 mM"``).
-   *
-   * Unlike the dimension-locked scalars, this keeps whatever unit the value
-   * carries and does not normalize to a canonical integer — its dimension is
-   * whatever the value has. A bare number without a unit is rejected. On the wire
-   * it is a string; validating it against an expected dimension (e.g. a declared
-   * mechanism parameter) is the caller's job.
-   */
   GenericQuantity: { input: any; output: any; }
-  /** The `ImageFileLike` scalar type represents a reference to a snapshot image previously created by the user on a datalayer */
   ImageFileLike: { input: any; output: any; }
-  /** The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf). */
   JSON: { input: any; output: any; }
-  /** A reference to an uploaded **konnektion store**: one prefix holding `konnektion.json`, both catalogs and every octree level of a node/edge network. Named for the wire format the way `FabriksLike` is, and a separate scalar because it is a separate format -- a graph, not a surface. Request it with `requestKonnektionUpload`, write the tree, land the manifest last, then `finishKonnektionUpload` -- which reads the manifest and refuses a prefix without one. A collection registered this way declares no grid and no encoding: the server reads them from the artifact, so they cannot be stated wrong */
   KonnektionLike: { input: any; output: any; }
-  /** A reference to a kulisse store (a device or scene model, one self-contained binary glTF): the id its finished upload returned. */
   KulisseLike: { input: any; output: any; }
-  /** Rich text: a list of Plate nodes (paragraphs of text, links, mentions). A client may write it as Markdown (kursiv) */
   KursivLike: { input: any; output: any; }
-  /** A spatial length (``"2.5 µm"``, ``"1 mm"``, ``"3 m"``). */
   Length: { input: any; output: any; }
-  /** A magnetic flux density (``"3 T"``, ``"50 mT"``). */
   MagneticFluxDensity: { input: any; output: any; }
-  /** The `ParquetLike` scalar type represents a reference to a parquet object previously created by the user on a datalayer */
   ParquetLike: { input: any; output: any; }
-  /** A person's postal address, lines separated by newlines. Personal data */
   PersonalAddress: { input: any; output: any; }
-  /** A number that names a person in some register (a patient number). Personal data */
   PersonalIdentifier: { input: any; output: any; }
-  /** A person's name, as written. Personal data: only where the server stores identities, for a custodian */
   PersonalName: { input: any; output: any; }
-  /** A power (``"5 mW"``, ``"2 W"``). */
   Power: { input: any; output: any; }
-  /** A number to look for: with its unit, as in '556 nm', or without for what has none, as in 1.3. */
   QuantityOrNumber: { input: any; output: any; }
-  /** The Color scalar type represents a color as a list of 4 values RGBA */
   RGBAColor: { input: any; output: any; }
-  /** A count of rows or values: an integer that may pass 2^31 (GraphQL's `Int` is 32-bit), exact up to 2^53 */
   RowCount: { input: any; output: any; }
-  /** A reference to an uploaded **sporadik store**: one prefix holding one child per axis made contiguous, under `layouts/axis{k}`, each an anndata-spelled sparse group of `data`, `indices` and `indptr`. Named for the wire format the way `FabriksLike` is. Request it with `requestSparseUpload`, write the layouts, land the `sporadik` block last, then `finishSparseUpload` -- which reads that block and refuses a prefix without one, because zarr fills a missing chunk rather than failing and a torn upload is otherwise indistinguishable from a finished one. A dataset registered this way declares no encoding, no shape and no chunking: the server reads them from the artifact, so they cannot be stated wrong */
   SporadikLike: { input: any; output: any; }
-  /** A temperature (``"310 K"``, ``"37 degC"``). */
   Temperature: { input: any; output: any; }
-  /** The `Vector` scalar type represents a matrix values as specified by */
   ThreeDVector: { input: any; output: any; }
   UUID: { input: any; output: any; }
-  /**
-   * A physical unit of measurement (``"mV"``, ``"S/cm2"``, ``"second"``).
-   *
-   * A string scalar validating that the value parses as a pint unit — a bad unit,
-   * a bare quantity (``"5 mV"``), or a dimension is rejected. Compact exponent
-   * spelling (``"cm2"``) is accepted and the given spelling is preserved.
-   */
   Unit: { input: any; output: any; }
   _Any: { input: any; output: any; }
 };
@@ -29573,10 +29521,6 @@ export type LightEdgeFragment = { __typename?: 'LightEdge', id: string, sourceEl
 
 export type LightpathGraphFragment = { __typename?: 'LightpathGraph', groups: Array<{ __typename?: 'ElementGroup', name: string, elements: Array<string> }>, elements: Array<{ __typename: 'ApertureElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null } | { __typename: 'BeamSplitterElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, rFraction: number, tFraction: number, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, band?: { __typename?: 'Spectrum', min: any, max: any } | null, surfaces: Array<{ __typename?: 'OpticalSurface', radius?: any | null, thickness?: any | null, material?: string | null, conic?: number | null, semiDiameter?: any | null, isStop?: boolean | null, reflects?: boolean | null }> } | { __typename: 'CCDElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, pixelSize?: any | null, resolution?: Array<number> | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null } | { __typename: 'CustomElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, customKind: string, description?: string | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, settings: Array<{ __typename?: 'Setting', name: string, quantity?: any | null, number?: number | null, text?: string | null, flag?: boolean | null }>, surfaces: Array<{ __typename?: 'OpticalSurface', radius?: any | null, thickness?: any | null, material?: string | null, conic?: number | null, semiDiameter?: any | null, isStop?: boolean | null, reflects?: boolean | null }> } | { __typename: 'DetectorElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, nepdWPerSqrtHz?: number | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null } | { __typename: 'FilterElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, description?: string | null, filterKind?: FilterKind | null, transmittance?: number | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, surfaces: Array<{ __typename?: 'OpticalSurface', radius?: any | null, thickness?: any | null, material?: string | null, conic?: number | null, semiDiameter?: any | null, isStop?: boolean | null, reflects?: boolean | null }> } | { __typename: 'LampElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, lampType?: string | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null } | { __typename: 'LaserElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, nominalWavelength?: any | null, pulseKind?: PulseKind | null, repetitionRate?: any | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null } | { __typename: 'LensElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, focalLength?: any | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, surfaces: Array<{ __typename?: 'OpticalSurface', radius?: any | null, thickness?: any | null, material?: string | null, conic?: number | null, semiDiameter?: any | null, isStop?: boolean | null, reflects?: boolean | null }> } | { __typename: 'MirrorElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, angleDeg?: number | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, band?: { __typename?: 'Spectrum', min: any, max: any } | null, surfaces: Array<{ __typename?: 'OpticalSurface', radius?: any | null, thickness?: any | null, material?: string | null, conic?: number | null, semiDiameter?: any | null, isStop?: boolean | null, reflects?: boolean | null }> } | { __typename: 'ObjectiveElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, magnification?: number | null, numericalAperture?: number | null, workingDistance?: any | null, immersionMedium?: ObjectiveImmersion | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, surfaces: Array<{ __typename?: 'OpticalSurface', radius?: any | null, thickness?: any | null, material?: string | null, conic?: number | null, semiDiameter?: any | null, isStop?: boolean | null, reflects?: boolean | null }> } | { __typename: 'OtherElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, description?: string | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null } | { __typename: 'OtherSourceElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, channel?: ChannelKind | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null } | { __typename: 'PinholeElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null } | { __typename: 'PolarizerElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, extinctionRatio?: number | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null } | { __typename: 'SampleElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, description?: string | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null } | { __typename: 'ShutterElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, shutterType?: string | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null } | { __typename: 'WaveplateElement', id: string, label: string, kind: ElementKind, manufacturer?: string | null, model?: string | null, asset?: string | null, retardance?: number | null, pose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null, ports: Array<{ __typename?: 'LightPort', id: string, name: string, role: PortRole, channel: ChannelKind, spectrum?: { __typename?: 'Spectrum', min: any, max: any } | null }>, assetPose?: { __typename?: 'Pose3D', position?: { __typename?: 'Vec3', x?: number | null, y?: number | null, z?: number | null } | null, orientation?: { __typename?: 'Euler', rx?: number | null, ry?: number | null, rz?: number | null } | null } | null }>, edges: Array<{ __typename?: 'LightEdge', id: string, sourceElementId: string, sourcePortId: string, targetElementId: string, targetPortId: string, medium?: string | null, pathLength?: any | null }> };
 
-export type ElementStateFragment = { __typename?: 'ElementState', element: string, kind?: ElementKind | null, engaged?: boolean | null, on?: boolean | null, power?: any | null, wavelength?: any | null, repetitionRate?: any | null, intensity?: number | null, open?: boolean | null, transmission?: number | null, exposure?: any | null, gain?: number | null, offset?: number | null, voltage?: any | null, binning?: number | null, correctionCollar?: any | null, iris?: any | null, focalLength?: any | null, transmittance?: number | null, tiltX?: any | null, tiltY?: any | null, rFraction?: number | null, diameter?: any | null, angle?: any | null, retardance?: number | null, settings: Array<{ __typename?: 'Setting', name: string, quantity?: any | null, number?: number | null, text?: string | null, flag?: boolean | null }> };
-
-export type EdgeBeamFragment = { __typename?: 'EdgeBeam', edge: string, wavelength?: any | null, power?: any | null, polarization?: string | null };
-
 export type AxisFragment = { __typename?: 'Axis', id: string, order: number, name: string, type: AxisType, unit?: any | null, longName?: string | null };
 
 export type ListTableDatasetFragment = { __typename?: 'TableDataset', id: string, name: string, description?: string | null, axisNames: Array<string> };
@@ -31445,50 +31389,6 @@ ${ShutterElementFragmentDoc}
 ${WaveplateElementFragmentDoc}
 ${CustomElementFragmentDoc}
 ${LightEdgeFragmentDoc}`;
-export const ElementStateFragmentDoc = gql`
-    fragment ElementState on ElementState {
-  element
-  kind
-  engaged
-  on
-  power
-  wavelength
-  repetitionRate
-  intensity
-  open
-  transmission
-  exposure
-  gain
-  offset
-  voltage
-  binning
-  correctionCollar
-  iris
-  focalLength
-  transmittance
-  tiltX
-  tiltY
-  rFraction
-  diameter
-  angle
-  retardance
-  settings {
-    name
-    quantity
-    number
-    text
-    flag
-  }
-}
-    `;
-export const EdgeBeamFragmentDoc = gql`
-    fragment EdgeBeam on EdgeBeam {
-  edge
-  wavelength
-  power
-  polarization
-}
-    `;
 export const ListTableDatasetFragmentDoc = gql`
     fragment ListTableDataset on TableDataset {
   id

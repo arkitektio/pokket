@@ -83,17 +83,6 @@ describe("buildLightPath", () => {
     expect(arms(path)).toEqual({ lamp: "illumination", sample: "sample", objective: "shared", camera: "detection" });
   });
 
-  it("takes beam colours and element settings from the state", () => {
-    const state = {
-      elements: [{ element: "pinhole", diameter: "50 µm", settings: [] }],
-      beams: [{ edge: "488->combiner", wavelength: "491 nm" }],
-    } as unknown as Parameters<typeof fromGraph>[1];
-    const path = buildLightPath(fromGraph(confocal, state));
-    expect(path.beams.find((beam) => beam.id === "488->combiner")!.nm).toBe(491);
-    const pinhole = path.elements.find((entry) => entry.id === "pinhole")!;
-    expect(pinhole.element.details).toContainEqual({ label: "Diameter", value: "50 µm" });
-  });
-
   it("survives a graph with no edges and one naming a missing element", () => {
     const path = buildLightPath(
       fromGraph(graph([element("a", ElementKind.Laser), element("b", ElementKind.Detector)], [edge("a", "ghost")])),
